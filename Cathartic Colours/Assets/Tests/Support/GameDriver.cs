@@ -52,7 +52,8 @@ namespace TestSupport
 
         /// <summary>
         /// Where a run writes screenshots when no report folder is given: the folder in the CC_PLAYTHROUGH_REPORT_DIR
-        /// environment variable if it is set (tools/run-playthrough.ps1 sets it), otherwise a temp folder per run.
+        /// environment variable if it is set (tools/run-playthrough.ps1 sets it); in a player, the screenshots folder
+        /// under <see cref="DeviceTestResults.Folder"/>; otherwise a temp folder per run.
         /// </summary>
         public static readonly string DefaultReportFolder = ResolveDefaultReportFolder();
 
@@ -61,6 +62,8 @@ namespace TestSupport
             string fromEnvironment = System.Environment.GetEnvironmentVariable("CC_PLAYTHROUGH_REPORT_DIR");
             if (!string.IsNullOrEmpty(fromEnvironment))
                 return fromEnvironment;
+            if (!Application.isEditor)
+                return Path.Combine(DeviceTestResults.Folder, "screenshots"); // pulled by tools/device-tests.ps1 (CC-047)
             return Path.Combine(Application.temporaryCachePath, "cc-playthrough", DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss"));
         }
 

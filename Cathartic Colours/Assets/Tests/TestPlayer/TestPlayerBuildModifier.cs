@@ -1,0 +1,109 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.TestTools;
+using UnityEngine;
+using UnityEngine.TestTools;
+using CatharticColours.TestPlayer;
+
+[assembly: TestPlayerBuildModifier(typeof(TestPlayerBuildModifier))]
+[assembly: PostBuildCleanup(typeof(TestPlayerBuildModifier))]
+
+namespace CatharticColours.TestPlayer
+{
+    /// <summary>
+    /// Adjusts the Test Framework's player build for Android test runs (CC-047, ADR-007). Editor only, test builds only.
+    /// <list type="bullet">
+    /// <item>Gives the test app its own id and name, so it installs beside the game and never replaces it or reads its
+    /// save. The Test Framework sets the id to com.UnityTestRunner.UnityTestRunner during a player run and restores the
+    /// project's id and product name afterwards (AndroidPlatformSetup.CleanUp, PlayerLauncherContextSettings), so the
+    /// values set here never reach ProjectSettings.asset.</item>
+    /// <item>When the <see cref="ApkPathVariable"/> environment variable names an APK path (tools/device-tests.ps1 sets
+    /// it), builds only: no install, no launch and no editor connection, which needs the editor to find the phone on
+    /// the network and hangs batch mode when it can't. The editor then exits (0 if the APK exists, 1 if not), the
+    /// pattern in the Test Framework's TestPlayerBuildModifier documentation. The script installs and runs the APK
+    /// over adb and pulls the results the player writes (TestSupport.DeviceTestResults).</item>
+    /// </list>
+    /// </summary>
+    public class TestPlayerBuildModifier : ITestPlayerBuildModifier, IPostBuildCleanup
+    {
+        public const string TestAppId = "com.catharticcolours.game.tests";
+        public const string TestProductName = "Cathartic Colours Tests";
+        public const string ApkPathVariable = "CC_TEST_PLAYER_APK";
+
+        // Static: the Test Framework constructs a new instance for the cleanup.
+        static string s_BuildOnlyApk;
+
+        public BuildPlayerOptions ModifyOptions(BuildPlayerOptions playerOptions)
+        {
+            if (playerOptions.target != BuildTarget.Android)
+                return playerOptions;
+            ApplyIdentity();
+            string apk = BuildOnlyApkPath();
+            if (apk != null)
+            {
+                // No install or launch, and no editor connection: the app would spend 10 s trying to reach an editor.
+                playerOptions.options &= ~(BuildOptions.AutoRunPlayer | BuildOptions.ConnectToHost | BuildOptions.WaitForPlayerConnection);
+                playerOptions.locationPathName = apk;
+                s_BuildOnlyApk = apk;
+            }
+            return playerOptions;
+        }
+
+        public BuildPlayerWithProfileOptions ModifyOptions(BuildPlayerWithProfileOptions playerOptions)
+        {
+            // Used instead of the overload above only when a build profile is given; the Test Framework gives none.
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+                return playerOptions;
+            ApplyIdentity();
+            string apk = BuildOnlyApkPath();
+            if (apk != null)
+            {
+                // No install or launch, and no editor connection: the app would spend 10 s trying to reach an editor.
+                playerOptions.options &= ~(BuildOptions.AutoRunPlayer | BuildOptions.ConnectToHost | BuildOptions.WaitForPlayerConnection);
+                playerOptions.locationPathName = apk;
+                s_BuildOnlyApk = apk;
+            }
+            return playerOptions;
+        }
+
+        public void Cleanup()
+        {
+            if (s_BuildOnlyApk == null || !Application.isBatchMode)
+                return;
+            int code = File.Exists(s_BuildOnlyApk) ? 0 : 1;
+            Debug.Log($"[CC-047] Build-only test player: {(code == 0 ? "built" : "not built")} {s_BuildOnlyApk}; exiting with {code}.");
+            s_BuildOnlyApk = null;
+            // Exit once the Test Framework's own cleanup has put the project's app id back (its platform clean-up task
+            // runs after this), so the test id and name are never saved. Give up waiting after 60 seconds.
+            double deadline = EditorApplication.timeSinceStartup + 60;
+            EditorApplication.update += () =>
+            {
+                bool restored = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) != TestAppId;
+                if (restored || EditorApplication.timeSinceStartup > deadline)
+                {
+                    if (!restored)
+                        Debug.LogWarning("[CC-047] The project's Android app id was not restored within 60 s; exiting anyway.");
+                    EditorApplication.Exit(code);
+                }
+            };
+        }
+
+        static void ApplyIdentity()
+        {
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, TestAppId);
+            PlayerSettings.productName = TestProductName;
+        }
+
+        static string BuildOnlyApkPath()
+        {
+            string path = Environment.GetEnvironmentVariable(ApkPathVariable);
+            if (string.IsNullOrWhiteSpace(path))
+                return null;
+            string full = Path.GetFullPath(path);
+            Directory.CreateDirectory(Path.GetDirectoryName(full));
+            return full;
+        }
+    }
+}

@@ -41,3 +41,4 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-036 | [#57](https://github.com/rtumelty/Cathartic-Colours/issues/57) | Store release: signing, keystore and Google Play publishing |
 | CC-045 | [#79](https://github.com/rtumelty/Cathartic-Colours/issues/79) | Broken references in URP render settings |
 | CC-047 | [#102](https://github.com/rtumelty/Cathartic-Colours/issues/102) | Automated playthroughs on an Android device |
+| CC-048 | [#109](https://github.com/rtumelty/Cathartic-Colours/issues/109) | Make the TP-AUDIO-01 playthrough test independent of random merges |

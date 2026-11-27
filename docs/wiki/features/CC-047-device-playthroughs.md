@@ -6,7 +6,7 @@
 | Branch | `feature/CC-047-device-playthroughs` (cut from `develop` on approval so the plan is on `origin`; the session merges `develop` into it after CC-046 merges, before any work) |
 | PR | — |
 | Depends on | [CC-046](https://github.com/rtumelty/Cathartic-Colours/issues/97) (the `GameDriver`, the automated cases and the runner; its decision D7 keeps them free of editor-only code) |
-| Decision | ADR-007, device test automation (written in CC-047.1) |
+| Decision | [ADR-007](../decisions/ADR-007-device-test-automation.md), device test automation |
 | Related | [build-android](../systems/build-android.md), [test-plan](../test-plan.md), CC-046's `test-automation` page |
 
 ## Goal
@@ -151,7 +151,22 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 - **D2 to D8** as in Approach (approved with the plan, 2026-11-21). **D4: option A, the development-only probe** (Ronan, 2026-11-21).
 
 ## Divergences
-_None yet._
+- **CC-047.1, how results come back (implementation detail within D2, recorded in [ADR-007](../decisions/ADR-007-device-test-automation.md)):** the official `-runTests -testPlatform Android` run builds, installs and passes on the phone, but its results return only over the Test Framework's editor connection, which finds the phone over the LAN. One run connected over Wi-Fi; the next didn't, and the batchmode editor hung for about 3 hours after its own timeout. Ronan approved (2026-11-27) moving results to USB with hard time limits. The Test Framework still builds the tests (build-only through its documented `TestPlayerBuildModifier` and `PostBuildCleanup` hooks); `tools/device-tests.ps1` installs, launches and pulls the results that a `TestRunCallback` in the player writes. The test selection is built into the app, so a new selection is a new build (about 1 min).
+- **CC-047.1, probe requests:** ADR-007 picks a request file in the app's external files folder (writable by adb's shell user), not `am broadcast`, which would need Java code in the game. `run-as` isn't needed.
+
+## Findings
+- **CC-047.1, blocks missing on resumed boards on the phone:** in TP-STD-04 on the S23, the board is the right size and the HUD and game state are right (the test passes), but no blocks are drawn, before or after the move. Blocks draw on a new game (CC046-Q3). The editor composite shows them, but it frames the camera itself, so it doesn't prove the game's view. Investigated and filed as an issue in CC-047.2 with the full device run.
+- **CC-047.1, flaky TP-AUDIO-01:** fails about one run in three in the editor because a random new game can merge; filed as [CC-048 (#109)](https://github.com/rtumelty/Cathartic-Colours/issues/109), unrelated to this feature.
+
+## CC-047.1 results (S23, Android 16)
+| Question | Answer |
+|---|---|
+| Panel simulator in a player | Works: menu spike test and TP-MENU-01 pass on the phone's 1080x2340 screen |
+| Input System test devices | Work: keyboard and touch spike tests and TP-STD-08 (swipes) pass |
+| Screenshots | Work: end-of-frame screen reads, pulled from the app's files folder |
+| Test build time | Clean IL2CPP about 14 min; unchanged code about 1 min (build-only route 1:08 incl. editor start) |
+| Run time | 11 tests in 20 s from launch to results |
+| Installed game and save | Unchanged: version code 8106, install time and `savegame.json` md5 the same before and after |
 
 ## Feature test plan
 1. `run-playthrough.ps1 -Device -Case TP-STD-04` passes on the phone; the report has device screenshots.
@@ -161,3 +176,4 @@ _None yet._
 
 ## Status log
 - 2026-11-21: Planned and approved by Ronan with the development-only probe (D4 option A); sub-issues #103-#107; starts when CC-046 merges
+- 2026-11-27: CC-047.1 done: the official route works on the phone; results over USB (ADR-007)
