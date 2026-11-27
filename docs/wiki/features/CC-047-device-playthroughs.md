@@ -155,7 +155,7 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 - **CC-047.1, probe requests:** ADR-007 picks a request file in the app's external files folder (writable by adb's shell user), not `am broadcast`, which would need Java code in the game. `run-as` isn't needed.
 
 ## Findings
-- **CC-047.1, blocks missing on resumed boards on the phone:** in TP-STD-04 on the S23, the board is the right size and the HUD and game state are right (the test passes), but no blocks are drawn, before or after the move. Blocks draw on a new game (CC046-Q3). The editor composite shows them, but it frames the camera itself, so it doesn't prove the game's view. Investigated and filed as an issue in CC-047.2 with the full device run.
+- **CC-047.1, blocks missing on resumed boards on the phone:** in TP-STD-04 on the S23, the board is the right size and the HUD and game state are right (the test passes), but no blocks are drawn, before or after the move. Blocks draw on a new game (CC046-Q3). The editor composite shows them, but it frames the camera itself, so it doesn't prove the game's view. In CC-047.2's full device run all 61 cases passed, but resumed-game screenshots either miss blocks (TP-OVER-01-before) or show the board offset under the header (TP-SAVE-02). Filed as [CC-049 (#110)](https://github.com/rtumelty/Cathartic-Colours/issues/110); CC-047.4 tells a game bug from a stale screen read with an OS screenshot of the real APK. No case is skipped on the device, since every test passes.
 - **CC-047.1, flaky TP-AUDIO-01:** fails about one run in three in the editor because a random new game can merge; filed as [CC-048 (#109)](https://github.com/rtumelty/Cathartic-Colours/issues/109), unrelated to this feature.
 
 ## CC-047.1 results (S23, Android 16)
@@ -177,3 +177,4 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 ## Status log
 - 2026-11-21: Planned and approved by Ronan with the development-only probe (D4 option A); sub-issues #103-#107; starts when CC-046 merges
 - 2026-11-27: CC-047.1 done: the official route works on the phone; results over USB (ADR-007)
+- 2026-11-27: CC-047.2 done: `run-playthrough.ps1 -Device`; all 61 CC-046 cases pass on the phone (build 1:09, run 3:39); CC-049 filed

@@ -2,7 +2,7 @@
 # Runs the PlayMode playthrough tests for test-plan cases (CC-046) and writes a report for people and agents.
 # Targets Windows PowerShell 5.1.
 #
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-UnityExe <path>] [-OutDir <dir>]
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-Device [-Serial <id>] [-SkipBuild <apk>]] [-UnityExe <path>] [-OutDir <dir>]
 #
 # Choose exactly one selection:
 #   -Case  one or more test-plan case ids, comma-separated or repeated (TP-STD-04, TP-STD-05)
@@ -19,14 +19,33 @@
 # (TP-STD-04 is category TP_STD_04, an area is TP_<AREA>). Close the Unity editor first: a project that is open in the
 # editor can't be opened in batch mode. Run this in the agent sandbox only. Cases are read from docs/wiki/test-plan.md.
 #
+# Where a case runs comes from the suffix of its Automated row in the test plan: "`<test>` - editor, device" runs in both,
+# "- editor; device skipped (CC-nnn)" is skipped on the phone until that bug is fixed, "- editor" is editor only, and a
+# "`<script>.ps1` - device" driver script is device only. A bare "`<test>`" counts as editor only.
+#
+# -Device runs the cases on a connected Android phone instead of in the editor (CC-047). It calls tools\device-tests.ps1,
+# which builds a test app, installs it on the phone, runs the chosen tests there and pulls results.xml, screenshots,
+# logcat.txt and summary.txt into the run folder; the report is then built from those as for an editor run. Only cases that
+# run on the device are run (device-skipped, editor-only and driver-script cases are listed with their reason).
+#   -Serial     the phone's adb serial when more than one is connected (only with -Device)
+#   -SkipBuild  an APK from an earlier run to install instead of building (only with -Device). The APK runs the tests
+#               built into it (its own selection); the report still lists only this run's selected cases.
+# The phone must be connected over USB with USB debugging on, awake and unlocked. device-tests.ps1 does its own checks
+# (phone ready, project not open in the editor); this script skips the editor run and its lock-file check with -Device.
+#
 # Exit codes: 0 nothing failed; 1 a test failed; 2 usage or setup error, an unknown case id (with nothing failed), a
-# project open in Unity, or Unity exited with a code other than 0 or 2 (2 is Unity's code for failed tests).
+# project open in Unity, or Unity exited with a code other than 0 or 2 (2 is Unity's code for failed tests); with -Device,
+# also a failed build or install, or the test app crashed or timed out; 3 (-Device only) the phone isn't connected, awake
+# and unlocked.
 # Writes the report in every case that gets as far as a selection, so a failure can still be read from report.md.
 
 param(
     [string[]]$Case,
     [string]$Area,
     [switch]$All,
+    [switch]$Device,
+    [string]$Serial,
+    [string]$SkipBuild,
     [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe',
     [string]$OutDir
 )
@@ -43,10 +62,11 @@ $AutomatedAreas = @('MENU', 'STD', 'CM', 'ACM', 'HUD', 'OVER', 'SAVE', 'AUDIO')
 $AllCategories = 'TP_MENU;TP_STD;TP_CM;TP_ACM;TP_HUD;TP_OVER;TP_SAVE;TP_AUDIO'
 
 function Show-Usage {
-    Write-Host 'Usage: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-UnityExe <path>] [-OutDir <dir>]'
+    Write-Host 'Usage: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-Device [-Serial <id>] [-SkipBuild <apk>]] [-UnityExe <path>] [-OutDir <dir>]'
     Write-Host '  -Case  one or more test-plan case ids, e.g. TP-STD-04'
     Write-Host '  -Area  one area code, e.g. STD or MENU'
     Write-Host '  -All   every case in the automated areas: MENU STD CM ACM HUD OVER SAVE AUDIO'
+    Write-Host '  -Device  run on a connected Android phone (awake, unlocked) instead of in the editor; -Serial and -SkipBuild only work with it'
 }
 
 # Runs git in the repo and returns its output and exit code. git writes progress to stderr, which 'Stop' would turn
@@ -110,13 +130,36 @@ foreach ($line in [IO.File]::ReadAllLines($PlanFile, [Text.Encoding]::UTF8)) {
             Id = $Matches[1]; Area = $Matches[2]; Title = $Matches[4].Trim()
             Category = 'TP_' + $Matches[2] + '_' + $Matches[3]
             Automated = $false; Unknown = $false; Reason = 'the test plan has no Automated row'
+            Editor = $false; Device = $false; DeviceSkip = ''; Script = ''; EditorReason = ''
         }
         [void]$plan.Add($current)
     } elseif ($null -ne $current -and $line -match '^\|\s*Automated\s*\|\s*(.*?)\s*\|\s*$') {
         $value = $Matches[1]
-        if ($value -match '^`') {
+        if ($value -match '^`([^`]+)`\s*(.*)$') {
+            # "`<name>` - editor, device" / "- editor; device skipped (CC-nnn)" / "- editor[: reason]" / "- device".
+            # A bare name (the old format) is editor only; a .ps1 name is a device-only driver script.
+            $name = $Matches[1]
+            $suffix = ($Matches[2] -replace '^[\s\u2014-]+', '').Trim()
             $current.Automated = $true
             $current.Reason = ''
+            $current.Editor = $true
+            if ($name -match '\.ps1$') {
+                $current.Script = $name
+                $current.Editor = $false
+                $current.Device = $true
+            } elseif ($suffix -match '^device\b') {
+                $current.Editor = $false
+                $current.Device = $true
+            } elseif ($suffix -match '^editor\b') {
+                if ($suffix -match '^editor\s*,\s*device\b') {
+                    $current.Device = $true
+                } elseif ($suffix -match '^editor\s*;\s*device skipped\s*\(\s*(CC-[0-9.]+)\s*\)') {
+                    $current.Device = $true
+                    $current.DeviceSkip = $Matches[1]
+                } elseif ($suffix -match '^editor\s*:\s*(.+)$') {
+                    $current.EditorReason = $Matches[1].Trim()
+                }
+            }
         } elseif ($value -match '^manual\b[\s\u2014-]*(.*)$') {
             $current.Reason = $Matches[1]
         } else {
@@ -138,6 +181,10 @@ if ($selectionCount -ne 1) {
     Show-Usage
     exit 2
 }
+if (-not $Device -and ($Serial -or $SkipBuild)) {
+    Write-Host '-Serial and -SkipBuild only work with -Device.' -ForegroundColor Red
+    exit 2
+}
 
 $selected = @()
 $selectionText = ''
@@ -149,7 +196,7 @@ if ($hasCase) {
         if ($known.Count -gt 0) {
             $known[0]
         } else {
-            [pscustomobject]@{ Id = $id; Area = ''; Title = ''; Category = ''; Automated = $false; Unknown = $true; Reason = 'not in the test plan' }
+            [pscustomobject]@{ Id = $id; Area = ''; Title = ''; Category = ''; Automated = $false; Unknown = $true; Reason = 'not in the test plan'; Editor = $false; Device = $false; DeviceSkip = ''; Script = ''; EditorReason = '' }
         }
     })
 } elseif ($hasArea) {
@@ -165,10 +212,15 @@ if ($hasCase) {
     $selected = @($plan | Where-Object { $AutomatedAreas -contains $_.Area })
 }
 
-$toRun = @($selected | Where-Object { -not $_.Unknown -and $_.Automated })
+if ($Device) {
+    # On the phone: cases whose test runs there and isn't skipped there. Driver scripts are not run yet (CC-047.4).
+    $toRun = @($selected | Where-Object { -not $_.Unknown -and $_.Automated -and $_.Device -and $_.Script -eq '' -and $_.DeviceSkip -eq '' })
+} else {
+    $toRun = @($selected | Where-Object { -not $_.Unknown -and $_.Automated -and $_.Editor })
+}
 $runCategories = ''
 if ($toRun.Count -gt 0) {
-    if ($hasCase) { $runCategories = (@($toRun | ForEach-Object { $_.Category }) -join ';') }
+    if ($Device -or $hasCase) { $runCategories = (@($toRun | ForEach-Object { $_.Category }) -join ';') }
     elseif ($hasArea) { $runCategories = 'TP_' + $areaCode }
     else { $runCategories = $AllCategories }
 }
@@ -188,7 +240,43 @@ $unityRan = $false
 $unityExit = $null
 $duration = $null
 $setupProblem = ''
-if ($toRun.Count -gt 0) {
+$phoneNotReady = $false
+$summaryFile = Join-Path $OutDir 'summary.txt'
+$phoneText = ''
+if ($toRun.Count -gt 0 -and $Device) {
+    # The phone run: device-tests.ps1 builds the test app, runs it on the phone and fills this folder.
+    $deviceScript = Join-Path $PSScriptRoot 'device-tests.ps1'
+    $childArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $deviceScript),
+        '-Category', ('"{0}"' -f $runCategories), '-OutDir', ('"{0}"' -f $OutDir), '-UnityExe', ('"{0}"' -f $UnityExe))
+    if ($Serial) { $childArgs += @('-Serial', ('"{0}"' -f $Serial)) }
+    if ($SkipBuild) { $childArgs += @('-SkipBuild', ('"{0}"' -f $SkipBuild)) }
+    Write-Host "Running PlayMode tests on the phone for $selectionText (categories $runCategories)"
+    Write-Host "Output: $OutDir"
+    $started = Get-Date
+    $process = Start-Process -FilePath 'powershell.exe' -ArgumentList $childArgs -Wait -PassThru -NoNewWindow
+    $unityExit = $process.ExitCode
+    $duration = (Get-Date) - $started
+    $unityRan = $true
+
+    $summaryLines = @()
+    if (Test-Path -LiteralPath $summaryFile) {
+        $summaryLines = @([IO.File]::ReadAllLines($summaryFile) | Where-Object { $_.Trim() -ne '' })
+    }
+    foreach ($summaryLine in $summaryLines) {
+        if ($summaryLine -match '^Phone:\s*(.+)$') { $phoneText = $Matches[1].Trim(); break }
+    }
+    $lastSummary = if ($summaryLines.Count -gt 0) { $summaryLines[$summaryLines.Count - 1].Trim() } else { '' }
+    if ($unityExit -eq 3) {
+        $phoneNotReady = $true
+        $setupProblem = "Phone not ready. $lastSummary"
+    } elseif ($unityExit -eq 2 -or $unityExit -eq 4) {
+        $setupProblem = "tools\device-tests.ps1 exited with code $unityExit. Last line of summary.txt: $lastSummary"
+    } elseif ($unityExit -ne 0 -and $unityExit -ne 1) {
+        $setupProblem = "tools\device-tests.ps1 exited with code $unityExit. Read $summaryFile."
+    } elseif (-not (Test-Path -LiteralPath $resultsXml)) {
+        $setupProblem = "The device run did not write $resultsXml. Read $summaryFile."
+    }
+} elseif ($toRun.Count -gt 0) {
     if (-not (Test-Path -LiteralPath $UnityExe -PathType Leaf)) {
         Write-Host "Unity.exe not found at: $UnityExe" -ForegroundColor Red
         Write-Host 'Install Unity 6000.6.9f1, or pass the editor location with -UnityExe <path>.' -ForegroundColor Red
@@ -294,6 +382,19 @@ foreach ($rec in $selected) {
     } elseif (-not $rec.Automated) {
         $status = 'NOT AUTOMATED'
         $details = $rec.Reason
+    } elseif (-not $Device -and -not $rec.Editor) {
+        $status = 'NOT AUTOMATED'
+        $details = 'device only (run with -Device)'
+    } elseif ($Device -and $rec.Script -ne '') {
+        $status = 'NOT RUN'
+        $details = 'driver script: ' + $rec.Script + ' (CC-047.4)'
+    } elseif ($Device -and -not $rec.Device) {
+        $status = 'NOT AUTOMATED'
+        $details = 'editor only'
+        if ($rec.EditorReason -ne '') { $details += ': ' + $rec.EditorReason }
+    } elseif ($Device -and $rec.DeviceSkip -ne '') {
+        $status = 'SKIPPED'
+        $details = 'device skipped: ' + $rec.DeviceSkip
     } else {
         $links = @(Get-ScreenshotLinks -CaseId $rec.Id)
         $caseNodes = @()
@@ -335,6 +436,11 @@ if ($null -ne $runTotals) {
     $totalsText = 'passed {0}, failed {1}, skipped {2} (of {3} tests in the run)' -f $runTotals.Passed, $runTotals.Failed, $runTotals.Skipped, $runTotals.Total
 }
 $unityText = if ($unityRan) { [string]$unityExit } else { 'not run (no automated case selected)' }
+$exitLabel = if ($Device) { 'Device run exit code' } else { 'Unity exit code' }
+$platformText = 'editor'
+if ($Device) {
+    $platformText = if ($phoneText -ne '') { "device ($phoneText)" } else { 'device' }
+}
 $durationText = if ($null -ne $duration) { '{0:hh\:mm\:ss}' -f $duration } else { 'not run' }
 $branch = (Invoke-Git @('rev-parse', '--abbrev-ref', 'HEAD')).Output
 $commit = (Invoke-Git @('rev-parse', '--short', 'HEAD')).Output
@@ -345,10 +451,15 @@ $report += ''
 $report += "- Date: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 $report += "- Branch: $branch (commit $commit)"
 $report += "- Selection: $selectionText"
-$report += "- Unity exit code: $unityText"
+$report += "- Platform: $platformText"
+$report += "- ${exitLabel}: $unityText"
 $report += "- Totals: $totalsText"
 $report += "- Duration: $durationText"
-$report += '- Results: [results.xml](results.xml), Log: [unity.log](unity.log), Screenshots: [screenshots](screenshots/)'
+if ($Device) {
+    $report += '- Results: [results.xml](results.xml), Log: [unity.log](unity.log), [logcat.txt](logcat.txt), [summary.txt](summary.txt), Screenshots: [screenshots](screenshots/)'
+} else {
+    $report += '- Results: [results.xml](results.xml), Log: [unity.log](unity.log), Screenshots: [screenshots](screenshots/)'
+}
 if ($setupProblem -ne '') { $report += "- Problem: $setupProblem" }
 $report += ''
 $report += '| Case | Title | Result | Details |'
@@ -369,6 +480,7 @@ Write-Host ("Summary: {0} cases: {1} passed, {2} failed, {3} skipped, {4} not ru
 
 if ($setupProblem -ne '') {
     Write-Host $setupProblem -ForegroundColor Red
+    if ($phoneNotReady) { exit 3 }
     exit 2
 }
 if ($failedCount -gt 0) {
