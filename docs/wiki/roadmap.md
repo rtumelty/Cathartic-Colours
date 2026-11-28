@@ -42,4 +42,6 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-045 | [#79](https://github.com/rtumelty/Cathartic-Colours/issues/79) | Broken references in URP render settings |
 | CC-047 | [#102](https://github.com/rtumelty/Cathartic-Colours/issues/102) | Automated playthroughs on an Android device |
 | CC-048 | [#109](https://github.com/rtumelty/Cathartic-Colours/issues/109) | Make the TP-AUDIO-01 playthrough test independent of random merges |
-| CC-049 | [#110](https://github.com/rtumelty/Cathartic-Colours/issues/110) | On the phone, screenshots of resumed games miss blocks or misframe the board |
+| CC-049 | [#110](https://github.com/rtumelty/Cathartic-Colours/issues/110) | On Android, a game resumed from a save shows no blocks or a misplaced board |
+| CC-050 | [#111](https://github.com/rtumelty/Cathartic-Colours/issues/111) | Development builds wait about 12 s for a profiler at every cold start |
+| CC-051 | [#112](https://github.com/rtumelty/Cathartic-Colours/issues/112) | After a resume and an app kill, Start Game resumes the old save |

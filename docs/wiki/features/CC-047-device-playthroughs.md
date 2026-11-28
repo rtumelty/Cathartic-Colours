@@ -157,6 +157,10 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 
 ## Findings
 - **CC-047.1, blocks missing on resumed boards on the phone:** in TP-STD-04 on the S23, the board is the right size and the HUD and game state are right (the test passes), but no blocks are drawn, before or after the move. Blocks draw on a new game (CC046-Q3). The editor composite shows them, but it frames the camera itself, so it doesn't prove the game's view. In CC-047.2's full device run all 61 cases passed, but resumed-game screenshots either miss blocks (TP-OVER-01-before) or show the board offset under the header (TP-SAVE-02). Filed as [CC-049 (#110)](https://github.com/rtumelty/Cathartic-Colours/issues/110); CC-047.4 tells a game bug from a stale screen read with an OS screenshot of the real APK. No case is skipped on the device, since every test passes.
+- **CC-047.4, CC-049 confirmed:** an Android screenshot of the real development build after Resume shows the right HUD and no blocks, the same 5 s later; also reproduced inside one session in the TP-DROID-04 example. Raised to High.
+- **CC-047.4, slow cold start:** about 17 s to the menu, 12 s of it the development profile's Autoconnect Profiler timing out: [CC-050 (#111)](https://github.com/rtumelty/Cathartic-Colours/issues/111).
+- **CC-047.4, Start Game after a kill:** a stale `LoadFromSave` PlayerPrefs flag can make Start Game resume the old save: [CC-051 (#112)](https://github.com/rtumelty/Cathartic-Colours/issues/112).
+- **CC-047.4, device-only cases:** TP-DROID-09 to 13 added; TP-DROID-03 and 08 use one script. Rotation has no case (portrait-locked; changing it would mean changing phone settings). TP-DROID-13: median save 2.90 ms, p95 3.34 ms (CC-042: 2.84 / 3.60).
 - **CC-047.1, flaky TP-AUDIO-01:** fails about one run in three in the editor because a random new game can merge; filed as [CC-048 (#109)](https://github.com/rtumelty/Cathartic-Colours/issues/109), unrelated to this feature.
 
 ## CC-047.1 results (S23, Android 16)
@@ -180,3 +184,4 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 - 2026-11-27: CC-047.1 done: the official route works on the phone; results over USB (ADR-007)
 - 2026-11-27: CC-047.2 done: `run-playthrough.ps1 -Device`; all 61 CC-046 cases pass on the phone (build 1:09, run 3:39); CC-049 filed
 - 2026-11-28: CC-047.3 done: development-only state probe with request files; release checks
+- 2026-11-28: CC-047.4 done: `tools/device.ps1`, six device-only case scripts (all pass), agent guide with a recorded TP-DROID-04 run; CC-049 confirmed as a game bug; CC-050 and CC-051 filed

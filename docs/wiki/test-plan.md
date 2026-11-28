@@ -799,7 +799,7 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 
 ## Android build (DROID)
 
-Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged.
+Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-13 need a phone with a development build installed and run from `tools/device-cases/` (`toolsun-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
 
 ### TP-DROID-01 — Script build on a clean checkout
 
@@ -831,7 +831,7 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Preconditions | An older APK installed on the phone with a saved game in progress; a newer APK from TP-DROID-01 |
 | Steps | 1. Run `adb devices` and check the phone is listed as `device`. 2. Run `adb install -r <newer apk>`. 3. Launch the app and tap Resume. |
 | Expected | `adb` prints `Success`. The app keeps its saved game: Resume loads it with the same Moves and Score. |
-| Automated | manual — needs a phone with USB debugging (CC-047) |
+| Automated | `tools/device-cases/TP-DROID-08.ps1` — device (the same steps as TP-DROID-08, on any newer build; CC-047) |
 | Roadmap id | CC-004 |
 
 ### TP-DROID-04 — Launch and play on the phone
@@ -842,7 +842,7 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Preconditions | The newer build installed (TP-DROID-03), sound audible |
 | Steps | 1. Launch the app from the phone's launcher. 2. Start a Standard game, play a few swipe moves, then go back to the menu. 3. Repeat in Color Merge and Advanced Color Merge. 4. Resume a game. |
 | Expected | The app starts without waiting for a debugger. Swipes move blocks, merge sounds play, each mode plays, and Resume restores the saved game. Report any difference from the editor. |
-| Automated | manual — needs a phone: touch feel, audible sound and device behaviour (CC-047) |
+| Automated | manual — needs a phone: touch feel and audible sound (CC-047). The play steps can be run with `tools/device.ps1`; see the example in [test-automation](systems/test-automation.md#example-tp-droid-04-run-by-an-agent-2026-11-28) |
 | Roadmap id | CC-004, CC-002, CC-043 |
 
 ### TP-DROID-05 — Rebuild times
@@ -886,8 +886,63 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Preconditions | A feature-branch APK installed on the phone with a saved game in progress (built before the branch merged). A `develop` APK built after that branch merged, with a higher code. The phone is connected (see TP-DROID-03) |
 | Steps | 1. Run `adb devices` and check the phone is listed as `device`. 2. Run `adb install -r <develop apk>`. 3. Launch the app and tap Resume. |
 | Expected | `adb` prints `Success`, with no `INSTALL_FAILED_VERSION_DOWNGRADE` and no uninstall. Resume loads the saved game with the same Moves and Score. |
-| Automated | manual — needs a phone and two builds (CC-047) |
+| Automated | `tools/device-cases/TP-DROID-08.ps1` — device |
 | Roadmap id | CC-039 |
+
+### TP-DROID-09 — Cold start reaches the menu
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-09` |
+| Preconditions | A development build installed; the phone connected, awake and unlocked |
+| Steps | 1. Stop the app (`tools\device.ps1 stop`). 2. Launch it (`launch`) and note `TotalTime` and `ready`. 3. Wait for the Start button. |
+| Expected | The main menu shows with the Start button visible within 20 s of the launch (`ready` ≤ 20000 ms). Today it's about 17 s, 12 s of which is the development build waiting for a profiler ([CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111)); expect a few seconds once that is fixed. Release builds don't wait. |
+| Automated | `tools/device-cases/TP-DROID-09.ps1` — device |
+| Roadmap id | CC-047, CC-050 |
+
+### TP-DROID-10 — Home and return keep the game
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-10` |
+| Preconditions | A game in progress on the phone |
+| Steps | 1. Make a move. 2. Press Home. 3. Open the app again from the launcher or recent apps. 4. Make another move. |
+| Expected | The app returns quickly (a hot start) to the same game: same board, Moves and Score. The next move counts as usual. |
+| Automated | `tools/device-cases/TP-DROID-10.ps1` — device |
+| Roadmap id | CC-047 |
+
+### TP-DROID-11 — The Back key
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-11` |
+| Preconditions | The phone on the main menu, then in a game |
+| Steps | 1. On the main menu, press Back. 2. Start a game, make a move, press Back. |
+| Expected | Back does nothing: the app keeps running, on the same screen, with the same board, Moves and Score. The game has no Back handling (current behaviour, not a design decision). |
+| Automated | `tools/device-cases/TP-DROID-11.ps1` — device |
+| Roadmap id | CC-047 |
+
+### TP-DROID-12 — Real touch swipes
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-12` |
+| Preconditions | A new game on the phone |
+| Steps | 1. Swipe left, up, right and down across the screen with a finger (or `tools\device.ps1 swipe`). 2. Make a short drag of about 20 pixels. |
+| Expected | Each long swipe counts as one move (Moves rises by 1 each time). The short drag makes no move. This is TP-STD-08 with the phone's own touch input instead of the Input System's test touchscreen. |
+| Automated | `tools/device-cases/TP-DROID-12.ps1` — device |
+| Roadmap id | CC-030, CC-047 |
+
+### TP-DROID-13 — Save cost per move
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-13` |
+| Preconditions | A development build (it logs a `SaveTiming` line per save, CC-042) |
+| Steps | 1. Start a new game. 2. Make 20 moves. 3. Read the `SaveTiming ... totalMs=` lines from `adb logcat -s Unity`. |
+| Expected | At least 10 saves logged. The median save takes no more than 8 ms and the 95th percentile no more than 16 ms (one frame at 60 Hz). CC-042 measured 2.84 ms median and 3.60 ms p95 on this phone. |
+| Automated | `tools/device-cases/TP-DROID-13.ps1` — device |
+| Roadmap id | CC-042, CC-047 |
 
 ## Editor and tooling (TOOL)
 

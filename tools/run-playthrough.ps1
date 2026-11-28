@@ -7,7 +7,8 @@
 # Choose exactly one selection:
 #   -Case  one or more test-plan case ids, comma-separated or repeated (TP-STD-04, TP-STD-05)
 #   -Area  one area code, case-insensitive (MENU, STD, CM, ACM, HUD, OVER, SAVE, AUDIO, ...)
-#   -All   every case in the eight automated areas: MENU STD CM ACM HUD OVER SAVE AUDIO
+#   -All   every case in the eight automated areas: MENU STD CM ACM HUD OVER SAVE AUDIO. It does not include the
+#          device-only cases (area DROID): run those with -Area DROID or -Case, together with -Device.
 #
 # Each run writes to TestResults\playthrough\<yyyyMMdd-HHmmss>\ (or -OutDir):
 #   report.md     one line per case in the selection, with its status, details and screenshot links
@@ -25,8 +26,14 @@
 #
 # -Device runs the cases on a connected Android phone instead of in the editor (CC-047). It calls tools\device-tests.ps1,
 # which builds a test app, installs it on the phone, runs the chosen tests there and pulls results.xml, screenshots,
-# logcat.txt and summary.txt into the run folder; the report is then built from those as for an editor run. Only cases that
-# run on the device are run (device-skipped, editor-only and driver-script cases are listed with their reason).
+# logcat.txt and summary.txt into the run folder; the report is then built from those as for an editor run. Cases that are
+# device-skipped or editor only are listed with their reason.
+# Driver-script cases (tools\device-cases\<case id>.ps1, CC-047.4) run after the test-app run, one after the other, on the
+# phone through tools\device.ps1. Each script gets -Run <run folder>\device (+ -Serial), writes its whole output to
+# <run folder>\<case id>.log and ends with a "RESULT: PASS|FAIL <detail>" line. Its exit code is 0 pass, 1 fail, 2 setup
+# problem (the case is NOT RUN), 3 phone not ready (it and the remaining script cases are NOT RUN, and the run exits 3).
+# Its screenshots are copied into screenshots\ and its device steps are in device\report.md. A selection with only script
+# cases doesn't start the test app at all, and a test-app run that found the phone not ready stops before the scripts.
 #   -Serial     the phone's adb serial when more than one is connected (only with -Device)
 #   -SkipBuild  an APK from an earlier run to install instead of building (only with -Device). The APK runs the tests
 #               built into it (its own selection); the report still lists only this run's selected cases.
@@ -35,8 +42,8 @@
 #
 # Exit codes: 0 nothing failed; 1 a test failed; 2 usage or setup error, an unknown case id (with nothing failed), a
 # project open in Unity, or Unity exited with a code other than 0 or 2 (2 is Unity's code for failed tests); with -Device,
-# also a failed build or install, or the test app crashed or timed out; 3 (-Device only) the phone isn't connected, awake
-# and unlocked.
+# also a failed build or install, or the test app crashed or timed out, or a case script had a setup problem; 3 (-Device
+# only) the phone isn't connected, awake and unlocked.
 # Writes the report in every case that gets as far as a selection, so a failure can still be read from report.md.
 
 param(
@@ -213,10 +220,12 @@ if ($hasCase) {
 }
 
 if ($Device) {
-    # On the phone: cases whose test runs there and isn't skipped there. Driver scripts are not run yet (CC-047.4).
+    # On the phone: cases whose test runs there and isn't skipped there; driver-script cases run after the test app.
     $toRun = @($selected | Where-Object { -not $_.Unknown -and $_.Automated -and $_.Device -and $_.Script -eq '' -and $_.DeviceSkip -eq '' })
+    $scriptCases = @($selected | Where-Object { -not $_.Unknown -and $_.Automated -and $_.Device -and $_.Script -ne '' })
 } else {
     $toRun = @($selected | Where-Object { -not $_.Unknown -and $_.Automated -and $_.Editor })
+    $scriptCases = @()
 }
 $runCategories = ''
 if ($toRun.Count -gt 0) {
@@ -327,6 +336,63 @@ if ($toRun.Count -gt 0 -and $Device) {
     }
 }
 
+# 3b. Driver-script cases on the phone (CC-047.4). Not run when the test-app run found the phone not ready.
+$scriptResults = @{}
+$scriptsRan = $false
+$scriptRunDir = Join-Path $OutDir 'device'
+if ($scriptCases.Count -gt 0 -and -not $phoneNotReady) {
+    New-Item -ItemType Directory -Force -Path $scriptRunDir | Out-Null
+    $scriptStarted = Get-Date
+    $stopScripts = $false
+    foreach ($rec in $scriptCases) {
+        if ($stopScripts) {
+            $scriptResults[$rec.Id] = [pscustomobject]@{ Status = 'NOT RUN'; Detail = 'phone not ready'; Log = '' }
+            continue
+        }
+        $scriptPath = Join-Path $RepoRoot $rec.Script
+        if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
+            $scriptResults[$rec.Id] = [pscustomobject]@{ Status = 'NOT RUN'; Detail = "script not found: $($rec.Script)"; Log = '' }
+            if ($setupProblem -eq '') { $setupProblem = "Case script not found: $($rec.Script)" }
+            continue
+        }
+        $scriptsRan = $true
+        $logName = $rec.Id + '.log'
+        $logPath = Join-Path $OutDir $logName
+        $scriptArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $scriptPath, '-Run', $scriptRunDir)
+        if ($Serial) { $scriptArgs += @('-Serial', $Serial) }
+        Write-Host "Running $($rec.Id) on the phone: $($rec.Script)"
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $lines = @(& powershell.exe @scriptArgs 2>&1 | ForEach-Object { $t = [string]$_; Write-Host $t; $t })
+            $scriptExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousPreference
+        }
+        [IO.File]::WriteAllText($logPath, (($lines -join "`r`n") + "`r`n"), (New-Object Text.UTF8Encoding($false)))
+        $verdict = ''
+        foreach ($l in $lines) { if ($l -match '^RESULT:\s*(PASS|FAIL)\s*(.*)$') { $verdict = $Matches[2].Trim() } }
+        $shots = Join-Path $scriptRunDir 'screenshots'
+        if (Test-Path -LiteralPath $shots) {
+            Get-ChildItem -LiteralPath $shots -Filter '*.png' | Where-Object { $_.Name.StartsWith($rec.Id) } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $ShotDir $_.Name) -Force }
+        }
+        if ($scriptExit -eq 0) {
+            $scriptResults[$rec.Id] = [pscustomobject]@{ Status = 'PASS'; Detail = $verdict; Log = $logName }
+        } elseif ($scriptExit -eq 1) {
+            $scriptResults[$rec.Id] = [pscustomobject]@{ Status = 'FAIL'; Detail = $verdict; Log = $logName }
+        } elseif ($scriptExit -eq 3) {
+            $scriptResults[$rec.Id] = [pscustomobject]@{ Status = 'NOT RUN'; Detail = 'phone not ready'; Log = $logName }
+            $phoneNotReady = $true
+            $stopScripts = $true
+            if ($setupProblem -eq '') { $setupProblem = "Phone not ready (during $($rec.Id))." }
+        } else {
+            $scriptResults[$rec.Id] = [pscustomobject]@{ Status = 'NOT RUN'; Detail = "script error, see $logName"; Log = $logName }
+            if ($setupProblem -eq '') { $setupProblem = "Case script $($rec.Script) exited with code $scriptExit (setup problem). Read $logPath." }
+        }
+    }
+    if ($unityRan) { $duration = (Get-Date) - $started } else { $duration = (Get-Date) - $scriptStarted }
+}
+
 # 4. Results: every test-case node, grouped by its categories.
 $allTestCases = @()
 $byCategory = @{}
@@ -386,8 +452,16 @@ foreach ($rec in $selected) {
         $status = 'NOT AUTOMATED'
         $details = 'device only (run with -Device)'
     } elseif ($Device -and $rec.Script -ne '') {
-        $status = 'NOT RUN'
-        $details = 'driver script: ' + $rec.Script + ' (CC-047.4)'
+        $links = @(Get-ScreenshotLinks -CaseId $rec.Id)
+        if ($scriptResults.ContainsKey($rec.Id)) {
+            $sr = $scriptResults[$rec.Id]
+            $status = $sr.Status
+            $details = $sr.Detail
+            if ($sr.Log -ne '') { $links = @("[$($sr.Log)]($($sr.Log))") + $links }
+        } else {
+            $status = 'NOT RUN'
+            $details = 'driver script not run: ' + $rec.Script
+        }
     } elseif ($Device -and -not $rec.Device) {
         $status = 'NOT AUTOMATED'
         $details = 'editor only'
@@ -435,7 +509,7 @@ $totalsText = 'not available (Unity did not write results)'
 if ($null -ne $runTotals) {
     $totalsText = 'passed {0}, failed {1}, skipped {2} (of {3} tests in the run)' -f $runTotals.Passed, $runTotals.Failed, $runTotals.Skipped, $runTotals.Total
 }
-$unityText = if ($unityRan) { [string]$unityExit } else { 'not run (no automated case selected)' }
+$unityText = if ($unityRan) { [string]$unityExit } else { 'not run (no test-app case selected)' }
 $exitLabel = if ($Device) { 'Device run exit code' } else { 'Unity exit code' }
 $platformText = 'editor'
 if ($Device) {
@@ -457,6 +531,7 @@ $report += "- Totals: $totalsText"
 $report += "- Duration: $durationText"
 if ($Device) {
     $report += '- Results: [results.xml](results.xml), Log: [unity.log](unity.log), [logcat.txt](logcat.txt), [summary.txt](summary.txt), Screenshots: [screenshots](screenshots/)'
+    if ($scriptsRan) { $report += '- Case scripts: one log per case (linked in the table); device steps in [device/report.md](device/report.md)' }
 } else {
     $report += '- Results: [results.xml](results.xml), Log: [unity.log](unity.log), Screenshots: [screenshots](screenshots/)'
 }
