@@ -799,7 +799,7 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 
 ## Android build (DROID)
 
-Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-13 need a phone with a development build installed and run from `tools/device-cases/` (`toolsun-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
+Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-13 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
 
 ### TP-DROID-01 — Script build on a clean checkout
 
@@ -1035,6 +1035,50 @@ Pass setup: Unity Hub with editor **6000.6.9f1** installed, a clean checkout of 
 | Expected | `savegame.json` has the same modified time and no new `savegame.bad.*` files appeared. Resume loads the game you saved. |
 | Automated | manual — checks the real save outside the test run |
 | Roadmap id | CC-046 |
+
+### TP-TOOL-09 — Automated cases run on the phone
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-09` |
+| Preconditions | Phone connected over USB, awake and unlocked, with this computer authorised for USB debugging. Editor closed. Clean checkout of the branch under test |
+| Steps | 1. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 -Device -Case TP-STD-04`. 2. Open the `report.md` path it prints. 3. Open the two screenshots linked on the TP-STD-04 line, and the `logcat.txt` link. |
+| Expected | The script exits 0. `report.md` has a `Platform: device (SM-S911B ...)` line and TP-STD-04 as PASS, with links to `TP-STD-04-before.png` and `TP-STD-04-after.png` taken on the phone (before: two Small red blocks side by side; after: one Medium red block at the right wall, score 10 higher), and a link to `logcat.txt`. |
+| Automated | manual — runs the device runner itself |
+| Roadmap id | CC-047 |
+
+### TP-TOOL-10 — Device driver drives the installed development build
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-10` |
+| Preconditions | Phone as in TP-TOOL-09, with a development build installed (`tools\device.ps1 install` if not). Run each command as `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <command>` |
+| Steps | 1. Run `tools\device.ps1 new-run TP-TOOL-10` and note the run folder it creates. 2. Run `tools\device.ps1 launch`. 3. Run `tools\device.ps1 tap start-button`. 4. Run `tools\device.ps1 swipe up`. 5. Run `tools\device.ps1 state`. |
+| Expected | `state` shows the Gameplay scene and Moves: 1. The run folder's `report.md` has a row for each of launch, tap, swipe and state. |
+| Automated | manual — exercises the device driver itself |
+| Roadmap id | CC-047 |
+
+### TP-TOOL-11 — Install keeps the save
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-11` |
+| Preconditions | Phone as in TP-TOOL-09, with the development build installed and a game saved on the phone (make a few moves, then tap Main Menu). Note Moves and Score |
+| Steps | 1. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 -Device -Case TP-DROID-08`. 2. Open the `report.md` path it prints. If the case fails, read its `TP-DROID-08.log`. |
+| Expected | The case is PASS. The save file on the phone has the same md5 before and after, and Resume shows the saved Moves and Score. |
+| Automated | manual — runs a device case through the runner |
+| Roadmap id | CC-047 |
+
+### TP-TOOL-12 — The release build has no state probe
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-12` |
+| Preconditions | Editor closed. Clean checkout of the branch under test. A clean release build takes about 14 minutes (CC-043). Run each script as `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <script>` |
+| Steps | 1. Run `tools\build-android.ps1 -Profile Release` and note the `AAB:` path it prints. 2. Run `tools\check-probe.ps1 -Apk <the .aab> -Expect Absent`. 3. Run `tools\build-android.ps1` (development profile) and note the `APK:` path. 4. Run `tools\check-probe.ps1 -Apk <newest -dev.apk> -Expect Present`. |
+| Expected | Both checks exit 0: `OK: the state probe is absent` for the release `.aab`, and `OK: the state probe is present` for the development APK. |
+| Automated | manual — builds and scans release and development packages (the EditMode `ReleaseBuildProbeTests` cover the profile and the source guard) |
+| Roadmap id | CC-047 |
 
 ## Project tracking (TRACK)
 

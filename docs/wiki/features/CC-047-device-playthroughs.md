@@ -174,10 +174,11 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 | Installed game and save | Unchanged: version code 8106, install time and `savegame.json` md5 the same before and after |
 
 ## Feature test plan
-1. `run-playthrough.ps1 -Device -Case TP-STD-04` passes on the phone; the report has device screenshots.
-2. `device.ps1 launch`, `tap start-button`, `swipe up`, `state`: the board changes as expected.
-3. `run-playthrough.ps1 -Device -Case TP-DROID-08`: the install keeps the save.
-4. The release APK doesn't contain the probe.
+Folded into the test plan as TP-TOOL-09 to TP-TOOL-12 (editor and tooling area).
+1. `run-playthrough.ps1 -Device -Case TP-STD-04` passes on the phone; the report has device screenshots. (TP-TOOL-09)
+2. `device.ps1 launch`, `tap start-button`, `swipe up`, `state`: the board changes as expected. (TP-TOOL-10)
+3. `run-playthrough.ps1 -Device -Case TP-DROID-08`: the install keeps the save. (TP-TOOL-11)
+4. The release APK doesn't contain the probe. (TP-TOOL-12)
 
 ## Status log
 - 2026-11-21: Planned and approved by Ronan with the development-only probe (D4 option A); sub-issues #103-#107; starts when CC-046 merges
@@ -185,3 +186,4 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 - 2026-11-27: CC-047.2 done: `run-playthrough.ps1 -Device`; all 61 CC-046 cases pass on the phone (build 1:09, run 3:39); CC-049 filed
 - 2026-11-28: CC-047.3 done: development-only state probe with request files; release checks
 - 2026-11-28: CC-047.4 done: `tools/device.ps1`, six device-only case scripts (all pass), agent guide with a recorded TP-DROID-04 run; CC-049 confirmed as a game bug; CC-050 and CC-051 filed
+- 2026-11-28: CC-047.5: feature test plan folded in (TP-TOOL-09 to 12), CLAUDE.md device commands, PR
