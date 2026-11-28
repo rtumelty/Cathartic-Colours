@@ -12,6 +12,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Scripts/Gameplay/Block.cs` | Wrapper over the block `Animator` (global namespace) |
 | `Assets/Scripts/Gameplay/JellyManager.cs` | Drives the jelly shader properties after a move |
 | `Assets/Scripts/Gameplay/PointsParticleSpawner.cs` | Emits score particles (global namespace) |
+| `Assets/Scripts/Gameplay/Dev/DevStateProbe.cs` | **Development builds only** (`#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`): the read-only state probe agents read over adb (CC-047.3, [test-automation](test-automation.md)). Starts itself only in development players |
 | `Assets/Prefabs/GameManager.prefab` | Root object: `GameRenderer`, `GameInputHandler`, `SwipeDetector`; children `JellyManager` and `GameUI` |
 | `Assets/Prefabs/Block.prefab`, `Assets/Prefabs/Cell.prefab`, `Assets/Prefabs/ScoreParticles.prefab` | Instantiated or placed visuals |
 | `Assets/Materials/BlockMaterial.mat`, `Assets/Materials/CellMaterial.mat` | Materials |

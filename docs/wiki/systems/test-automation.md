@@ -20,6 +20,10 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Tests/PlayMode/Cases/<Area>Cases.cs` | The test-plan cases (CC-046.3): one file per area (`MenuCases`, `StandardCases`, `ColorMergeCases`, `AdvancedColorMergeCases`, `HudCases`, `GameOverCases`, `SaveCases`, `AudioCases`), one test per case |
 | `Assets/Tests/PlayMode/Cases/CaseChecks.cs` | Checks the case files share: the merge case, the first-move case and the game-over boards |
 | `Assets/Tests/PlayMode/SmokeTests.cs`, `ToolSpikeTests.cs` | The first tests built on the driver |
+| `Assets/Tests/Support/DeviceTestResults.cs` | In a test player: writes `results.xml` and a `done` marker for `tools/device-tests.ps1`, logs a `CC-TEST` line per test, then quits (CC-047, ADR-007) |
+| `Assets/Tests/TestPlayer/TestPlayerBuildModifier.cs` | Editor only: gives the Android test app its own id and, for `tools/device-tests.ps1`, builds it without installing, launching or connecting (ADR-007) |
+| `Assets/Scripts/Gameplay/Dev/DevStateProbe.cs` | Development builds only: the state probe (below) |
+| `tools/device-tests.ps1`, `tools/check-probe.ps1` | Run tests on the phone; check an APK for the probe |
 
 ## How it works
 
@@ -159,6 +163,17 @@ Everything in `Assets/Tests/Support` and the PlayMode tests uses runtime APIs on
 - **Camera framing for the screenshot** is also editor-only.
 
 Device test builds must be development builds, because `InputTestFixture` saves and restores input state only there. Swipes start at the real screen's centre.
+
+### The state probe (development builds)
+Development builds (the Android Development profile and every test app) contain a read-only probe, `Gameplay.Dev.DevStateProbe` ([ADR-007](../decisions/ADR-007-device-test-automation.md), CC-047.3). Release builds don't: the whole file is inside `#if DEVELOPMENT_BUILD || UNITY_EDITOR`, `ReleaseBuildProbeTests` checks the guard and the release profile, and `tools/check-probe.ps1 -Apk <apk> -Expect Absent` checks a built APK.
+
+- **Ask:** write any text (a request id) to `/storage/emulated/0/Android/data/<package>/files/cc-probe/request` (`adb push`, or `adb shell` with `echo`).
+- **Answer:** within about 0.25 s the probe deletes the request and writes `cc-probe/state.json` next to it. Pull it with `adb pull`. It only reads the game.
+- **`state.json`:** `requestId`, `utc`, `frame`, `scene`, `screenWidth`, `screenHeight`;
+  - `game`: `present` (false on the menu), `mode`, `width`, `height`, `board` (the notation above), `blocks`, `score`, `moves`, `gameOver`, `waitingForInput`;
+  - `ui`: every named UI Toolkit element with `name`, `type`, `document`, `text` (a label's text or a field's value), `visible`, and its rectangle in screen pixels (`x`, `y`, `width`, `height`, top-left origin) with the centre `cx`, `cy` to tap;
+  - `audio`: the last 20 FMOD event paths the board raised, each prefixed with its frame number.
+- `tools/device.ps1 state` (CC-047.4) does all of this in one call.
 
 ### Known behaviour worth knowing
 - The tests redirect `SaveGameManager.SaveFilePathOverride`, which Core makes visible to the test-support assembly with `InternalsVisibleTo`. No game code was added for tests.

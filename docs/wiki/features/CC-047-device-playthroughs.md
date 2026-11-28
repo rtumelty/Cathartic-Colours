@@ -152,6 +152,7 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 
 ## Divergences
 - **CC-047.1, how results come back (implementation detail within D2, recorded in [ADR-007](../decisions/ADR-007-device-test-automation.md)):** the official `-runTests -testPlatform Android` run builds, installs and passes on the phone, but its results return only over the Test Framework's editor connection, which finds the phone over the LAN. One run connected over Wi-Fi; the next didn't, and the batchmode editor hung for about 3 hours after its own timeout. Ronan approved (2026-11-27) moving results to USB with hard time limits. The Test Framework still builds the tests (build-only through its documented `TestPlayerBuildModifier` and `PostBuildCleanup` hooks); `tools/device-tests.ps1` installs, launches and pulls the results that a `TestRunCallback` in the player writes. The test selection is built into the app, so a new selection is a new build (about 1 min).
+- **CC-047.3, probe specifics:** namespace `Gameplay.Dev` in `Scripts/Gameplay/Dev/` (Presentation). Its audio recorder is a non-Burst `SystemBase` with a managed queue (dev-only, read-only, never auto-created). The probe formats the board itself instead of sharing the tests' `BoardNotation` (Presentation can't reference a test assembly); a PlayMode test checks both give the same board. `AndroidBuild.ReadProfileSettings` became `internal` (with `InternalsVisibleTo` for the build tests) so the release check reads the profile the same way the build does. New EditMode assembly `CatharticColours.Presentation.Tests`.
 - **CC-047.1, probe requests:** ADR-007 picks a request file in the app's external files folder (writable by adb's shell user), not `am broadcast`, which would need Java code in the game. `run-as` isn't needed.
 
 ## Findings
@@ -178,3 +179,4 @@ Agents can run the test plan **on the phone**, which Ronan named as the primary 
 - 2026-11-21: Planned and approved by Ronan with the development-only probe (D4 option A); sub-issues #103-#107; starts when CC-046 merges
 - 2026-11-27: CC-047.1 done: the official route works on the phone; results over USB (ADR-007)
 - 2026-11-27: CC-047.2 done: `run-playthrough.ps1 -Device`; all 61 CC-046 cases pass on the phone (build 1:09, run 3:39); CC-049 filed
+- 2026-11-28: CC-047.3 done: development-only state probe with request files; release checks
