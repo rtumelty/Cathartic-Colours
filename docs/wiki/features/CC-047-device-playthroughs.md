@@ -4,7 +4,7 @@
 |---|---|
 | Issue | [#102](https://github.com/rtumelty/Cathartic-Colours/issues/102) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-047-device-playthroughs` (cut from `develop` on approval so the plan is on `origin`; the session merges `develop` into it after CC-046 merges, before any work) |
-| PR | — |
+| PR | [#113](https://github.com/rtumelty/Cathartic-Colours/pull/113) |
 | Depends on | [CC-046](https://github.com/rtumelty/Cathartic-Colours/issues/97) (the `GameDriver`, the automated cases and the runner; its decision D7 keeps them free of editor-only code) |
 | Decision | [ADR-007](../decisions/ADR-007-device-test-automation.md), device test automation |
 | Related | [build-android](../systems/build-android.md), [test-plan](../test-plan.md), CC-046's `test-automation` page |
