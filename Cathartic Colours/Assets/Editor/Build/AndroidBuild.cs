@@ -5,6 +5,8 @@ using UnityEditor.Build.Profile;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CatharticColours.Build.Editor.Tests")]
+
 namespace CatharticColours.Build
 {
     /// <summary>
@@ -116,7 +118,7 @@ namespace CatharticColours.Build
         /// they are the nested integers m_Development and m_BuildAppBundle. If one is missing, development falls
         /// back to whether this is the default profile, and app bundle to false.
         /// </summary>
-        static void ReadProfileSettings(BuildProfile profile, string profileName, out bool development, out bool appBundle)
+        internal static void ReadProfileSettings(BuildProfile profile, string profileName, out bool development, out bool appBundle)
         {
             bool? foundDevelopment = null;
             bool? foundAppBundle = null;

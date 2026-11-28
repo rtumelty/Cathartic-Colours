@@ -20,6 +20,10 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Tests/PlayMode/Cases/<Area>Cases.cs` | The test-plan cases (CC-046.3): one file per area (`MenuCases`, `StandardCases`, `ColorMergeCases`, `AdvancedColorMergeCases`, `HudCases`, `GameOverCases`, `SaveCases`, `AudioCases`), one test per case |
 | `Assets/Tests/PlayMode/Cases/CaseChecks.cs` | Checks the case files share: the merge case, the first-move case and the game-over boards |
 | `Assets/Tests/PlayMode/SmokeTests.cs`, `ToolSpikeTests.cs` | The first tests built on the driver |
+| `Assets/Tests/Support/DeviceTestResults.cs` | In a test player: writes `results.xml` and a `done` marker for `tools/device-tests.ps1`, logs a `CC-TEST` line per test, then quits (CC-047, ADR-007) |
+| `Assets/Tests/TestPlayer/TestPlayerBuildModifier.cs` | Editor only: gives the Android test app its own id and, for `tools/device-tests.ps1`, builds it without installing, launching or connecting (ADR-007) |
+| `Assets/Scripts/Gameplay/Dev/DevStateProbe.cs` | Development builds only: the state probe (below) |
+| `tools/device-tests.ps1`, `tools/check-probe.ps1` | Run tests on the phone; check an APK for the probe |
 
 ## How it works
 
@@ -160,6 +164,17 @@ Everything in `Assets/Tests/Support` and the PlayMode tests uses runtime APIs on
 
 Device test builds must be development builds, because `InputTestFixture` saves and restores input state only there. Swipes start at the real screen's centre.
 
+### The state probe (development builds)
+Development builds (the Android Development profile and every test app) contain a read-only probe, `Gameplay.Dev.DevStateProbe` ([ADR-007](../decisions/ADR-007-device-test-automation.md), CC-047.3). Release builds don't: the whole file is inside `#if DEVELOPMENT_BUILD || UNITY_EDITOR`, `ReleaseBuildProbeTests` checks the guard and the release profile, and `tools/check-probe.ps1 -Apk <apk> -Expect Absent` checks a built APK.
+
+- **Ask:** write any text (a request id) to `/storage/emulated/0/Android/data/<package>/files/cc-probe/request` (`adb push`, or `adb shell` with `echo`).
+- **Answer:** within about 0.25 s the probe deletes the request and writes `cc-probe/state.json` next to it. Pull it with `adb pull`. It only reads the game.
+- **`state.json`:** `requestId`, `utc`, `frame`, `scene`, `screenWidth`, `screenHeight`;
+  - `game`: `present` (false on the menu), `mode`, `width`, `height`, `board` (the notation above), `blocks`, `score`, `moves`, `gameOver`, `waitingForInput`;
+  - `ui`: every named UI Toolkit element with `name`, `type`, `document`, `text` (a label's text or a field's value), `visible`, and its rectangle in screen pixels (`x`, `y`, `width`, `height`, top-left origin) with the centre `cx`, `cy` to tap;
+  - `audio`: the last 20 FMOD event paths the board raised, each prefixed with its frame number.
+- `tools/device.ps1 state` (CC-047.4) does all of this in one call; see [On the phone](#on-the-phone-cc-047).
+
 ### Known behaviour worth knowing
 - The tests redirect `SaveGameManager.SaveFilePathOverride`, which Core makes visible to the test-support assembly with `InternalsVisibleTo`. No game code was added for tests.
 - Only one Unity process can open the project at a time, so run test batches one after another.
@@ -238,6 +253,64 @@ A manual case has no test. To check one, write a scratch test:
 1. Read the message in `report.md`, then look at the case's screenshots.
 2. If the game disagrees with the test plan's expected result, that is a bug. File a bug issue (project `CLAUDE.md` §6) and mark the test `[Ignore("<issue id>: <reason>")]`, as the plan describes. Do not change the test or the plan to match the game.
 3. If the test itself is wrong (a step or board that does not match the plan), fix the test and say why in the commit.
+
+### On the phone (CC-047)
+**Before a run:** the Galaxy S23 on USB with USB debugging on and this computer authorised, the screen on and unlocked (Developer options > Stay awake keeps it on while charging). Every script checks this first and stops with exit 3 if the phone isn't ready; it never waits or retries.
+
+**Automated cases on the phone:** add `-Device` to the same commands: `tools\run-playthrough.ps1 -Device -Case TP-STD-04`, `-Device -Area STD`, `-Device -All`. The runner builds a separate test app (`com.catharticcolours.game.tests`) with the chosen tests (about 1 minute when the code hasn't changed, about 14 after a clean checkout), installs it beside the game, runs it and pulls the results ([ADR-007](../decisions/ADR-007-device-test-automation.md)). The report adds a `Platform: device (...)` line and links `logcat.txt`. `-SkipBuild <apk>` reuses an earlier test app; it runs the tests built into that app. A case whose Automated field says `— editor; device skipped (CC-nnn)` is reported SKIPPED on the phone.
+
+**Device-only cases:** `tools\run-playthrough.ps1 -Device -Area DROID` (or `-Case TP-DROID-12`) runs the driver scripts in `tools/device-cases/` against the installed development build. Their log is `<case>.log` in the run folder. The scripts that make moves back up the save on the phone first (`save-backup`) and restore it afterwards (`save-restore`), so the owner's game is left as it was.
+
+#### The device driver, `tools/device.ps1`
+It drives the installed development build through adb and the [state probe](#the-state-probe-development-builds). Every call appends a row to `report.md` in the current run folder (`TestResults\device-runs\<stamp>\`, set by `new-run`, or `-Run <dir>`).
+
+| Command | Does |
+|---|---|
+| `new-run [name]` | Starts a run folder with `report.md` |
+| `install [apk]` | Installs the newest `*-dev.apk` (or the one given) with `adb install -r`. Only the game or the test app; never uninstalls |
+| `launch` / `stop` | Starts the app and waits for the probe (reports `TotalTime` and `ready` ms) / force-stops it |
+| `state` | Asks the probe; prints the scene, the board, Moves, Score and every visible named element with its tap point; saves `state-<n>.json` and `state-latest.json` |
+| `wait-for <scene or element>` | Polls `state` until the scene is shown or the element is visible |
+| `tap <element>` / `tap <x>,<y>` | Taps a visible element by name (its centre) or a point |
+| `swipe up\|down\|left\|right [-Distance 600]` | A finger swipe from the screen centre |
+| `key back\|home` | The only keys it sends |
+| `screenshot <name>` | An Android screenshot (`screencap`): exactly what the player sees |
+| `logcat [-Tag Unity]` | The app's log since the run's first launch |
+| `save-backup` / `save-restore` | Copies the game's `savegame*` files off the phone / puts them back and checks their md5 |
+
+#### Running a manual case on the phone, step by step
+1. `device.ps1 new-run TP-XXX-nn`. If the case makes moves, `save-backup` before anything else.
+2. `launch`, then `state` to see where you are and which elements are visible.
+3. Do each step of the case with `tap <element>`, `swipe <direction>` and `key back|home`. After each step, `state`: compare the board, Moves and Score with what the step should do.
+4. `screenshot <case>-<step>` where the case's expected result is about what the player sees.
+5. `logcat -Tag Unity` and search it for `Exception` and `Error`.
+6. `stop`, then `save-restore` if you backed up.
+7. Write PASS or FAIL against the case's Expected text, with the run folder, in your report.
+
+#### Example: TP-DROID-04 run by an agent (2026-11-28)
+TP-DROID-04 stays manual because of sound and touch feel, but its play steps were run this way on the S23 with development build 8805:
+
+| Step | Command | Saw |
+|---|---|---|
+| 1 | `new-run TP-DROID-04-example`, `save-backup` | The owner's save backed up (md5 `c5ea8f32…`) |
+| 2 | `launch`, `state` | Cold start, menu ready after 16.8 s (CC-050); Start at 540,1700, Resume at 540,1810 |
+| 3 | `tap gamemode-dropdown`, `screenshot` | The list opened; its items aren't named elements, so they were tapped by point from the screenshot (Standard 359,1022, Color Merge 386,1078, Advanced 470,1133) |
+| 4 | Standard: `tap start-button`, `wait-for "Gameplay scene"`, `swipe left/up/right`, `state` | A new 6x6 game; Moves 3 after three swipes |
+| 5 | `tap footer-main-menu-button`, the same for Color Merge and Advanced Color Merge with `swipe left/down` | Each mode's board and Moves 2 in the probe; the screenshot of the Advanced game shows exactly the probe's blocks (Bs, Gs and the indicator) |
+| 6 | Main menu, `tap resume-game-button`, `state`, `screenshot` | The Advanced game resumed with the same board and Moves 2, **but no blocks drawn**: CC-049, reproduced in the same session, not only after a cold start |
+| 7 | `logcat -Tag Unity` | No exceptions apart from the known `AssetPackManager` notice at start-up |
+| 8 | `stop`, `save-restore` | The owner's save restored and checked (md5 the same) |
+
+Verdict against the case's Expected: the app starts without a debugger, swipes move blocks and each mode plays: PASS for those parts. Resume restores the game state but shows an empty board: FAIL, filed as CC-049. Sound and feel weren't judged.
+
+#### Judging screenshots
+- The Android screenshot is the truth for what a player sees. The probe's state is the truth for what the game holds. A difference between the two is a bug worth reporting (as [CC-049](https://github.com/rtumelty/Cathartic-Colours/issues/110) was found).
+- Take a screenshot at least half a second after a move: blocks grow in and slide over 0.25 s.
+- Check: the HUD text matches the probe; every block in the probe's board is drawn in its cell, with the right colour and size; nothing overlaps the header or footer; the "Development Build" mark in the bottom-right corner is normal.
+- Known today: a game resumed from a save draws no blocks on Android (CC-049). Report it as that bug, not as a new one.
+
+#### Phone safety
+Never uninstall the game, clear its data or change phone settings. Install only the development APK or the test app. Back up the save before any move on the owner's game, and restore it afterwards.
 
 ## Related
 - [ADR-006](../decisions/ADR-006-official-test-tools.md): why the official packages, and the gaps the support code fills.

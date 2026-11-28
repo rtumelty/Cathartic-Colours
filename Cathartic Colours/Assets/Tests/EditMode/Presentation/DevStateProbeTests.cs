@@ -1,0 +1,161 @@
+// EditMode tests for the development-build state probe (CC-047.3): the board notation, the game readout from an ECS
+// world, the UI element list, and the request/answer files. The probe itself only exists in development builds and
+// the editor; ReleaseBuildProbeTests checks that release builds leave it out.
+using System.Collections.Generic;
+using System.IO;
+using ECS.Components;
+using Gameplay.Dev;
+using NUnit.Framework;
+using Simulation;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Gameplay.Tests
+{
+    public class DevStateProbeTests
+    {
+        static BlockComponent B(BlockColor color, BlockSize size, int x, int y) =>
+            new BlockComponent { Color = color, Size = size, GridPosition = new int2(x, y) };
+
+        static BlockComponent Indicator(int x, int y) =>
+            new BlockComponent { Color = BlockColor.White, Size = BlockSize.Small, GridPosition = new int2(x, y), IsNextColorIndicator = true };
+
+        [Test]
+        public void FormatBoard_WritesRowsTopFirstInTestPlanNotation()
+        {
+            using var blocks = new NativeArray<BlockComponent>(new[]
+            {
+                B(BlockColor.Red, BlockSize.Small, 2, 0),
+                B(BlockColor.Red, BlockSize.Small, 3, 0),
+                B(BlockColor.Cyan, BlockSize.Large, 0, 3),
+                Indicator(1, 2)
+            }, Allocator.Temp);
+
+            Assert.AreEqual("Cl . . .|. i . .|. . . .|. . Rs Rs", DevStateProbe.FormatBoard(4, 4, blocks));
+        }
+
+        [Test]
+        public void FormatBoard_ShowsTwoBlocksInOneCellAsABangAndSkipsBlocksOutsideTheGrid()
+        {
+            using var blocks = new NativeArray<BlockComponent>(new[]
+            {
+                B(BlockColor.Green, BlockSize.Medium, 0, 0),
+                B(BlockColor.Blue, BlockSize.Medium, 0, 0),
+                B(BlockColor.Blue, BlockSize.Medium, 5, 0)
+            }, Allocator.Temp);
+
+            Assert.AreEqual(". .|! .", DevStateProbe.FormatBoard(2, 2, blocks));
+        }
+
+        [Test]
+        public void CaptureGame_ReadsTheBoardAndCountersFromTheWorld()
+        {
+            using var world = new World("ProbeTest");
+            var em = world.EntityManager;
+            em.AddComponentData(em.CreateEntity(), new GridConfigComponent { Width = 4, Height = 4 });
+            em.AddComponentData(em.CreateEntity(), new GameStateComponent { MoveCount = 3, WaitingForInput = true });
+            em.AddComponentData(em.CreateEntity(), new ScoreComponent { TotalScore = 40 });
+            em.AddComponentData(em.CreateEntity(), new GameModeComponent { Mode = GameMode.ColorMerge });
+            em.AddComponentData(em.CreateEntity(), B(BlockColor.Yellow, BlockSize.Small, 3, 0));
+
+            var game = DevStateProbe.CaptureGame(world);
+
+            Assert.IsTrue(game.present);
+            Assert.AreEqual("ColorMerge", game.mode);
+            Assert.AreEqual(4, game.width);
+            Assert.AreEqual(4, game.height);
+            Assert.AreEqual(". . . .|. . . .|. . . .|. . . Ys", game.board);
+            Assert.AreEqual(1, game.blocks);
+            Assert.AreEqual(40, game.score);
+            Assert.AreEqual(3, game.moves);
+            Assert.IsFalse(game.gameOver);
+            Assert.IsTrue(game.waitingForInput);
+        }
+
+        [Test]
+        public void CaptureGame_SaysNoGameWithoutAWorldOrItsSingletons()
+        {
+            Assert.IsFalse(DevStateProbe.CaptureGame(null).present);
+            using var world = new World("ProbeTestEmpty");
+            Assert.IsFalse(DevStateProbe.CaptureGame(world).present);
+        }
+
+        [Test]
+        public void CaptureGame_LeavesTheWorldUnchanged()
+        {
+            using var world = new World("ProbeTestReadOnly");
+            var em = world.EntityManager;
+            em.AddComponentData(em.CreateEntity(), new GridConfigComponent { Width = 2, Height = 2 });
+            em.AddComponentData(em.CreateEntity(), new GameStateComponent { MoveCount = 1 });
+            em.AddComponentData(em.CreateEntity(), B(BlockColor.Red, BlockSize.Small, 0, 0));
+            int entitiesBefore = em.UniversalQuery.CalculateEntityCount();
+
+            DevStateProbe.CaptureGame(world);
+
+            Assert.AreEqual(entitiesBefore, em.UniversalQuery.CalculateEntityCount());
+            using var q = em.CreateEntityQuery(typeof(GameStateComponent));
+            Assert.AreEqual(1, q.GetSingleton<GameStateComponent>().MoveCount);
+            using var blocks = em.CreateEntityQuery(typeof(BlockComponent));
+            var block = blocks.GetSingleton<BlockComponent>();
+            Assert.AreEqual(new int2(0, 0), block.GridPosition);
+            Assert.AreEqual(BlockColor.Red, block.Color);
+        }
+
+        [Test]
+        public void CollectElements_ListsNamedElementsWithTheirTextOrValue()
+        {
+            var root = new VisualElement { name = "root" };
+            root.Add(new Label("Score: 40") { name = "score-label" });
+            root.Add(new Button { name = "start-button", text = "Start Game" });
+            root.Add(new Toggle { name = "indicator-toggle", value = true });
+            root.Add(new SliderInt(4, 10) { name = "width-slider", value = 6 });
+            root.Add(new VisualElement()); // unnamed: left out
+
+            var list = new List<ProbeElement>();
+            DevStateProbe.CollectElements(root, 1f, "Menu", list);
+
+            var names = list.ConvertAll(e => e.name);
+            foreach (var expected in new[] { "root", "score-label", "start-button", "indicator-toggle", "width-slider" })
+                CollectionAssert.Contains(names, expected);
+            var score = list.Find(e => e.name == "score-label");
+            Assert.AreEqual("Score: 40", score.text);
+            Assert.AreEqual("Label", score.type);
+            Assert.AreEqual("Menu", score.document);
+            Assert.IsFalse(score.visible, "An element outside any panel has no layout, so it isn't visible.");
+            Assert.AreEqual("Start Game", list.Find(e => e.name == "start-button").text);
+            Assert.AreEqual("true", list.Find(e => e.name == "indicator-toggle").text);
+            Assert.AreEqual("6", list.Find(e => e.name == "width-slider").text);
+            Assert.IsFalse(list.Exists(e => string.IsNullOrEmpty(e.name)), "Unnamed elements are left out.");
+        }
+
+        [Test]
+        public void AnswerRequest_DeletesTheRequestAndWritesStateWithItsId()
+        {
+            string folder = Path.Combine(Application.temporaryCachePath, "cc-probe-test-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                Assert.IsFalse(DevStateProbe.AnswerRequest(folder), "No request, no answer.");
+
+                File.WriteAllText(Path.Combine(folder, DevStateProbe.RequestFileName), "req-42\n");
+                Assert.IsTrue(DevStateProbe.AnswerRequest(folder));
+
+                Assert.IsFalse(File.Exists(Path.Combine(folder, DevStateProbe.RequestFileName)));
+                Assert.IsFalse(File.Exists(Path.Combine(folder, DevStateProbe.StateFileName + ".tmp")));
+                var state = JsonUtility.FromJson<ProbeState>(File.ReadAllText(Path.Combine(folder, DevStateProbe.StateFileName)));
+                Assert.AreEqual("req-42", state.requestId);
+                Assert.AreEqual(Screen.width, state.screenWidth);
+                Assert.IsNotNull(state.game);
+                Assert.IsNotNull(state.ui);
+                Assert.IsNotNull(state.audio);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+}

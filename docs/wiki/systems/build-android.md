@@ -55,7 +55,7 @@ Profiles are in `Cathartic Colours/Assets/Settings/Build Profiles/`.
 The development settings were chosen in [CC-043](https://github.com/rtumelty/Cathartic-Colours/issues/76) ([feature page](../features/CC-043-android-build-times.md#cc-0432--experiments-2026-11-20)):
 - **Debug symbols Symbol Table (was Full):** Gradle no longer extracts full native debug data from the IL2CPP library on every changed build. Native crash stacks keep function names but lose file and line numbers.
 - **Script debugging off (was on):** IL2CPP no longer adds debugger code to every method. The library drops from 352 MB to 96 MB, and a clean build from about 31 to 14 minutes. The cost is that no C# debugger can attach; use the Debuggable profile for that.
-- **Profiler connection on:** it costs nothing measurable, and on-device profiling needs it ([CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29)).
+- **Profiler connection on:** on-device profiling needs it ([CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29)). It costs nothing in the build, but each cold start waits about 12 s for a profiler when none is listening ([CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111), measured in CC-047).
 
 **Getting a debuggable build:** `tools\build-android.ps1 -Profile Debuggable`, then install it as usual. The app starts without waiting for a debugger, and a debugger can attach later ([D3](../features/CC-004-android-dev-builds.md#decisions)). Both development profiles write the same `...-dev.apk` file name. **Switching profiles costs one full C++ rebuild:** the first build after a switch recompiles all IL2CPP C++, about 14 to 30 minutes, and so does switching back.
 
@@ -151,15 +151,21 @@ Ronan's phone needs Developer options and USB debugging on, and the phone must a
 
 `devices` should list the phone as `device`. `install -r` replaces an older build and keeps its data, so the saved game survives ([TP-DROID-03](../test-plan.md#android-build-droid)).
 
+## Development builds and the state probe (CC-047)
+- **State probe:** development builds (both development profiles, and the test app) contain a read-only state probe, which lets an agent read the game on the phone. Release builds don't. See [the state probe](test-automation.md#the-state-probe-development-builds) and [ADR-007](../decisions/ADR-007-device-test-automation.md). Check a package with `tools\check-probe.ps1 -Apk <package> -Expect Absent` (the release `.aab`) or `-Expect Present` (a development `.apk`).
+- **Cold start:** the Android Development profile has Autoconnect Profiler on. When no profiler is running, each cold start waits about 12 s for the connection to time out (CC-050, [#111](https://github.com/rtumelty/Cathartic-Colours/issues/111)).
+- **Test apps:** `tools/device-tests.ps1` installs the Test Framework's test app as `com.catharticcolours.game.tests` (named "Cathartic Colours Tests"). It installs beside the game and never replaces it.
+- **Settings files:** a build rewrites `Cathartic Colours/ProjectSettings/ProjectSettings.asset` and `Cathartic Colours/Assets/Graphics/UniversalRenderPipelineGlobalSettings.asset` with no real changes. `tools/device-tests.ps1` restores them itself. After a manual build, run `git diff --ignore-cr-at-eol -- <file>`; if it prints nothing, revert the file with `git checkout -- <file>`.
+
 ## FMOD banks
 Android builds pack the Mobile banks, `Cathartic Colours - FMOD/Build/Mobile/`, not the Desktop ones. This is set by the `PlatformAndroid` entry in `Assets/Resources/FMOD/FMODStudioSettings.asset` ([CC-004](https://github.com/rtumelty/Cathartic-Colours/issues/10)). See [Audio and FMOD](audio-fmod.md#fmod-for-unity-settings) for the settings and the bank layout.
 
 ## Working tree after a build
-The five settings files that Unity 6.6 re-saved on every build (adding default fields from the upgrade) were committed with their new defaults in [CC-040](https://github.com/rtumelty/Cathartic-Colours/issues/69), so a build now leaves the working tree clean. The Android version code is still set and restored by the build itself.
+The five settings files that Unity 6.6 re-saved on every build (adding default fields from the upgrade) were committed with their new defaults in [CC-040](https://github.com/rtumelty/Cathartic-Colours/issues/69), so a build leaves the working tree clean, apart from the two settings files in [Development builds and the state probe](#development-builds-and-the-state-probe-cc-047). The Android version code is still set and restored by the build itself.
 
 ## Later work
 - [CC-036](https://github.com/rtumelty/Cathartic-Colours/issues/57): release signing (the keystore stays out of git, in local gitignored config), the release profile producing an App Bundle, and Google Play upload. CC-036 also confirms that the composed version code (`base × 100 + ahead`, see [Player settings](#player-settings)) works for store uploads.
 - [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29): profiling on device, which uses this build.
 
 ## Related test cases
-- [Android build](../test-plan.md#android-build-droid): TP-DROID-01 to TP-DROID-04.
+- [Android build](../test-plan.md#android-build-droid): TP-DROID-01 to TP-DROID-13.
