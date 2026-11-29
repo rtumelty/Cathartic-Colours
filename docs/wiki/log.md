@@ -186,3 +186,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-11-28] schema | CLAUDE.md | Section 4 gains the device commands (run-playthrough -Device, device.ps1, check-probe.ps1), approved with the CC-047 plan
 ## [2026-11-28] implement | CC-047.5 | Feature test plan folded in as TP-TOOL-09 to TP-TOOL-12; index counts; CLAUDE.md device commands; build-android notes; Haiku worker
 ## [2026-11-28] approve | CC-047 | PR #113 squash-merged into develop as 86955e1, identical to the branch tip; #102 and sub-issues #103-#107 Done; removed from roadmap.md; CC-049 and CC-051 (resume bugs found on the device) put first in Quick fixes
+## [2026-11-28] plan | CC-052 | Quick-fix batch 2 planned: CC-050, CC-051, CC-049, CC-048, CC-045 in that order, one commit each, device-verified with the CC-047 tools, no manual steps
+## [2026-11-29] approve | CC-052 | Approved by Ronan with no approval stops; #114 Approved with sub-issues #111, #112, #110, #109, #79; feature page committed on feature/CC-052-quick-fixes
