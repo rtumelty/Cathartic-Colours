@@ -739,8 +739,8 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 | Preconditions | New game, sound audible |
 | Steps | 1. Press an arrow key once. 2. Repeat four more times. |
 | Expected | A move sound plays on each key press, at the moment of the press (the merge sound for a move also plays with that move, not later). |
-| Automated | `PlayModeTests.AudioCases.TP_AUDIO_01_MoveSoundOnEachMove` — editor, device |
-| Roadmap id | — |
+| Automated | `PlayModeTests.AudioCases.TP_AUDIO_01_MoveSoundOnEachMove` — editor, device. Since CC-048 it starts from a known board (a red and a green Small block, spawning off), so no random spawn can add a merge sound |
+| Roadmap id | CC-048 |
 
 ### TP-AUDIO-02 — Merge sound follows the moving block's size
 

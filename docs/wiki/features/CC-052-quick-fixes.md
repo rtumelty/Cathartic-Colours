@@ -113,6 +113,8 @@ None during the batch. Every fix is verified by the agent on the phone. Your rev
 
 ## Implementation notes
 - **CC-051:** `GameManager` holds the resume choice in memory: `RequestResume()` (the Resume button), `RequestNewGame()` (Start Game, and the PlayMode test support), and `TakeResumeRequest()`, which `GameRenderer.InitializeGame` calls once. A `BeforeSceneLoad` hook deletes the old `LoadFromSave` PlayerPrefs key and saves PlayerPrefs, only if the key exists. The new device case TP-DROID-14 repeats the CC-047 repro (Resume, force-stop, launch, Start Game → moves 0).
+- **CC-048:** TP-AUDIO-01 resumes `. . Rs Gs` on the bottom row of a 4x4 board with spawning off. Each press moves both blocks one cell, and red and green never merge, so each press raises only the move event. The test still checks the event arrives in the frame of the press. Evidence: 10 of 10 runs of `-testCategory TP_AUDIO_01` passed in a row (2026-11-29, `TestResults/cc048/`), and the full PlayMode suite passed 97 of 97 twice.
+- **Test results path:** `-testResults` with a relative path is resolved against the Unity project folder (`Cathartic Colours/`), not the repository root. Pass an absolute path, or old results in the root `TestResults\` will be read by mistake.
 
 ## Feature test plan
 1. Cold start of the development build reaches the menu in a few seconds (TP-DROID-09).
