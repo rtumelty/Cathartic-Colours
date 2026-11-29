@@ -108,7 +108,11 @@ None during the batch. Every fix is verified by the agent on the phone. Your rev
 - **D4 — CC-050 keeps the profiler connection in the Debuggable profile** for CC-017.
 
 ## Divergences
-_None yet._
+- **Routing, CC-050 and CC-048** (minor, flagged): the primary model made both changes itself instead of a Haiku or Sonnet worker. Each is a few lines, so briefing a worker would have taken longer than the change. CC-051 went to Sonnet as planned and was accepted at the first review.
+- **Phone not connected at the start** (2026-11-29): as the plan allows, the fixes that don't need the phone came first. The CC-050 profile change was committed before its cold-start measurement; the TP-DROID-09 limit follows in its own commit once measured.
+
+## Implementation notes
+- **CC-051:** `GameManager` holds the resume choice in memory: `RequestResume()` (the Resume button), `RequestNewGame()` (Start Game, and the PlayMode test support), and `TakeResumeRequest()`, which `GameRenderer.InitializeGame` calls once. A `BeforeSceneLoad` hook deletes the old `LoadFromSave` PlayerPrefs key and saves PlayerPrefs, only if the key exists. The new device case TP-DROID-14 repeats the CC-047 repro (Resume, force-stop, launch, Start Game → moves 0).
 
 ## Feature test plan
 1. Cold start of the development build reaches the menu in a few seconds (TP-DROID-09).

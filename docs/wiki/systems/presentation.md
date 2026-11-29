@@ -81,7 +81,7 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 ### ECS state read and written, per component
 | Component | Reads | Writes |
 |---|---|---|
-| `GameRenderer` | `BlockComponent` (all, per frame); `GameStateComponent` and `ScoreComponent` (via cached entities, per frame, for the UI); `GameManager.ActiveConfiguration`, `ActiveColorProfile` | Creates `GridConfigComponent`, `GameStateComponent`, `ScoreComponent`, `GameModeComponent` and `GameRulesComponent` (`InitializeGame`, via `GameRulesComponent.From`); starts the jelly wobble on a new move (`WobbleOnNewMove`); creates the initial indicator `BlockComponent` (`SpawnInitialBlock`); destroys blocks and singletons (`CleanUp`); `PlayerPrefs` (`LoadFromSave`) |
+| `GameRenderer` | `BlockComponent` (all, per frame); `GameStateComponent` and `ScoreComponent` (via cached entities, per frame, for the UI); `GameManager.ActiveConfiguration`, `ActiveColorProfile` | Creates `GridConfigComponent`, `GameStateComponent`, `ScoreComponent`, `GameModeComponent` and `GameRulesComponent` (`InitializeGame`, via `GameRulesComponent.From`); starts the jelly wobble on a new move (`WobbleOnNewMove`); creates the initial indicator `BlockComponent` (`SpawnInitialBlock`); destroys blocks and singletons (`CleanUp`); `GameManager.TakeResumeRequest()` (the menu's resume choice) |
 | `Block` | none (receives `Size` from the renderer) | none (animator parameters only) |
 | `JellyManager` | none (receives a direction from `GameRenderer.WobbleOnNewMove`) | properties of its runtime material copy (not the asset) |
 | `PointsParticleSpawner` | none (receives points, colour and position from `MergeEffectsSystem`); `ColorProfile` colours | none |

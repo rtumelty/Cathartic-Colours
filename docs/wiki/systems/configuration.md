@@ -102,7 +102,7 @@ Wiring:
 6. **Restart.** The game-over Restart button raises `GameUIManager.OnRestartRequested` (once per click; the game-over and level-complete panels each have a uniquely named restart button); there is no restart button in the header; `GameRenderer.RestartGame` runs `CleanUp` then `InitializeGame` with the same runtime configuration. "Next level" also calls `RestartGame` (its handler is a TODO).
 
 ### Resume from save (entry point only)
-- `MainMenuController.ResumeGame` loads the save file; if it loads, it sets `PlayerPrefs` key `LoadFromSave` to "true" and loads the gameplay scene.
+- `MainMenuController.ResumeGame` loads the save file; if it loads, it calls `GameManager.RequestResume()` (an in-memory choice that `GameRenderer` takes once, CC-051) and loads the gameplay scene.
 - In `GameRenderer.InitializeGame`, if that key is "true" it deletes the key, loads the save again, and calls `SaveGameManager.InitializeFromSave(saveData, MenuConfiguration, ActiveColorProfile, known profiles)`, which builds a configuration from the template (the current `ActiveConfiguration`, then `gameMode`, `gridWidth`, `gridHeight`, `spawnNextColourSystem` from the save) and passes it with the colour profile to `GameManager.StartResumedGame`. That sets only `ActiveConfiguration` and `ActiveColorProfile` (runtime copies); `MenuConfiguration` is untouched, so the menu still shows its own settings after the resumed game. Entity creation then proceeds as for a new game and `SaveGameManager.RestoreWorldState` overwrites game state, score and blocks instead of `SpawnInitialBlock`.
 - If the save cannot be loaded the game starts as a new one. Save format and triggers: [save-system.md](save-system.md).
 

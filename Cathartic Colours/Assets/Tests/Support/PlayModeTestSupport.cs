@@ -22,13 +22,13 @@ namespace TestSupport
         public const string GameplayScene = "Gameplay scene";
         public const int TimeoutFrames = 600;
 
-        /// <summary>Points SaveGameManager at a fresh temp folder with no save in it and clears the resume flag.</summary>
+        /// <summary>Points SaveGameManager at a fresh temp folder with no save in it and clears any pending resume choice.</summary>
         public static string RedirectSaves()
         {
             string folder = Path.Combine(Application.temporaryCachePath, "cc-playmode-tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             SaveGameManager.SaveFilePathOverride = Path.Combine(folder, "savegame.json");
-            PlayerPrefs.DeleteKey("LoadFromSave"); // a stale resume flag would make GameRenderer look for a save
+            GameManager.RequestNewGame(); // a pending resume choice would make GameRenderer look for a save
             return folder;
         }
 
@@ -38,7 +38,7 @@ namespace TestSupport
         public static void RestoreSaves(string folder)
         {
             SaveGameManager.SaveFilePathOverride = null;
-            PlayerPrefs.DeleteKey("LoadFromSave");
+            GameManager.RequestNewGame();
             if (folder != null && Directory.Exists(folder))
                 Directory.Delete(folder, true);
         }

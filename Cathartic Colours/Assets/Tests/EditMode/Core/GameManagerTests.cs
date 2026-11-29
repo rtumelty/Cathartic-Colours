@@ -1,4 +1,5 @@
 // CC-025: GameManager.Initialize rejects a missing configuration or colour profile without replacing the current state.
+// CC-051: the resume choice is held in memory, and the old PlayerPrefs resume key is deleted at startup.
 using System.Text.RegularExpressions;
 using Data;
 using NUnit.Framework;
@@ -13,6 +14,7 @@ namespace ECS.Tests
         [TearDown]
         public void TearDown()
         {
+            GameManager.RequestNewGame();
             foreach (var o in Resources.FindObjectsOfTypeAll<GameConfiguration>())
                 if (!UnityEditor.EditorUtility.IsPersistent(o)) Object.DestroyImmediate(o);
             foreach (var o in Resources.FindObjectsOfTypeAll<ColorProfile>())
@@ -144,6 +146,53 @@ namespace ECS.Tests
             Assert.AreSame(menu, GameManager.MenuConfiguration);
             Assert.AreSame(active, GameManager.ActiveConfiguration);
             Assert.AreSame(profileBefore, GameManager.ActiveColorProfile);
+        }
+
+        [Test]
+        public void TakeResumeRequest_ByDefault_IsFalse()
+        {
+            Assert.IsFalse(GameManager.TakeResumeRequest());
+        }
+
+        [Test]
+        public void RequestResume_ThenTakeResumeRequest_ReturnsTrueOnceThenFalse()
+        {
+            GameManager.RequestResume();
+
+            Assert.IsTrue(GameManager.TakeResumeRequest());
+            Assert.IsFalse(GameManager.TakeResumeRequest(), "the choice is used once");
+        }
+
+        [Test]
+        public void RequestNewGame_AfterRequestResume_ClearsTheChoice()
+        {
+            GameManager.RequestResume();
+
+            GameManager.RequestNewGame();
+
+            Assert.IsFalse(GameManager.TakeResumeRequest());
+        }
+
+        [Test]
+        public void DeleteLegacyLoadFromSaveKey_RemovesTheOldPlayerPrefsKey()
+        {
+            const string key = GameManager.LegacyLoadFromSaveKey;
+            bool hadKey = PlayerPrefs.HasKey(key);
+            string before = PlayerPrefs.GetString(key, "");
+            try
+            {
+                PlayerPrefs.SetString(key, "true");
+
+                GameManager.DeleteLegacyLoadFromSaveKey();
+
+                Assert.IsFalse(PlayerPrefs.HasKey(key));
+            }
+            finally
+            {
+                if (hadKey) PlayerPrefs.SetString(key, before);
+                else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
         }
     }
 }

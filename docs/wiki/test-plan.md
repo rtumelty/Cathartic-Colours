@@ -799,7 +799,7 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 
 ## Android build (DROID)
 
-Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-13 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
+Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-14 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
 
 ### TP-DROID-01 — Script build on a clean checkout
 
@@ -943,6 +943,17 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Expected | At least 10 saves logged. The median save takes no more than 8 ms and the 95th percentile no more than 16 ms (one frame at 60 Hz). CC-042 measured 2.84 ms median and 3.60 ms p95 on this phone. |
 | Automated | `tools/device-cases/TP-DROID-13.ps1` — device |
 | Roadmap id | CC-042, CC-047 |
+
+### TP-DROID-14 — Start Game after a kill starts a new game
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-14` |
+| Preconditions | A development build on the phone and a saved game with at least one move (the Resume button shows) |
+| Steps | 1. Tap Resume. 2. Kill the app (`tools\device.ps1 stop`, or swipe it away in the recents list). 3. Open the game and tap Start Game. |
+| Expected | The gameplay scene shows a new game with Moves at 0, not the old save. Before CC-051 a stale `LoadFromSave` setting kept by the killed app could resume the old save instead. |
+| Automated | `tools/device-cases/TP-DROID-14.ps1` — device |
+| Roadmap id | CC-051 |
 
 ## Editor and tooling (TOOL)
 

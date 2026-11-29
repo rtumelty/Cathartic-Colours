@@ -150,12 +150,11 @@ namespace Gameplay
                 return;
             }
 
-            var loadFromSave = PlayerPrefs.GetString("LoadFromSave", "false") == "true";
+            var loadFromSave = GameManager.TakeResumeRequest();
             SaveGameData saveData = null;
             if (loadFromSave)
             {
                 saveData = SaveGameManager.LoadSaveGame();
-                PlayerPrefs.DeleteKey("LoadFromSave"); // Clear the flag
         
                 if (saveData != null)
                 {
