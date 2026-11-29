@@ -48,14 +48,14 @@ Profiles are in `Cathartic Colours/Assets/Settings/Build Profiles/`.
 
 | Profile | `-Profile` | Settings | Use |
 |---|---|---|---|
-| Android™ Development | `Development` (default) | Development build on, profiler connection on, **script debugging off**, debug symbols **Symbol Table**, APK | Everyday device testing |
-| Android™ Development (Debuggable) | `Debuggable` | The same, but script debugging on (wait for managed debugger off) | Only when a C# debugger has to attach on the phone |
+| Android™ Development | `Development` (default) | Development build on, **Autoconnect Profiler off**, **script debugging off**, debug symbols **Symbol Table**, APK | Everyday device testing |
+| Android™ Development (Debuggable) | `Debuggable` | The same, but script debugging on (wait for managed debugger off) and Autoconnect Profiler on | When a C# debugger has to attach, or for profiling from the first frame ([CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29)) |
 | Android™ | `Release` | Unchanged: release settings, symbols Symbol Table, builds an App Bundle | Store release, set up in [CC-036](https://github.com/rtumelty/Cathartic-Colours/issues/57). Here only for timing comparisons |
 
 The development settings were chosen in [CC-043](https://github.com/rtumelty/Cathartic-Colours/issues/76) ([feature page](../features/CC-043-android-build-times.md#cc-0432--experiments-2026-11-20)):
 - **Debug symbols Symbol Table (was Full):** Gradle no longer extracts full native debug data from the IL2CPP library on every changed build. Native crash stacks keep function names but lose file and line numbers.
 - **Script debugging off (was on):** IL2CPP no longer adds debugger code to every method. The library drops from 352 MB to 96 MB, and a clean build from about 31 to 14 minutes. The cost is that no C# debugger can attach; use the Debuggable profile for that.
-- **Profiler connection on:** on-device profiling needs it ([CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29)). It costs nothing in the build, but each cold start waits about 12 s for a profiler when none is listening ([CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111), measured in CC-047).
+- **Autoconnect Profiler off in Development, on in Debuggable** ([CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111)): with it on, each cold start waited about 12 s for a profiler when none was listening (measured in CC-047). A development build can still be profiled without it: open the Profiler in the editor and pick the phone in its target list after the app has started. Use the Debuggable profile when the profiler has to be attached from the first frame (CC-017).
 
 **Getting a debuggable build:** `tools\build-android.ps1 -Profile Debuggable`, then install it as usual. The app starts without waiting for a debugger, and a debugger can attach later ([D3](../features/CC-004-android-dev-builds.md#decisions)). Both development profiles write the same `...-dev.apk` file name. **Switching profiles costs one full C++ rebuild:** the first build after a switch recompiles all IL2CPP C++, about 14 to 30 minutes, and so does switching back.
 
@@ -153,7 +153,7 @@ Ronan's phone needs Developer options and USB debugging on, and the phone must a
 
 ## Development builds and the state probe (CC-047)
 - **State probe:** development builds (both development profiles, and the test app) contain a read-only state probe, which lets an agent read the game on the phone. Release builds don't. See [the state probe](test-automation.md#the-state-probe-development-builds) and [ADR-007](../decisions/ADR-007-device-test-automation.md). Check a package with `tools\check-probe.ps1 -Apk <package> -Expect Absent` (the release `.aab`) or `-Expect Present` (a development `.apk`).
-- **Cold start:** the Android Development profile has Autoconnect Profiler on. When no profiler is running, each cold start waits about 12 s for the connection to time out (CC-050, [#111](https://github.com/rtumelty/Cathartic-Colours/issues/111)).
+- **Cold start:** the Android Development profile has Autoconnect Profiler off since CC-050 ([#111](https://github.com/rtumelty/Cathartic-Colours/issues/111)), so a cold start no longer waits about 12 s for a profiler. The Debuggable profile still waits, because it keeps Autoconnect on.
 - **Test apps:** `tools/device-tests.ps1` installs the Test Framework's test app as `com.catharticcolours.game.tests` (named "Cathartic Colours Tests"). It installs beside the game and never replaces it.
 - **Settings files:** a build rewrites `Cathartic Colours/ProjectSettings/ProjectSettings.asset` and `Cathartic Colours/Assets/Graphics/UniversalRenderPipelineGlobalSettings.asset` with no real changes. `tools/device-tests.ps1` restores them itself. After a manual build, run `git diff --ignore-cr-at-eol -- <file>`; if it prints nothing, revert the file with `git checkout -- <file>`.
 
