@@ -67,18 +67,18 @@ Fix the five open items in the Quick fixes phase on one branch: one commit per i
   - The recorded-game hashes (`RecordedGamesTests`) must not change; none of these fixes touches rules.
 
 ## Definition of Done (each fix)
-- [ ] 0 compile errors and no new warnings
-- [ ] Full EditMode and PlayMode suites pass from the command line (CC-048's flake gone after fix 4)
-- [ ] Device-visible fixes: device evidence recorded on this page
-- [ ] Affected system pages and test-plan cases updated in the same commit
-- [ ] Sub-issue set to In review on the board; committed and pushed per user-level §4
+- [x] 0 compile errors and no new warnings
+- [x] Full EditMode and PlayMode suites pass from the command line (CC-048's flake gone after fix 4)
+- [x] Device-visible fixes: device evidence recorded on this page
+- [x] Affected system pages and test-plan cases updated in the same commit
+- [x] Sub-issue set to In review on the board; committed and pushed per user-level §4
 
 ## Definition of Done (batch)
-- [ ] All five fixes committed, or stopped with a recorded reason
-- [ ] `run-playthrough.ps1 -Device -All` and `-Device -Area DROID` pass on the phone, and resumed-game screenshots show blocks
-- [ ] Release build: `check-probe.ps1` still finds no probe, and no CC-049 diagnostics are left in it
-- [ ] One Android development build at the PR (user-level §2.3)
-- [ ] Feature test plan folded into [test-plan.md](../test-plan.md)
+- [x] All five fixes committed, or stopped with a recorded reason
+- [x] `run-playthrough.ps1 -Device -All` and `-Device -Area DROID` pass on the phone, and resumed-game screenshots show blocks
+- [x] Release build: `check-probe.ps1` still finds no probe, and no CC-049 diagnostics are left in it
+- [x] One Android development build at the PR (user-level §2.3)
+- [x] Feature test plan folded into [test-plan.md](../test-plan.md)
 - [ ] PR into `develop` listing every fix, with `Closes` lines; knowledge-check quiz (user-level §2.3)
 
 ## Workflow exception (Ronan, 2026-11-29, as CC-041)
@@ -130,13 +130,14 @@ None during the batch. Every fix is verified by the agent on the phone. Your rev
 - **Test results path:** `-testResults` with a relative path is resolved against the Unity project folder (`Cathartic Colours/`), not the repository root. Pass an absolute path, or old results in the root `TestResults\` will be read by mistake.
 
 ## Feature test plan
-1. Cold start of the development build reaches the menu in a few seconds (TP-DROID-09).
-2. Resume a game: blocks are drawn and the board sits below the header (TP-STD-04, TP-SAVE-02 screenshots on the phone).
-3. Resume, kill the app, launch, Start Game: a new game with 0 moves (TP-DROID-14).
-4. Every block the game holds is drawn, on resume and in a new game (TP-DROID-15).
-5. `-testCategory TP_AUDIO_01` passes 10 times in a row.
-6. Menu and each mode look the same as before CC-045 on the phone.
+Shortest path, on the phone with the development build. All of it is folded into [test-plan.md](../test-plan.md); the device cases run with `tools\run-playthrough.ps1 -Device -Area DROID`.
+1. Cold start reaches the menu within 10 s, about 4.5 s on the S23 (TP-DROID-09, CC-050).
+2. Resume a game, kill the app, launch, Start Game: a new game with 0 moves (TP-DROID-14, CC-051).
+3. Every block the game holds is drawn, on resume and in a new game (TP-DROID-15, CC-049). By hand: resume a game with many blocks and check every block shows.
+4. TP-AUDIO-01 starts from a fixed board and passes 10 runs in a row (`-testCategory TP_AUDIO_01`, CC-048).
+5. The menu and each mode look as before CC-045 (a one-off check, recorded under Implementation notes; no lasting case).
 
 ## Status log
 - 2026-11-28: Planned
 - 2026-11-29: Approved by Ronan; #114 Approved; CC-050, CC-051, CC-049, CC-048 and CC-045 (#111, #112, #110, #109, #79) are its sub-issues
+- 2026-11-30: All five fixes committed and pushed; #111, #112, #110, #109 and #79 In review. On the S23: `run-playthrough -Device -All` passed 61 of 61 (`TestResults/playthrough/20261130-115610/`, results.xml; the run hung after its results were written, as in CC-053, so it has no report.md), and `-Device -Area DROID` passed 9, with 6 not automated (`20261130-131626/`; TP-DROID-15 drew 30 of 30 blocks on resume). Release build 0.0.1-9008 (AAB): `check-probe -Expect Absent` OK. Development build 0.0.1-9008-dev: probe present. PR opened into `develop`.
