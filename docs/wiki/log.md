@@ -190,3 +190,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-11-29] approve | CC-052 | Approved by Ronan with no approval stops; #114 Approved with sub-issues #111, #112, #110, #109, #79; feature page committed on feature/CC-052-quick-fixes
 ## [2026-11-30] implement | CC-049 | Blocks drew under the grid cells on resume (Android): BlockMaterial render queue 2450 so blocks draw after cells; BlockRenderOrderTests, TP-DROID-15 and the probe's board view; CC-053 and CC-054 filed
 ## [2026-11-30] implement | CC-045 | Cleared the 7 stale URP 17.6 references in Renderer2D.asset (obsolete probe-volume debug fields, removed falloff texture field) and deleted the unused Lit2DSceneTemplate; 0 broken references; same look on the phone
+## [2026-11-30] approve | CC-052 | PR #117 squash-merged into develop as 8fa5e39, identical to the branch tip 1d10ff4; #114 and sub-issues #111, #112, #110, #109, #79 closed; roadmap Quick fixes now CC-053 and CC-054
+## [2026-11-30] schema | CLAUDE.md §4 | Hard time limits on every batchmode, build, playthrough and device run (after the CC-047 and CC-052 hangs); the test command's -testResults path is absolute
