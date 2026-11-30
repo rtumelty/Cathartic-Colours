@@ -189,3 +189,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-11-28] plan | CC-052 | Quick-fix batch 2 planned: CC-050, CC-051, CC-049, CC-048, CC-045 in that order, one commit each, device-verified with the CC-047 tools, no manual steps
 ## [2026-11-29] approve | CC-052 | Approved by Ronan with no approval stops; #114 Approved with sub-issues #111, #112, #110, #109, #79; feature page committed on feature/CC-052-quick-fixes
 ## [2026-11-30] implement | CC-049 | Blocks drew under the grid cells on resume (Android): BlockMaterial render queue 2450 so blocks draw after cells; BlockRenderOrderTests, TP-DROID-15 and the probe's board view; CC-053 and CC-054 filed
+## [2026-11-30] implement | CC-045 | Cleared the 7 stale URP 17.6 references in Renderer2D.asset (obsolete probe-volume debug fields, removed falloff texture field) and deleted the unused Lit2DSceneTemplate; 0 broken references; same look on the phone
