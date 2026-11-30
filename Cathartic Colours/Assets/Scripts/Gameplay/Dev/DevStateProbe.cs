@@ -13,7 +13,9 @@
 //
 // state.json holds: the scene, the screen size, every named UI Toolkit element with its rectangle in screen pixels
 // (top-left origin, as adb input uses), text or value and visibility, the board in test-plan notation with the score,
-// move count and game-over flag, and the last FMOD event paths the board raised.
+// move count and game-over flag, and the last FMOD event paths the board raised. Since CC-049 it also holds the view:
+// where each grid cell's centre is on screen and which token the game holds there, so a screenshot can be checked
+// against the game (tools/device-cases/TP-DROID-15.ps1).
 //
 // It only reads: no ECS writes (the recorder system only reads AudioEventComponent), no UI changes, no saves.
 
@@ -46,6 +48,36 @@ namespace Gameplay.Dev
         public ProbeGame game = new ProbeGame();
         public ProbeElement[] ui = Array.Empty<ProbeElement>();
         public string[] audio = Array.Empty<string>();
+        public ProbeView view = new ProbeView();
+    }
+
+    /// <summary>
+    /// Where the board is drawn (CC-049): each cell's centre in screen pixels and the token the game holds there, the
+    /// colours of an empty cell and the background, and how many block visuals the renderer has.
+    /// </summary>
+    [Serializable]
+    public class ProbeView
+    {
+        /// <summary>False when there is no gameplay renderer, camera or game.</summary>
+        public bool present;
+        /// <summary>Block GameObjects the renderer holds; the game's block count is game.blocks.</summary>
+        public int visuals;
+        /// <summary>An empty cell's colour and the camera background, as RRGGBB.</summary>
+        public string gridColor = "";
+        public string backgroundColor = "";
+        /// <summary>One cell's width in screen pixels.</summary>
+        public int cellPixels;
+        public ProbeCell[] cells = Array.Empty<ProbeCell>();
+    }
+
+    [Serializable]
+    public class ProbeCell
+    {
+        public int x, y;
+        /// <summary>The board token there: ".", "i", "!" or colour and size ("Rs").</summary>
+        public string token = "";
+        /// <summary>The cell's centre in screen pixels, top-left origin (as screenshots and adb input use).</summary>
+        public int sx, sy;
     }
 
     [Serializable]
@@ -106,6 +138,7 @@ namespace Gameplay.Dev
                 game = CaptureGame(World.DefaultGameObjectInjectionWorld),
                 audio = DevAudioRecorderSystem.Recent()
             };
+            state.view = CaptureView(PresentationRegistry.ActiveGameRenderer, Camera.main, World.DefaultGameObjectInjectionWorld);
 
             var elements = new List<ProbeElement>();
             foreach (var doc in UnityEngine.Object.FindObjectsByType<UIDocument>())
@@ -156,6 +189,59 @@ namespace Gameplay.Dev
             return game;
         }
 
+        /// <summary>The view of the board (CC-049); present is false without a renderer, a camera or a game.</summary>
+        public static ProbeView CaptureView(GameRenderer renderer, Camera camera, World world)
+        {
+            var view = new ProbeView();
+            if (renderer == null || camera == null || world == null || !world.IsCreated)
+                return view;
+            var em = world.EntityManager;
+            using var gridQuery = em.CreateEntityQuery(ComponentType.ReadOnly<GridConfigComponent>());
+            using var blockQuery = em.CreateEntityQuery(ComponentType.ReadOnly<BlockComponent>());
+            if (gridQuery.CalculateEntityCount() != 1)
+                return view;
+            var grid = gridQuery.GetSingleton<GridConfigComponent>();
+            using var blocks = blockQuery.ToComponentDataArray<BlockComponent>(Allocator.Temp);
+
+            view.present = true;
+            view.visuals = renderer.BlockVisualCount;
+            var profile = GameManager.ActiveColorProfile;
+            if (profile != null)
+                view.gridColor = ColorUtility.ToHtmlStringRGB(profile.GridBackgroundColor);
+            view.backgroundColor = ColorUtility.ToHtmlStringRGB(camera.backgroundColor);
+            view.cells = ProjectCells(camera, grid.Width, grid.Height, renderer.CellCentre, CellTokens(grid.Width, grid.Height, blocks));
+            view.cellPixels = CellPixels(camera, renderer.CellCentre(0, 0), renderer.cellSize);
+            return view;
+        }
+
+        /// <summary>Each cell's centre projected through the camera, in pixels with a top-left origin, with its token.</summary>
+        public static ProbeCell[] ProjectCells(Camera camera, int width, int height, Func<int, int, Vector3> centre, string[,] tokens)
+        {
+            var cells = new List<ProbeCell>(Math.Max(width * height, 0));
+            for (int y = height - 1; y >= 0; y--)
+                for (int x = 0; x < width; x++)
+                {
+                    Vector3 p = camera.WorldToScreenPoint(centre(x, y));
+                    cells.Add(new ProbeCell
+                    {
+                        x = x,
+                        y = y,
+                        token = tokens[x, y] ?? ".",
+                        sx = Mathf.RoundToInt(p.x),
+                        sy = Mathf.RoundToInt(camera.pixelHeight - p.y)
+                    });
+                }
+            return cells.ToArray();
+        }
+
+        /// <summary>How many screen pixels one cell's width covers.</summary>
+        public static int CellPixels(Camera camera, Vector3 cellCentre, float cellSize)
+        {
+            Vector3 a = camera.WorldToScreenPoint(cellCentre);
+            Vector3 b = camera.WorldToScreenPoint(cellCentre + Vector3.right * cellSize);
+            return Mathf.RoundToInt(Mathf.Abs(b.x - a.x));
+        }
+
         /// <summary>
         /// The board in test-plan notation (the same as the tests' BoardNotation): rows top first separated by "|",
         /// cells separated by spaces, "." empty, "i" the next-colour indicator, else colour and size letters ("Rs").
@@ -165,14 +251,7 @@ namespace Gameplay.Dev
         {
             if (width <= 0 || height <= 0)
                 return "";
-            var cells = new string[width, height];
-            foreach (var b in blocks)
-            {
-                int x = b.GridPosition.x, y = b.GridPosition.y;
-                if (x < 0 || y < 0 || x >= width || y >= height)
-                    continue;
-                cells[x, y] = cells[x, y] == null ? CellToken(b) : "!";
-            }
+            var cells = CellTokens(width, height, blocks);
 
             var sb = new StringBuilder();
             for (int y = height - 1; y >= 0; y--)
@@ -185,6 +264,20 @@ namespace Gameplay.Dev
                 }
             }
             return sb.ToString();
+        }
+
+        /// <summary>Each cell's token, null where it's empty: "!" for two blocks in one cell; blocks off the grid are skipped.</summary>
+        public static string[,] CellTokens(int width, int height, NativeArray<BlockComponent> blocks)
+        {
+            var cells = new string[Math.Max(width, 0), Math.Max(height, 0)];
+            foreach (var b in blocks)
+            {
+                int x = b.GridPosition.x, y = b.GridPosition.y;
+                if (x < 0 || y < 0 || x >= width || y >= height)
+                    continue;
+                cells[x, y] = cells[x, y] == null ? CellToken(b) : "!";
+            }
+            return cells;
         }
 
         public static string CellToken(BlockComponent block)

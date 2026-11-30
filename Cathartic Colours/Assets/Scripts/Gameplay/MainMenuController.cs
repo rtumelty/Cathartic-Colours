@@ -198,10 +198,9 @@ namespace CatharticColours.UI
             var saveData = SaveGameManager.LoadSaveGame();
             if (saveData != null)
             {
-                // Store save data in a way that GameRenderer can access it
-                PlayerPrefs.SetString("LoadFromSave", "true");
-                PlayerPrefs.Save();
-        
+                // GameRenderer reads this choice (in memory only, CC-051) when the gameplay scene starts
+                GameManager.RequestResume();
+
                 SceneManager.LoadScene(gameSceneName);
             }
             else
@@ -284,6 +283,7 @@ namespace CatharticColours.UI
         {
             // A new game uses the menu's settings, not those of a game that was resumed earlier
             GameManager.UseMenuConfiguration();
+            GameManager.RequestNewGame();
             SceneManager.LoadScene(gameSceneName);
         }
 

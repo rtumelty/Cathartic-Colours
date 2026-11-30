@@ -739,8 +739,8 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 | Preconditions | New game, sound audible |
 | Steps | 1. Press an arrow key once. 2. Repeat four more times. |
 | Expected | A move sound plays on each key press, at the moment of the press (the merge sound for a move also plays with that move, not later). |
-| Automated | `PlayModeTests.AudioCases.TP_AUDIO_01_MoveSoundOnEachMove` — editor, device |
-| Roadmap id | — |
+| Automated | `PlayModeTests.AudioCases.TP_AUDIO_01_MoveSoundOnEachMove` — editor, device. Since CC-048 it starts from a known board (a red and a green Small block, spawning off), so no random spawn can add a merge sound |
+| Roadmap id | CC-048 |
 
 ### TP-AUDIO-02 — Merge sound follows the moving block's size
 
@@ -799,7 +799,7 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 
 ## Android build (DROID)
 
-Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-13 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
+Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-15 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
 
 ### TP-DROID-01 — Script build on a clean checkout
 
@@ -896,7 +896,7 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Id | `TP-DROID-09` |
 | Preconditions | A development build installed; the phone connected, awake and unlocked |
 | Steps | 1. Stop the app (`tools\device.ps1 stop`). 2. Launch it (`launch`) and note `TotalTime` and `ready`. 3. Wait for the Start button. |
-| Expected | The main menu shows with the Start button visible within 20 s of the launch (`ready` ≤ 20000 ms). Today it's about 17 s, 12 s of which is the development build waiting for a profiler ([CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111)); expect a few seconds once that is fixed. Release builds don't wait. |
+| Expected | The main menu shows with the Start button visible within 10 s of the launch (`ready` ≤ 10000 ms). On the S23 it's about 4.5 s. Before [CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111) it was about 14 to 17 s, because the development build waited 12 s for a profiler; a start over 10 s most likely means Autoconnect Profiler is back on in the Development build profile. Release builds don't wait. |
 | Automated | `tools/device-cases/TP-DROID-09.ps1` — device |
 | Roadmap id | CC-047, CC-050 |
 
@@ -943,6 +943,28 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Expected | At least 10 saves logged. The median save takes no more than 8 ms and the 95th percentile no more than 16 ms (one frame at 60 Hz). CC-042 measured 2.84 ms median and 3.60 ms p95 on this phone. |
 | Automated | `tools/device-cases/TP-DROID-13.ps1` — device |
 | Roadmap id | CC-042, CC-047 |
+
+### TP-DROID-14 — Start Game after a kill starts a new game
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-14` |
+| Preconditions | A development build on the phone and a saved game with at least one move (the Resume button shows) |
+| Steps | 1. Tap Resume. 2. Kill the app (`tools\device.ps1 stop`, or swipe it away in the recents list). 3. Open the game and tap Start Game. |
+| Expected | The gameplay scene shows a new game with Moves at 0, not the old save. Before CC-051 a stale `LoadFromSave` setting kept by the killed app could resume the old save instead. |
+| Automated | `tools/device-cases/TP-DROID-14.ps1` — device |
+| Roadmap id | CC-051 |
+
+### TP-DROID-15 — Every block the game holds is drawn, on resume and in a new game
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-15` |
+| Preconditions | A development build on the phone (one with the state probe's board view, CC-049 or later) and a saved game with blocks on the board (the Resume button shows) |
+| Steps | 1. Tap Resume and wait 2 s for the blocks to appear. 2. Take a screenshot and read the state probe. 3. Tap Main Menu, Start Game, and swipe left. 4. Take a screenshot and read the state probe again. |
+| Expected | In both screenshots every cell that holds a block shows it, and every empty cell shows only the cell colour; the renderer holds one block visual per block. The script samples each cell's centre (the probe gives its screen position) and compares it with the empty-cell colour. Before CC-049 a resumed game on Android drew no blocks: they were drawn under the grid cells. |
+| Automated | `tools/device-cases/TP-DROID-15.ps1` — device |
+| Roadmap id | CC-049 |
 
 ## Editor and tooling (TOOL)
 

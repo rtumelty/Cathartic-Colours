@@ -44,3 +44,5 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-050 | [#111](https://github.com/rtumelty/Cathartic-Colours/issues/111) | Development builds wait about 12 s for a profiler at every cold start |
 | CC-051 | [#112](https://github.com/rtumelty/Cathartic-Colours/issues/112) | After a resume and an app kill, Start Game resumes the old save |
 | CC-052 | [#114](https://github.com/rtumelty/Cathartic-Colours/issues/114) | Quick-fix batch 2: resume bugs on Android, slow cold start, flaky test, URP references |
+| CC-053 | [#115](https://github.com/rtumelty/Cathartic-Colours/issues/115) | Device playthrough never exits when it starts the adb server |
+| CC-054 | [#116](https://github.com/rtumelty/Cathartic-Colours/issues/116) | TP-SAVE-02's screenshot on the phone shows an unfitted camera |

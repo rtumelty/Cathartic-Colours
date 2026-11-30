@@ -81,7 +81,7 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 ### ECS state read and written, per component
 | Component | Reads | Writes |
 |---|---|---|
-| `GameRenderer` | `BlockComponent` (all, per frame); `GameStateComponent` and `ScoreComponent` (via cached entities, per frame, for the UI); `GameManager.ActiveConfiguration`, `ActiveColorProfile` | Creates `GridConfigComponent`, `GameStateComponent`, `ScoreComponent`, `GameModeComponent` and `GameRulesComponent` (`InitializeGame`, via `GameRulesComponent.From`); starts the jelly wobble on a new move (`WobbleOnNewMove`); creates the initial indicator `BlockComponent` (`SpawnInitialBlock`); destroys blocks and singletons (`CleanUp`); `PlayerPrefs` (`LoadFromSave`) |
+| `GameRenderer` | `BlockComponent` (all, per frame); `GameStateComponent` and `ScoreComponent` (via cached entities, per frame, for the UI); `GameManager.ActiveConfiguration`, `ActiveColorProfile` | Creates `GridConfigComponent`, `GameStateComponent`, `ScoreComponent`, `GameModeComponent` and `GameRulesComponent` (`InitializeGame`, via `GameRulesComponent.From`); starts the jelly wobble on a new move (`WobbleOnNewMove`); creates the initial indicator `BlockComponent` (`SpawnInitialBlock`); destroys blocks and singletons (`CleanUp`); `GameManager.TakeResumeRequest()` (the menu's resume choice) |
 | `Block` | none (receives `Size` from the renderer) | none (animator parameters only) |
 | `JellyManager` | none (receives a direction from `GameRenderer.WobbleOnNewMove`) | properties of its runtime material copy (not the asset) |
 | `PointsParticleSpawner` | none (receives points, colour and position from `MergeEffectsSystem`); `ColorProfile` colours | none |
@@ -93,10 +93,16 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 | Cell prefab | `Assets/Prefabs/Cell.prefab` | `MeshFilter` (built-in primitive mesh, fileID 10202), `MeshRenderer` using `CellMaterial.mat`, `BoxCollider` |
 | Score particles | `Assets/Prefabs/ScoreParticles.prefab` | `PointsParticleSpawner` plus a `ParticleSystem` (default particle material) |
 | Game manager | `Assets/Prefabs/GameManager.prefab` | See Key files |
-| Block material | `Assets/Materials/BlockMaterial.mat` | Shader `JellyShader` (Shader Graph); `_MainColor` overridden per block by `MaterialPropertyBlock` |
+| Block material | `Assets/Materials/BlockMaterial.mat` | Shader `JellyShader` (Shader Graph); `_MainColor` overridden per block by `MaterialPropertyBlock`; render queue 2450, so blocks draw after the cells (see Draw order) |
 | Cell material | `Assets/Materials/CellMaterial.mat` | URP `Unlit` shader (guid `650dd952...`); colour property `_BaseColor` |
 | Block shader | `Assets/Shaders/JellyShader.shadergraph` | Jelly vertex wobble |
 | Animation | `Assets/AnimationClips/` | `Block.controller`, `Appear`, `Small_to_Medium`, `Medium_to_Large`, `Disappear` |
+
+### Draw order (CC-049)
+- Cells are cubes (z -0.5 to 0.5) drawn with the opaque URP `Unlit` shader, which writes depth; render queue 2000.
+- Blocks are spheres at z = -1 that touch the front of their cell at full size. `JellyShader` is an opaque Shader Graph with depth writes forced off, so a wobbling sphere isn't cut by the cell cube behind it.
+- Because blocks write no depth, nothing stops a cell drawn after a block from covering it. With both in queue 2000 the order was up to Unity's opaque sort, which groups draws by material. On Android (Vulkan, Galaxy S23) a resumed game drew every cell after the blocks, so no blocks showed; a new game happened to draw them in the other order.
+- `BlockMaterial.mat` sets render queue **2450** (AlphaTest), so blocks always draw after the cells and still before transparent effects such as the merge particles (3000). `JellyManager`'s runtime copy keeps the queue. `BlockRenderOrderTests` (EditMode) checks this, and TP-DROID-15 checks the screen on the phone.
 
 ## Interactions with other systems
 - Reads ECS state and creates singletons: [ecs-frame-order.md](ecs-frame-order.md), [configuration.md](configuration.md).
@@ -112,4 +118,5 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 
 ## Related test cases
 - [HUD](../test-plan.md#gameplay-hud-hud): TP-HUD-02 (camera fit), TP-HUD-06 (wobble, particles, instant moves).
+- [Android build](../test-plan.md#android-build-droid): TP-DROID-15 (every block drawn, on resume and in a new game, CC-049).
 - [Color Merge](../test-plan.md#color-merge-mode-cm): TP-CM-04 (white clear particles). [Advanced Color Merge](../test-plan.md#advanced-color-merge-mode-acm): TP-ACM-07 (white clear particles, CC-032). [Game over](../test-plan.md#game-over-over): TP-OVER-04 (restart), TP-OVER-05 (duplicate grid cells, CC-029).

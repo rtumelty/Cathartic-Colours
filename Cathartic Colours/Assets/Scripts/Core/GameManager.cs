@@ -10,6 +10,14 @@ public static class GameManager
     private static GameConfiguration _menuConfiguration;
     private static GameConfiguration _activeConfiguration;
     private static ColorProfile _activeColorProfile;
+    private static bool _resumeRequested;
+
+    /// <summary>
+    /// The PlayerPrefs key the menu used to set to ask the gameplay scene to load the save (before CC-051). Nothing writes
+    /// it any more; it stays only so <see cref="DeleteLegacyLoadFromSaveKey"/> can remove it from installs that still have
+    /// it, where a stale "true" made Start Game resume the old save after the app was killed.
+    /// </summary>
+    internal const string LegacyLoadFromSaveKey = "LoadFromSave";
 
     /// <summary>
     /// The main menu's runtime copy: the menu reads and edits only this. A resumed game never replaces it (CC-027).
@@ -117,11 +125,43 @@ public static class GameManager
     }
 
     /// <summary>
+    /// The main menu's Resume button calls this before loading the gameplay scene. The choice lives in memory only, so a
+    /// killed app can never leave it set (CC-051); the menu and the game run in one process.
+    /// </summary>
+    public static void RequestResume() => _resumeRequested = true;
+
+    /// <summary>The main menu's Start Game button calls this: the gameplay scene starts a new game (CC-051).</summary>
+    public static void RequestNewGame() => _resumeRequested = false;
+
+    /// <summary>
+    /// Returns whether the gameplay scene should resume the saved game, and clears the choice so it is used once (CC-051).
+    /// </summary>
+    public static bool TakeResumeRequest()
+    {
+        bool requested = _resumeRequested;
+        _resumeRequested = false;
+        return requested;
+    }
+
+    /// <summary>
+    /// Removes the pre-CC-051 PlayerPrefs resume flag once at startup, so an old install can't resume a stale save.
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    internal static void DeleteLegacyLoadFromSaveKey()
+    {
+        if (!PlayerPrefs.HasKey(LegacyLoadFromSaveKey)) return;
+
+        PlayerPrefs.DeleteKey(LegacyLoadFromSaveKey);
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>
     /// Reset static fields on play mode entry (handles Fast Enter Play Mode)
     /// </summary>
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
+        _resumeRequested = false;
         _menuConfiguration = null;
         _activeConfiguration = null;
         _activeColorProfile = null;
