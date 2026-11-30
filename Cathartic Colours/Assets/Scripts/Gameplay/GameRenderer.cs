@@ -358,12 +358,7 @@ namespace Gameplay
                     blockVisuals[entity] = visual;
                 }
 
-                Vector3 position = new Vector3(
-                    block.GridPosition.x * (cellSize + cellSpacing),
-                    block.GridPosition.y * (cellSize + cellSpacing),
-                    -1
-                );
-                visual.GameObject.transform.position = position;
+                visual.GameObject.transform.position = CellCentre(block.GridPosition.x, block.GridPosition.y);
 
                 UpdateBlockVisual(visual, block);
             }
@@ -385,6 +380,12 @@ namespace Gameplay
             entities.Dispose();
             blocks.Dispose();
         }
+
+        /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
+        public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
+
+        /// <summary>How many block GameObjects the renderer holds (read by the development state probe, CC-049).</summary>
+        public int BlockVisualCount => blockVisuals.Count;
 
         private void UpdateBlockVisual(BlockVisual visual, BlockComponent blockComponent)
         {

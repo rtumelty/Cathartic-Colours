@@ -109,19 +109,29 @@ None during the batch. Every fix is verified by the agent on the phone. Your rev
 
 ## Divergences
 - **Routing, CC-050 and CC-048** (minor, flagged): the primary model made both changes itself instead of a Haiku or Sonnet worker. Each is a few lines, so briefing a worker would have taken longer than the change. CC-051 went to Sonnet as planned and was accepted at the first review.
+- **CC-054 split out** (minor, flagged): the CC-049 issue also listed TP-SAVE-02's offset board. It turned out to be a test-app timing problem, not the blocks bug, so it has its own backlog issue.
+- **Stalled device run** (2026-11-30): `run-playthrough.ps1 -Device` finished its cases at 11:08 but didn't exit for 26 hours, because `Start-Process -Wait` also waits for the adb server the child started. Filed as [CC-053](https://github.com/rtumelty/Cathartic-Colours/issues/115); later device runs in this batch started the adb server first and had their own time limit.
 - **Phone not connected at the start** (2026-11-29): as the plan allows, the fixes that don't need the phone came first. The CC-050 profile change was committed before its cold-start measurement; the TP-DROID-09 limit follows in its own commit once measured.
 
 ## Implementation notes
 - **CC-051:** `GameManager` holds the resume choice in memory: `RequestResume()` (the Resume button), `RequestNewGame()` (Start Game, and the PlayMode test support), and `TakeResumeRequest()`, which `GameRenderer.InitializeGame` calls once. A `BeforeSceneLoad` hook deletes the old `LoadFromSave` PlayerPrefs key and saves PlayerPrefs, only if the key exists. The new device case TP-DROID-14 repeats the CC-047 repro (Resume, force-stop, launch, Start Game → moves 0).
 - **CC-048:** TP-AUDIO-01 resumes `. . Rs Gs` on the bottom row of a 4x4 board with spawning off. Each press moves both blocks one cell, and red and green never merge, so each press raises only the move event. The test still checks the event arrives in the frame of the press. Evidence: 10 of 10 runs of `-testCategory TP_AUDIO_01` passed in a row (2026-11-29, `TestResults/cc048/`), and the full PlayMode suite passed 97 of 97 twice.
+- **CC-049, cause:** the blocks were drawn, but under the grid cells. `JellyShader` is an opaque Shader Graph with depth writes forced off (so wobbling spheres aren't cut by the cell cubes they touch), and `BlockMaterial` was in the same opaque queue (2000) as `CellMaterial`. Nothing stopped a cell drawn after a block from covering it, and the order was up to Unity's opaque sort. On the S23 a resumed game drew every cell last.
+- **CC-049, how it was found:** temporary development-only logs (removed before the commit) showed every block visual active, coloured, at full scale, in view of a correctly fitted camera, with the same material and layers in a new game and a resumed one. Experiments on the phone ruled out the save's contents, the block count and the mode: a new Advanced Color Merge game with 16 blocks drew them, and resuming that same game hid them. After a move in a resumed game, slivers of the spheres showed at the cells' top edges, so the blocks were behind the cells. A scene dump then showed both materials in queue 2000.
+- **CC-049, fix:** `BlockMaterial.mat` sets render queue 2450 (AlphaTest): blocks draw after the cells and before transparent effects (3000). The shader keeps depth writes off, so it looks the same as a new game did before. The candidate causes listed under Today (first-frame timing, animation, colour profile) were all ruled out on the phone.
+- **CC-049, tests:** `BlockRenderOrderTests` (EditMode) loads the Block and Cell prefabs and checks blocks draw after cells and before transparent effects, and that a runtime copy keeps the queue; it fails on the old material. It's an asset setting, so no PlayMode test: the editor's draw order didn't show the bug. The new device case TP-DROID-15 compares a screenshot with the game for a resumed game and a new one. To place cells on screen, the development state probe (`DevStateProbe`, development builds only) now has a `view`: the renderer's block visual count, the empty-cell colour, and each cell's screen centre and token. `GameRenderer.CellCentre` and `BlockVisualCount` serve it.
+- **CC-049, evidence** (`TestResults/device-runs/20261130-101728-cc049-before/`): before the fix, Ronan's resumed save (86 moves, 30 blocks) showed an empty grid on builds 8807 and 9004 (`8807-resumed.png`, `9004-resumed.png`), and so did a resumed 16-move game (`9004-resume-of-new-advanced.png`). After the fix the same save shows all 30 blocks (`fixed-resumed.png`), and TP-DROID-15 passed: 30 of 30 drawn on resume, 2 of 2 in a new game.
+- **CC-049, playthroughs on the phone** (`TestResults/playthrough/20261130-105414/`): TP-STD-04, TP-OVER-01 and TP-SAVE-02 passed in the device test app, and their screenshots now show the blocks. TP-SAVE-02's board is still offset (the camera fit didn't run in that case), but by hand the same flow on the development build (ColorMerge_4x4 preset, 3 moves, Main Menu, Resume) is fitted 0.7 s after loading, so it isn't player-facing. It's filed as [CC-054](https://github.com/rtumelty/Cathartic-Colours/issues/116) rather than grown into this fix.
+- **CC-050, measured** (2026-11-30): a cold start of the development build is ready in 4.4 to 4.5 s on the S23 (three runs), down from 14.2 s on build 8807. TP-DROID-09's limit is now 10 s.
 - **Test results path:** `-testResults` with a relative path is resolved against the Unity project folder (`Cathartic Colours/`), not the repository root. Pass an absolute path, or old results in the root `TestResults\` will be read by mistake.
 
 ## Feature test plan
 1. Cold start of the development build reaches the menu in a few seconds (TP-DROID-09).
 2. Resume a game: blocks are drawn and the board sits below the header (TP-STD-04, TP-SAVE-02 screenshots on the phone).
-3. Resume, kill the app, launch, Start Game: a new game with 0 moves (TP-DROID-10).
-4. `-testCategory TP_AUDIO_01` passes 10 times in a row.
-5. Menu and each mode look the same as before CC-045 on the phone.
+3. Resume, kill the app, launch, Start Game: a new game with 0 moves (TP-DROID-14).
+4. Every block the game holds is drawn, on resume and in a new game (TP-DROID-15).
+5. `-testCategory TP_AUDIO_01` passes 10 times in a row.
+6. Menu and each mode look the same as before CC-045 on the phone.
 
 ## Status log
 - 2026-11-28: Planned

@@ -173,6 +173,7 @@ Development builds (the Android Development profile and every test app) contain 
   - `game`: `present` (false on the menu), `mode`, `width`, `height`, `board` (the notation above), `blocks`, `score`, `moves`, `gameOver`, `waitingForInput`;
   - `ui`: every named UI Toolkit element with `name`, `type`, `document`, `text` (a label's text or a field's value), `visible`, and its rectangle in screen pixels (`x`, `y`, `width`, `height`, top-left origin) with the centre `cx`, `cy` to tap;
   - `audio`: the last 20 FMOD event paths the board raised, each prefixed with its frame number.
+  - `view` (CC-049): where the board is drawn. `present` (false without a gameplay renderer), `visuals` (block GameObjects the renderer holds, to compare with `game.blocks`), `gridColor` and `backgroundColor` (RRGGBB), `cellPixels` (one cell's width on screen) and `cells`: for each cell, rows top first, `x`, `y`, the board `token` there and `sx`, `sy`, its centre in screen pixels with a top-left origin, as screenshots and `adb input` use. TP-DROID-15 samples a screenshot at those points.
 - `tools/device.ps1 state` (CC-047.4) does all of this in one call; see [On the phone](#on-the-phone-cc-047).
 
 ### Known behaviour worth knowing

@@ -168,4 +168,4 @@ The five settings files that Unity 6.6 re-saved on every build (adding default f
 - [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29): profiling on device, which uses this build.
 
 ## Related test cases
-- [Android build](../test-plan.md#android-build-droid): TP-DROID-01 to TP-DROID-14.
+- [Android build](../test-plan.md#android-build-droid): TP-DROID-01 to TP-DROID-15.

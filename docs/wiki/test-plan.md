@@ -799,7 +799,7 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 
 ## Android build (DROID)
 
-Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-14 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
+Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-15 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
 
 ### TP-DROID-01 — Script build on a clean checkout
 
@@ -954,6 +954,17 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Expected | The gameplay scene shows a new game with Moves at 0, not the old save. Before CC-051 a stale `LoadFromSave` setting kept by the killed app could resume the old save instead. |
 | Automated | `tools/device-cases/TP-DROID-14.ps1` — device |
 | Roadmap id | CC-051 |
+
+### TP-DROID-15 — Every block the game holds is drawn, on resume and in a new game
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-15` |
+| Preconditions | A development build on the phone (one with the state probe's board view, CC-049 or later) and a saved game with blocks on the board (the Resume button shows) |
+| Steps | 1. Tap Resume and wait 2 s for the blocks to appear. 2. Take a screenshot and read the state probe. 3. Tap Main Menu, Start Game, and swipe left. 4. Take a screenshot and read the state probe again. |
+| Expected | In both screenshots every cell that holds a block shows it, and every empty cell shows only the cell colour; the renderer holds one block visual per block. The script samples each cell's centre (the probe gives its screen position) and compares it with the empty-cell colour. Before CC-049 a resumed game on Android drew no blocks: they were drawn under the grid cells. |
+| Automated | `tools/device-cases/TP-DROID-15.ps1` — device |
+| Roadmap id | CC-049 |
 
 ## Editor and tooling (TOOL)
 

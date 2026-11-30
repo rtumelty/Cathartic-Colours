@@ -188,3 +188,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-11-28] approve | CC-047 | PR #113 squash-merged into develop as 86955e1, identical to the branch tip; #102 and sub-issues #103-#107 Done; removed from roadmap.md; CC-049 and CC-051 (resume bugs found on the device) put first in Quick fixes
 ## [2026-11-28] plan | CC-052 | Quick-fix batch 2 planned: CC-050, CC-051, CC-049, CC-048, CC-045 in that order, one commit each, device-verified with the CC-047 tools, no manual steps
 ## [2026-11-29] approve | CC-052 | Approved by Ronan with no approval stops; #114 Approved with sub-issues #111, #112, #110, #109, #79; feature page committed on feature/CC-052-quick-fixes
+## [2026-11-30] implement | CC-049 | Blocks drew under the grid cells on resume (Android): BlockMaterial render queue 2450 so blocks draw after cells; BlockRenderOrderTests, TP-DROID-15 and the probe's board view; CC-053 and CC-054 filed

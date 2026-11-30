@@ -132,6 +132,68 @@ namespace Gameplay.Tests
         }
 
         [Test]
+        public void CellTokens_HoldsEachBlocksTokenAndNullForEmptyCells()
+        {
+            using var blocks = new NativeArray<BlockComponent>(new[]
+            {
+                B(BlockColor.Red, BlockSize.Small, 0, 0),
+                Indicator(1, 1),
+                B(BlockColor.Blue, BlockSize.Large, 9, 9)
+            }, Allocator.Temp);
+
+            var cells = DevStateProbe.CellTokens(2, 2, blocks);
+
+            Assert.AreEqual("Rs", cells[0, 0]);
+            Assert.AreEqual("i", cells[1, 1]);
+            Assert.IsNull(cells[1, 0]);
+            Assert.IsNull(cells[0, 1]);
+        }
+
+        [Test]
+        public void ProjectCells_GivesEachCellsScreenCentreWithATopLeftOrigin()
+        {
+            // A 2x2 grid of 1-unit cells (centres 0 and 1) seen by a 100x200 pixel orthographic camera, 4 units tall,
+            // centred on the grid: 50 pixels per unit.
+            var go = new GameObject("ProbeTestCamera");
+            var texture = new RenderTexture(100, 200, 0);
+            try
+            {
+                var camera = go.AddComponent<Camera>();
+                camera.orthographic = true;
+                camera.orthographicSize = 2f;
+                camera.targetTexture = texture;
+                go.transform.position = new Vector3(0.5f, 0.5f, -10f);
+                var tokens = new string[2, 2];
+                tokens[0, 0] = "Rs";
+
+                var cells = DevStateProbe.ProjectCells(camera, 2, 2, (x, y) => new Vector3(x, y, -1), tokens);
+
+                Assert.AreEqual(4, cells.Length);
+                var topLeft = cells[0];
+                Assert.AreEqual((0, 1, "."), (topLeft.x, topLeft.y, topLeft.token), "Rows top first, as in the board notation.");
+                Assert.AreEqual((25, 75), (topLeft.sx, topLeft.sy));
+                var bottomLeft = cells[2];
+                Assert.AreEqual((0, 0, "Rs"), (bottomLeft.x, bottomLeft.y, bottomLeft.token));
+                Assert.AreEqual((25, 125), (bottomLeft.sx, bottomLeft.sy), "A lower cell has a larger y on screen.");
+                Assert.AreEqual(50, DevStateProbe.CellPixels(camera, new Vector3(0, 0, -1), 1f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void CaptureView_SaysNotPresentWithoutARenderer()
+        {
+            using var world = new World("ProbeViewTest");
+            var view = DevStateProbe.CaptureView(null, null, world);
+            Assert.IsFalse(view.present);
+            Assert.IsNotNull(view.cells);
+        }
+
+        [Test]
         public void AnswerRequest_DeletesTheRequestAndWritesStateWithItsId()
         {
             string folder = Path.Combine(Application.temporaryCachePath, "cc-probe-test-" + System.Guid.NewGuid().ToString("N"));
@@ -151,6 +213,7 @@ namespace Gameplay.Tests
                 Assert.IsNotNull(state.game);
                 Assert.IsNotNull(state.ui);
                 Assert.IsNotNull(state.audio);
+                Assert.IsNotNull(state.view);
             }
             finally
             {
