@@ -896,7 +896,7 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Id | `TP-DROID-09` |
 | Preconditions | A development build installed; the phone connected, awake and unlocked |
 | Steps | 1. Stop the app (`tools\device.ps1 stop`). 2. Launch it (`launch`) and note `TotalTime` and `ready`. 3. Wait for the Start button. |
-| Expected | The main menu shows with the Start button visible within 20 s of the launch (`ready` ≤ 20000 ms). Today it's about 17 s, 12 s of which is the development build waiting for a profiler ([CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111)); expect a few seconds once that is fixed. Release builds don't wait. |
+| Expected | The main menu shows with the Start button visible within 10 s of the launch (`ready` ≤ 10000 ms). On the S23 it's about 4.5 s. Before [CC-050](https://github.com/rtumelty/Cathartic-Colours/issues/111) it was about 14 to 17 s, because the development build waited 12 s for a profiler; a start over 10 s most likely means Autoconnect Profiler is back on in the Development build profile. Release builds don't wait. |
 | Automated | `tools/device-cases/TP-DROID-09.ps1` — device |
 | Roadmap id | CC-047, CC-050 |
 
