@@ -193,3 +193,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-11-30] approve | CC-052 | PR #117 squash-merged into develop as 8fa5e39, identical to the branch tip 1d10ff4; #114 and sub-issues #111, #112, #110, #109, #79 closed; roadmap Quick fixes now CC-053 and CC-054
 ## [2026-11-30] schema | CLAUDE.md §4 | Hard time limits on every batchmode, build, playthrough and device run (after the CC-047 and CC-052 hangs); the test command's -testResults path is absolute
 ## [2026-12-01] plan | CC-055 to CC-059 | New backlog items from CC-018 planning: menus and HUD restyle (#118), merge info popup on tap (#119), combo pitch (#120), reduce-motion setting (#121), perspective camera (#122); CC-018 narrowed to the game board and renamed
+## [2026-11-30] plan | CC-018 | Neon board plan: seven deliverables, two stops (look, feel), BoardStyle configuration, Bloom, 3D renderer
+## [2026-12-01] approve | CC-018 | Approved by Ronan; #30 Approved with sub-issues #123-#129; feature page committed on feature/CC-018-neon-board

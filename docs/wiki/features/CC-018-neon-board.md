@@ -1,0 +1,215 @@
+# CC-018 — Neon board: visual overhaul of gameplay
+
+| Field | Value |
+|---|---|
+| Issue | [#30](https://github.com/rtumelty/Cathartic-Colours/issues/30) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
+| Branch | `feature/CC-018-neon-board` (from `develop`, created by the planning session on approval) |
+| PR | — |
+| Decision | ADR-008, how the board is drawn (glow, tile shader, meshes, animation), written in CC-018.1 |
+| Related | [presentation](../systems/presentation.md), [ui-layout](../systems/ui-layout.md), [test-automation](../systems/test-automation.md), [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29) (performance), [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) (next-spawn preview) |
+
+## Goal
+Replace the prototype look with a dark, neon board that feels alive:
+- glowing grid lines instead of a cube per cell;
+- blocks as thick, domino-like tiles that glow in their colour;
+- a different silhouette per colour, so players with colour blindness can tell them apart;
+- moves, merges, spawns and game starts that are animated and satisfying ("juicy").
+
+**Scope:** the board only (Ronan, 2026-12-01). The menus and HUD get a matching restyle in [CC-055](https://github.com/rtumelty/Cathartic-Colours/issues/118), to run once the new screens from the Gameplay and Platform phases exist.
+
+## Today (verified on `develop`, 2026-11-30)
+- **Cells:** a `Cell` prefab per cell, a cube with the URP Unlit material, tinted by `ColorProfile.GridBackgroundColor`.
+- **Blocks:** a sphere (`Block.prefab`) with `JellyShader` (Shader Graph, vertex wobble, no depth writes, render queue 2450 since CC-049). Size is shown by scale through an `Animator` (`Appear`, `Small_to_Medium`, `Medium_to_Large`, `Disappear` clips). `JellyManager` wobbles all blocks after a move.
+- **Motion:** none. A block jumps to its new cell in the frame the move happens. A merged-away block shrinks where it stood rather than travelling into the target.
+- **Entities:** `BoardStepSystem` keeps a block's entity when it slides or is merged into, so a visual can follow its entity from cell to cell. `MergeEventComponent` carries the target cell, tier, colour and points, but **not the mover's cell**; the simulation's `Merged` event has it.
+- **Renderer:** both scenes already render with the **Universal (3D) Renderer** (`ForwardRenderer.asset`, index 0 in `UniversalRP.asset`). `Renderer2D.asset` is in the list but no camera uses it, and the main menu's global `Light2D` does nothing. HDR is on. The depth texture and opaque texture are both requested, and each costs a copy on mobile. The orthographic camera looks straight at the board, with no post-processing.
+- **Colours:** 7 block colours (Red, Green, Blue primaries; Yellow, Magenta, Cyan secondaries; White) plus the white indicator, which looks the same as a real White block.
+- **Cost:** `GameRenderer` allocates every frame and creates and destroys visuals without pooling (CC-017's list).
+- **Tests that look at the screen:** TP-DROID-15 samples pixels at each cell and compares them with the probe; CC-046 cases take screenshots right after a move.
+
+## Approach
+- **D2 — Code-driven, not hand-authored.**
+  - Tile meshes are generated in code from a polygon per shape: extruded, with a bevelled edge.
+  - Animations are code tweens with easing, not Animator clips.
+  - Effects are parameters on one `ScriptableObject`.
+  - So the agent can build and test it all, and you can tune it in the Inspector without new art.
+- **D3 — Board style as configuration.** A new `BoardStyle` ScriptableObject (menu `CatharticColors/…`), next to `ColorProfile`:
+  - the shape for each colour;
+  - glow strength;
+  - grid line colour, width and glow;
+  - animation timings and easing.
+
+  `ColorProfile` keeps the colours. Shapes stay separate from the palette, so a future colour-blind palette keeps the same shapes.
+- **D4 — Silhouette per colour (proposal, your call):**
+
+  | Colour | Shape | Why |
+  |---|---|---|
+  | Red | circle | primaries get the three simplest shapes |
+  | Green | triangle | |
+  | Blue | square | |
+  | Yellow | 5-point star | secondaries get pointier, busier shapes |
+  | Magenta | plus / cross | |
+  | Cyan | diamond (rotated square) | |
+  | White | hexagon | |
+  | Indicator | hollow outline that pulses, no fill | distinct from a real White block for the first time |
+
+  - Engraving each secondary with its primaries' shapes was rejected as too busy on large grids (Ronan, 2026-12-01). Merge information comes instead from a tap popup, [CC-056](https://github.com/rtumelty/Cathartic-Colours/issues/119).
+  - Size (Small, Medium, Large) stays as scale. Larger tiles also get a thicker body and a brighter glow, so size reads without comparing tiles.
+- **D5 — Glow is URP Bloom** (Ronan, 2026-12-01).
+  - Tiles and grid lines get an HDR emissive colour, and the gameplay camera gets a Bloom volume.
+  - The scene has little else to draw, so a full-screen bloom pass should hold even on older phones. CC-018.1 confirms the cost on the S23.
+  - CC-018.1 also turns off the depth and opaque texture copies if nothing needs them.
+  - The grid is one quad with a line shader, not a mesh per cell.
+- **D6 — Stay on the Universal (3D) Renderer, with real lighting** (Ronan, 2026-12-01). The game already uses it, not the 2D one.
+  - Stay on it, and remove the unused `Renderer2D.asset` and the menu's `Light2D`;
+  - tiles use a URP Lit Shader Graph with emission, lit by one directional light, so the bevel catches real highlights;
+  - no real-time shadow maps; a soft contact glow under each tile instead.
+
+  With the orthographic camera, a tile's thickness shows through the bevel's lighting and through tilts and flips during animations. A perspective camera is [CC-059](https://github.com/rtumelty/Cathartic-Colours/issues/122), for later.
+- **D7 — Motion model.**
+  - Every visual follows its entity. On a move it **slides** to its new cell (ease-out, about 0.12 s) and squashes a little on arrival.
+  - **Merge** (your point 6): the mover slides into the target cell and scales to 0. The target pops to its new size with an overshoot and a flash of glow. For this, `MergeEventComponent` gains the mover's cell. That's a small Core change, and the simulation already has the data.
+  - **Clear** (both blocks destroyed): both shrink, with a shockwave ring.
+  - **Appear** (spawn, indicator reveal): scale from 0 with an overshoot and a short glow flash, and the tile flips in.
+  - **Disappear:** shrink with an ease-in, while the glow flares and fades.
+  - **A new move during an animation** finishes the running animations at once, then animates the new move. Input is never blocked or delayed, so fast players aren't slowed down.
+  - The jelly wobble (`JellyManager`, `JellyShader`), the `Animator` and its clips are removed.
+- **D8 — Cascades** (your point 7): when many tiles appear at once (resume, restart, a preset board), each one starts after a delay set by its position. The default is a diagonal sweep from bottom-left, about 25 ms per step, with the whole cascade capped at 0.6 s on any board size. Moves made during the cascade finish it at once.
+- **D9 — Pooling.** Tile visuals come from a pool instead of `Instantiate` and `Destroy`, because cascades and merges now create many short-lived visuals. The per-frame `MaterialPropertyBlock` allocation goes too. The rest of CC-017's profiling stays in CC-017.
+- **D10 — Tests stay reliable.**
+  - `GameDriver` gains `WaitForVisualsIdle()`, and screenshots and TP-DROID-15 wait for it.
+  - The probe reports whether animations are still running.
+  - Animation timing logic (easing, cascade delays, "finish on a new move") is plain C# with EditMode tests.
+  - The recorded-game hashes don't change: no rule code is touched.
+
+## Other suggestions for look and juice
+Ronan's choices, 2026-12-01.
+
+| Suggestion | Where |
+|---|---|
+| **Grid ripple:** a merge sends a pulse of light along the grid lines from its cell; bigger tiers travel further | Yes (.6) |
+| **Tier-scaled feedback:** Tier 1 a small pop; Tier 3 and 4 add a shockwave, more particles and a short, small camera shake | Yes (.6) |
+| **Particles in the tile's shape:** merge particles use the merged tile's silhouette instead of round blobs | Yes (.6) |
+| **Background:** deep dark gradient with a faint vignette, and a slow "breathing" glow on the grid when idle | Yes (.2) |
+| **Haptics:** a short vibration on merges, stronger for higher tiers (Android) | Yes (.6), with a setting to turn it off |
+| **Game over:** the tiles dim one by one and the grid flickers out, before the panel appears | Yes (.6) |
+| **Combo pitch:** several merges in one move raise the merge sound's pitch | Backlog: [CC-057](https://github.com/rtumelty/Cathartic-Colours/issues/120) (needs an FMOD Studio parameter) |
+| **Reduce motion setting:** turns off shake and cascades for players who need it | Backlog: [CC-058](https://github.com/rtumelty/Cathartic-Colours/issues/121) |
+| **Slight perspective camera** for real depth (D6) | Backlog: [CC-059](https://github.com/rtumelty/Cathartic-Colours/issues/122) |
+| **Merge info popup** on tapping a tile (instead of engravings) | Backlog: [CC-056](https://github.com/rtumelty/Cathartic-Colours/issues/119) |
+| **Menu and HUD restyle** to match | Backlog: [CC-055](https://github.com/rtumelty/Cathartic-Colours/issues/118) |
+
+## Deliverables
+
+### CC-018.1 ([#123](https://github.com/rtumelty/Cathartic-Colours/issues/123)) — Look-dev spike on the phone, and ADR-008
+**Risk:** High · **Worker:** primary · **Review:** primary
+1. A dev-only look-dev scene with a fixed board showing every colour, size and the indicator.
+2. The procedural tile mesh, the lit tile shader with emission, the grid line shader and the Bloom volume (D5, D6). Two or three looks to compare (glow strength, tile body tint).
+3. On the S23: GPU frame time with and without Bloom, and with the depth and opaque texture copies off (Unity's frame timing), plus screenshots.
+4. ADR-008 records the measurements and the recommendation.
+
+**Stop:** you choose the look and confirm the shapes from the screenshots and a development APK (MANUAL 1). If Bloom misses 60 fps on the S23, the session stops and tells you before falling back to glow drawn in the shaders.
+
+**Tests:** EditMode tests for the mesh generator (closed mesh, expected bounds, the right number of sides for each shape).
+
+**Definition of Done** (template plus):
+- [ ] Measurements, screenshots and recommendation in ADR-008
+- [ ] Development APK with the look-dev scene sent to you
+
+### CC-018.2 ([#124](https://github.com/rtumelty/Cathartic-Colours/issues/124)) — Neon grid and background
+**Risk:** Medium · **Worker:** Sonnet · **Review:** primary
+- One grid quad with the line shader replaces the `Cell` prefabs, sized to the grid. The camera fit is unchanged.
+- The background gradient and the idle grid glow; colours and widths come from `BoardStyle`.
+- The `Cell` prefab and `CellMaterial` are removed. TP-OVER-05 (duplicate grid cells) is updated to the new grid.
+
+**Tests:** a PlayMode check that one grid object exists after a restart and covers the board; the CC-046 STD cases still pass; TP-DROID-15 still passes on the phone.
+
+### CC-018.3 ([#125](https://github.com/rtumelty/Cathartic-Colours/issues/125)) — Tiles: shapes, glow and the indicator
+**Risk:** Medium · **Worker:** Sonnet · **Review:** primary
+- `BoardStyle` (D3) with the chosen shapes.
+- Tile visuals from the pool (D9), using the chosen tile shader, with size shown by scale, thickness and glow.
+- The indicator's hollow, pulsing look.
+- `JellyManager`, `JellyShader`, `Block.controller` and its clips are removed, and the render-queue workaround is replaced (tiles write depth). `BlockRenderOrderTests` is updated to the new order.
+
+**Tests:**
+- EditMode: every colour has a shape and no two colours share one.
+- PlayMode: every block entity has exactly one visual with the right shape, after a move and after a resume.
+- TP-DROID-15 still passes on the phone.
+
+### CC-018.4 ([#126](https://github.com/rtumelty/Cathartic-Colours/issues/126)) — Motion: slide, merge, appear, disappear
+**Risk:** High · **Worker:** primary (sets the timing model every later effect uses, and touches Core) · **Review:** primary
+- A small tween and easing module in Presentation (no third-party library; see Decisions).
+- Slide, merge-into-target, clear, appear and disappear as in D7, with "finish at once on a new move".
+- `MergeEventComponent` gains the mover's cell.
+- `GameDriver.WaitForVisualsIdle()`; the probe's animation flag; screenshots wait for it.
+
+**Tests:**
+- EditMode: the easing functions, and an animation timeline that finishes at once on a new move.
+- PlayMode: after a move and `WaitForVisualsIdle`, every visual sits at its entity's cell with full scale; a merged-away visual is returned to the pool.
+- A PlayMode test that fires moves faster than the animations and checks nothing is left mid-way.
+
+### CC-018.5 ([#127](https://github.com/rtumelty/Cathartic-Colours/issues/127)) — Cascades for many new tiles
+**Risk:** Medium · **Worker:** Sonnet · **Review:** primary
+- Cascade ordering and the cap (D8) for resume, restart and preset boards (`Driver.ResumeWith`).
+- The timing parameters live in `BoardStyle`.
+
+**Tests:** EditMode tests for the delay order and the cap on 3×3 to 8×8 boards; a PlayMode resume of a full board finishes within the cap.
+
+### CC-018.6 ([#128](https://github.com/rtumelty/Cathartic-Colours/issues/128)) — Extra juice
+**Risk:** Medium · **Worker:** Sonnet · **Review:** primary
+- The in-scope suggestions you keep: grid ripple, tier-scaled feedback and camera shake, shaped particles, haptics (with an on/off in `BoardStyle` for now), and the game-over sequence.
+- Each effect can be turned off in `BoardStyle`.
+
+**Stop:** you play a development APK and give your verdict on the feel, then the timings are tuned (MANUAL 2).
+
+**Tests:** PlayMode checks that each effect triggers on its event (a ripple on a merge, a shake only from Tier 3); the game-over panel still appears (TP-OVER cases).
+
+### CC-018.7 ([#129](https://github.com/rtumelty/Cathartic-Colours/issues/129)) — Wrap-up and PR
+**Risk:** Low · **Worker:** Haiku · **Review:** primary
+- Rewrite the [presentation](../systems/presentation.md) page, and update the test plan's HUD, OVER and DROID cases for the new look and motion.
+- Index and log.
+- A device build at the PR; the PR and the quiz.
+
+## Workflow
+- **Two approval stops, both for judgement only you can give:** after CC-018.1 (the look) and during CC-018.6 (the feel). Between stops, no approval stops; sub-issues go to In review on push.
+- Long builds don't hold up commits, and every build, test or device run has a hard time limit (project `CLAUDE.md` §4).
+- **Stop and tell Ronan** if:
+  - Bloom doesn't hold 60 fps on the S23;
+  - a change is needed in the simulation beyond the mover's cell on the merge event;
+  - the scope grows (for example, into the menus).
+
+## Risk and model routing
+| Deliverable | Risk | Worker | Notes |
+|---|---|---|---|
+| CC-018.1 | High | primary | Sets the rendering approach; measured on the device |
+| CC-018.2 | Medium | Sonnet | Shader and prefab work against the spike |
+| CC-018.3 | Medium | Sonnet | Integration of the spike's tile; removes the old visuals |
+| CC-018.4 | High | primary | Timing model, Core event change, test waits |
+| CC-018.5 | Medium | Sonnet | Clear spec |
+| CC-018.6 | Medium | Sonnet | Effects against the motion model |
+| CC-018.7 | Low | Haiku | Docs, build, PR |
+
+## MANUAL (Ronan)
+1. **After CC-018.1: choose the look.** Install the look-dev APK, compare the looks and the shapes, and pick one. Only you can judge the art direction.
+2. **During CC-018.6: judge the feel.** Play a few games on the development APK and say what feels too slow, too fast, too much or too little. The agent then tunes `BoardStyle`. Feel can't be checked by a test.
+
+## Decisions
+- **D1 — Workflow** (Ronan, 2026-12-01): two stops (look, feel), otherwise as CC-046.
+- **D2 to D10** as in Approach. D4 (without engravings), D5 (Bloom), D6 (3D renderer) and the suggestions agreed by Ronan, 2026-12-01.
+- **Tween library:** in-house easing and tweens (about 200 lines, testable, no dependency) rather than LitMotion, PrimeTween or DOTween. The animations are few, and the project prefers no new dependencies without a reason. (approved with the plan, 2026-12-01)
+
+
+## Divergences
+_None yet._
+
+## Feature test plan
+1. A new game in each mode: the neon grid, the tile shapes and the indicator look as chosen.
+2. Move: tiles slide and land; a merge slides the mover into the target, shrinks it and pops the target; a clear shrinks both with a shockwave.
+3. Fast swipes: no tile is left mid-animation or out of its cell.
+4. Resume a full board: the tiles cascade in within 0.6 s.
+5. Game over: the dim and flicker sequence, then the panel.
+6. TP-DROID-15 passes on the phone; frame rate holds on the S23.
+
+## Status log
+- 2026-11-30: Planned
+- 2026-12-01: Approved by Ronan (board only, no engravings, Bloom, 3D renderer); sub-issues #123-#129; follow-ups CC-055 to CC-059 (#118-#122)
