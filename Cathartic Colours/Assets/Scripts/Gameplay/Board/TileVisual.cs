@@ -24,6 +24,20 @@ namespace Gameplay.Board
         internal bool Applied;
         internal bool InUse;
         internal Color AppliedColour;
+        internal float AppliedFlash;
+
+        /// <summary>What the visual is animating (CC-018.4); owned by <see cref="BoardAnimator"/>.</summary>
+        internal readonly TileMotion Motion = new TileMotion();
+        internal bool Animating;
+
+        /// <summary>The board cell the visual stands for (where it rests once its motion ends).</summary>
+        public Vector2Int Cell { get; internal set; }
+
+        /// <summary>Whether a slide, pop, appear or disappear is still running on this visual.</summary>
+        public bool IsAnimating => Animating;
+
+        /// <summary>The visual's animation scale (1 at rest, 0 when grown from nothing or shrunk away).</summary>
+        public Vector3 AnimationScale => Root.transform.localScale;
 
         /// <summary>Whether this visual is the next-spawn indicator's ping rather than a tile.</summary>
         public bool IsIndicator { get; internal set; }

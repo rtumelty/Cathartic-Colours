@@ -145,6 +145,30 @@ namespace Data
         [Tooltip("Brightness of the key light.")]
         [Min(0f)] public float keyLightIntensity = 1.3f;
 
+        [Header("Motion (CC-018.4): every move animates, and a new move finishes running animations at once")]
+        [Tooltip("Seconds a tile takes to slide one cell (ease out).")]
+        [Min(0f)] public float slideSeconds = 0.12f;
+        [Tooltip("Seconds of the squash when a sliding tile lands.")]
+        [Min(0f)] public float squashSeconds = 0.12f;
+        [Tooltip("How much a landing tile squashes along the move (0.12 = 12% shorter, 12% wider at the peak).")]
+        [Range(0f, 0.5f)] public float squashAmount = 0.12f;
+        [Tooltip("Seconds the merge target takes to pop to its new size (ease out with overshoot), after the mover arrives.")]
+        [Min(0f)] public float mergePopSeconds = 0.2f;
+        [Tooltip("White glow added to a tile at the start of a merge pop or an appear; fades over the animation.")]
+        [Min(0f)] public float flashStrength = 1.5f;
+        [Tooltip("Seconds a new tile takes to grow from nothing (ease out with overshoot) and flip in.")]
+        [Min(0f)] public float appearSeconds = 0.25f;
+        [Tooltip("Degrees a new tile starts turned about the vertical axis, so it flips in and its thickness shows.")]
+        [Range(0f, 180f)] public float appearFlipDegrees = 90f;
+        [Tooltip("Seconds a removed tile takes to shrink away (ease in) while its glow flares.")]
+        [Min(0f)] public float disappearSeconds = 0.15f;
+        [Tooltip("Seconds the shockwave ring of a clear (both tiles removed) takes to spread and fade.")]
+        [Min(0f)] public float shockwaveSeconds = 0.35f;
+        [Tooltip("Width, in cells, the shockwave ring reaches.")]
+        [Min(0f)] public float shockwaveCells = 2.6f;
+        [Tooltip("Glow strength of the shockwave ring at its start.")]
+        [Min(0f)] public float shockwaveStrength = 1.6f;
+
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch
         {

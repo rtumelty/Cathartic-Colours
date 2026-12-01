@@ -214,6 +214,9 @@ Ronan's choices, 2026-12-01.
 - **CC-018.3 — the key light is restyled in code** from `BoardStyle` (the scene's light was warm, intensity 1); the scene isn't edited.
 - **CC-018.3 — the neutral ping uses a rounded-square outline** that no tile uses, pale grey, Small core, until CC-007. It sits at the tiles' depth, so neighbouring tiles hide the parts of its rings behind them.
 - **CC-018.3 — the global `Block` MonoBehaviour is gone** with the jelly blocks, so the name-clash note in `CLAUDE.md` §3 is stale; flagged to Ronan rather than edited here.
+- **CC-018.4 — merges reach the renderer through `MergeEffectsSystem`.** It runs after the step in the same frame and already consumes the merge events, so it passes each merge's cells to `GameRenderer.QueueMerge`; the renderer reads them on its next `Update` together with the new block state. The Core change is the one planned: `MergeEventComponent.From`.
+- **CC-018.4 — 60 fps on phones only** (`Gameplay.FrameRate`, `Application.isMobilePlatform`), so the editor and the batchmode tests keep their own pacing.
+- **CC-018.4 — a visual shrinking away stays drawn** until its animation ends, so after a merge the pool may make one extra visual the first time; CC-018.3's "a move makes no new visuals" test now allows one. Tests that check visual positions wait for `WaitForVisualsIdle` first.
 - **CC-018.1 — found: the game runs at 30 fps on Android** (no `targetFrameRate`; Android's default is 30). CC-018.4 sets 60, since smooth slides need it. Recorded in ADR-008.
 
 ## Feature test plan
@@ -230,3 +233,4 @@ Ronan's choices, 2026-12-01.
 - 2026-12-01: CC-018.1 spike done; Bloom 2.9 ms GPU on the S23 at 60 fps; waiting for Ronan's look choice (MANUAL 1)
 - 2026-12-01: MANUAL 1 done: Look A with the neon palette, size style D, slow pulse, size-aware ping; ADR-008 Accepted
 - 2026-12-01: CC-018.2 and CC-018.3 done; TP-DROID-15 passes on the S23 (30 blocks of the owner's resumed game, and a new game), after it was changed to measure the empty-cell colour on screen
+- 2026-12-01: CC-018.4 done: slides, merges, clears with a shockwave, appears and disappears, finished at once by a new move; 60 fps on phones

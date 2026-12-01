@@ -75,3 +75,14 @@ MonoBehaviour:
   keyLightEuler: {x: 48, y: 38, z: 0}
   keyLightColor: {r: 1, g: 0.97, b: 0.93, a: 1}
   keyLightIntensity: 1.3
+  slideSeconds: 0.12
+  squashSeconds: 0.12
+  squashAmount: 0.12
+  mergePopSeconds: 0.2
+  flashStrength: 1.5
+  appearSeconds: 0.25
+  appearFlipDegrees: 90
+  disappearSeconds: 0.15
+  shockwaveSeconds: 0.35
+  shockwaveCells: 2.6
+  shockwaveStrength: 1.6

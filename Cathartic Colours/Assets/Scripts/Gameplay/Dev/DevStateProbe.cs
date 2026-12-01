@@ -62,6 +62,8 @@ namespace Gameplay.Dev
         public bool present;
         /// <summary>Block GameObjects the renderer holds; the game's block count is game.blocks.</summary>
         public int visuals;
+        /// <summary>True while tiles are still sliding, popping, appearing or shrinking away (CC-018.4); screenshots wait for false.</summary>
+        public bool animating;
         /// <summary>An empty cell's colour and the camera background, as RRGGBB.</summary>
         public string gridColor = "";
         public string backgroundColor = "";
@@ -205,6 +207,7 @@ namespace Gameplay.Dev
 
             view.present = true;
             view.visuals = renderer.BlockVisualCount;
+            view.animating = !renderer.VisualsIdle;
             var profile = GameManager.ActiveColorProfile;
             if (profile != null)
                 view.gridColor = ColorUtility.ToHtmlStringRGB(profile.GridBackgroundColor);

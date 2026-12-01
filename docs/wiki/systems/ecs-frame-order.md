@@ -31,7 +31,7 @@ All six systems are `partial struct ... : ISystem`, auto-created in the default 
 | `BoardStepSystem` | Simulation | none (first of the project's Simulation systems through the others' attributes) | `GameStateComponent`, `GridConfigComponent`, `GameRulesComponent`, `ScoreComponent` | yes |
 | `ClearMoveDirectionSystem` | Simulation | `[UpdateAfter(BoardStepSystem)]` | none | yes |
 | `AudioSystem` | Simulation | `[UpdateAfter(BoardStepSystem)]` | none | no: FMOD `RuntimeManager` |
-| `MergeEffectsSystem` | Presentation | `[UpdateBefore(SaveGameSystem)]` | `MergeEventComponent` | no: calls the `PointsParticleSpawner` MonoBehaviour |
+| `MergeEffectsSystem` | Presentation | `[UpdateBefore(SaveGameSystem)]` | `MergeEventComponent` | no: calls the `PointsParticleSpawner` MonoBehaviour and `GameRenderer.QueueMerge` |
 | `SaveGameSystem` | Presentation | none (ordered by `MergeEffectsSystem`'s attribute) | `GameStateComponent` | no: file I/O and `JsonUtility` |
 | `EndFrameSystem` | Presentation | `[UpdateAfter(SaveGameSystem)]` | `GameStateComponent` | yes |
 
@@ -62,7 +62,7 @@ Because `EndFrameSystem` is last, the `WaitingForInput = false` set by `BoardSte
 |---|---|---|
 | `MoveDirectionComponent` (`Direction`) | `GameInputHandler.SendMoveCommand` (only if no such entity exists) | read by `BoardStepSystem`; destroyed by `ClearMoveDirectionSystem` every frame it exists, whether or not the move was accepted |
 | `AudioEventComponent` (`EventPath`) | `BoardStepSystem`, only for an accepted move: one `Block_Move`, one merge sound per merge (`Block_Merge_Large` when both blocks are destroyed, otherwise by size: Small if mover or result is Small, else Medium if either is Medium, else Large), and `GameOver` when the move ends the game | `AudioSystem`: `RuntimeManager.PlayOneShot`, then `ecb.DestroyEntity` |
-| `MergeEventComponent` (`Position`, `Tier`, `Color`, `Points`) | `BoardStepSystem`, one per merge in an accepted move (including merges that destroy both blocks) | `MergeEffectsSystem`: emits particles if the spawner and renderer exist, and always destroys the event. Score is already applied, so a missing spawner only loses the effect |
+| `MergeEventComponent` (`Position` = the target's cell, `From` = the mover's cell since CC-018.4, `Tier`, `Color`, `Points`) | `BoardStepSystem`, one per merge in an accepted move (including merges that destroy both blocks) | `MergeEffectsSystem`: hands the mover and target cells to `GameRenderer.QueueMerge` for the merge animation (since CC-018.4), emits particles if the spawner and renderer exist, and always destroys the event. Score is already applied, so a missing spawner only loses the effect |
 
 ### Structural changes
 

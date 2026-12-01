@@ -79,6 +79,7 @@ namespace PlayModeTests
         {
             yield return Driver.ResumeWith(FullBoard(), GameMode.AdvancedColorMerge);
             yield return GameDriver.Frames(2);
+            yield return GameDriver.WaitForVisualsIdle(); // CC-018.4: slides, merges and appears finish first
 
             AssertEveryBlockHasOneMatchingVisual("After the resume");
             var renderer = PresentationRegistry.ActiveGameRenderer;
@@ -92,16 +93,20 @@ namespace PlayModeTests
         {
             yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Gl"), (2, 2, "i")), GameMode.Standard);
             yield return GameDriver.Frames(2);
+            yield return GameDriver.WaitForVisualsIdle(); // CC-018.4: slides, merges and appears finish first
             AssertEveryBlockHasOneMatchingVisual("Before the move");
             int visualsBefore = PresentationRegistry.ActiveGameRenderer.TilePool.TotalCount;
 
             yield return Driver.Move(Direction.Left);
             yield return GameDriver.Frames(2);
+            yield return GameDriver.WaitForVisualsIdle(); // CC-018.4: slides, merges and appears finish first
 
             Assert.AreEqual(1, Driver.MoveCount, "The move was accepted.");
             AssertEveryBlockHasOneMatchingVisual("After the move");
-            Assert.AreEqual(visualsBefore, PresentationRegistry.ActiveGameRenderer.TilePool.TotalCount,
-                "A move makes no new visuals: they come from the pool.");
+            // Since CC-018.4 the merged-away visual is still shrinking when the new indicator appears, so the pool may
+            // make one more visual the first time; after that it is reused.
+            Assert.LessOrEqual(PresentationRegistry.ActiveGameRenderer.TilePool.TotalCount, visualsBefore + 1,
+                "A move makes at most one new visual: the rest come from the pool.");
             yield return Driver.Screenshot("CC-018.3-move");
         }
 
@@ -110,6 +115,7 @@ namespace PlayModeTests
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 5, 5, spawnNextColour: true);
             yield return GameDriver.Frames(2);
+            yield return GameDriver.WaitForVisualsIdle(); // CC-018.4: slides, merges and appears finish first
             AssertEveryBlockHasOneMatchingVisual("At the start");
             var renderer = PresentationRegistry.ActiveGameRenderer;
             Assert.IsTrue(renderer.TileVisuals.Values.Single().IsIndicator, "the first block is the indicator");
@@ -117,6 +123,7 @@ namespace PlayModeTests
 
             renderer.RestartGame();
             yield return GameDriver.Frames(5);
+            yield return GameDriver.WaitForVisualsIdle();
 
             AssertEveryBlockHasOneMatchingVisual("After the restart");
             Assert.AreEqual(made, renderer.TilePool.TotalCount, "A restart reuses the pooled visuals.");

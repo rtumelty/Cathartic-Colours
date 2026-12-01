@@ -117,7 +117,8 @@ public class StandardCases : PlaythroughTest
 **Screenshots and audio**
 | Call | What it does |
 |---|---|
-| `Screenshot(name, settleSeconds)` | Saves `<name>.png` in the report folder after waiting for block animations. The path is in `LastScreenshotPath` |
+| `Screenshot(name, settleSeconds)` | Saves `<name>.png` in the report folder after waiting for the tiles to stop animating (`WaitForVisualsIdle`) and then `settleSeconds`. The path is in `LastScreenshotPath` |
+| `WaitForVisualsIdle(timeoutSeconds)` (static) | Since CC-018.4: waits, on real time, until no tile is sliding, popping, appearing or shrinking away (`GameRenderer.VisualsIdle`); throws after the timeout (5 s by default) |
 | `AudioEvents()` | The FMOD event paths raised since the last call, from `AudioEventRecorderSystem`, which runs before `AudioSystem`. FMOD still plays them |
 
 **Waiting**
@@ -173,7 +174,7 @@ Development builds (the Android Development profile and every test app) contain 
   - `game`: `present` (false on the menu), `mode`, `width`, `height`, `board` (the notation above), `blocks`, `score`, `moves`, `gameOver`, `waitingForInput`;
   - `ui`: every named UI Toolkit element with `name`, `type`, `document`, `text` (a label's text or a field's value), `visible`, and its rectangle in screen pixels (`x`, `y`, `width`, `height`, top-left origin) with the centre `cx`, `cy` to tap;
   - `audio`: the last 20 FMOD event paths the board raised, each prefixed with its frame number.
-  - `view` (CC-049): where the board is drawn. `present` (false without a gameplay renderer), `visuals` (block GameObjects the renderer holds, to compare with `game.blocks`), `gridColor` and `backgroundColor` (RRGGBB), `cellPixels` (one cell's width on screen) and `cells`: for each cell, rows top first, `x`, `y`, the board `token` there and `sx`, `sy`, its centre in screen pixels with a top-left origin, as screenshots and `adb input` use. TP-DROID-15 samples a screenshot at those points. Since CC-018.3 it measures the empty-cell colour on the screen (the median of the cells the game says are empty) instead of using `gridColor`, which still reports the colour profile's grid colour that the neon board no longer draws.
+  - `view` (CC-049): where the board is drawn. `present` (false without a gameplay renderer), `visuals` (block visuals the renderer holds, to compare with `game.blocks`), `animating` (true while tiles are still moving, since CC-018.4), `gridColor` and `backgroundColor` (RRGGBB), `cellPixels` (one cell's width on screen) and `cells`: for each cell, rows top first, `x`, `y`, the board `token` there and `sx`, `sy`, its centre in screen pixels with a top-left origin, as screenshots and `adb input` use. TP-DROID-15 samples a screenshot at those points. Since CC-018.3 it measures the empty-cell colour on the screen (the median of the cells the game says are empty) instead of using `gridColor`, which still reports the colour profile's grid colour that the neon board no longer draws.
 - `tools/device.ps1 state` (CC-047.4) does all of this in one call; see [On the phone](#on-the-phone-cc-047).
 
 ### Known behaviour worth knowing

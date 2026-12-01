@@ -38,7 +38,17 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 2. Builds an `EntityQuery` for `BlockComponent` and copies the entity and component arrays.
 3. For each block entity, takes its `TileVisual` from the dictionary, or acquires one from the pool (`TileVisualPool.Acquire`; a visual is a root object with a tile mesh, a halo quad and a ping quad).
 4. `TileVisualPool.Apply` moves it to `CellCentre(x, y)` (z = -1) and, only if something changed, sets its look. A block draws as a **tile**: the mesh for its colour's shape (`BoardStyle.ShapeFor`, one mesh per shape built on first use), scaled by its size's width and depth, with its size style (body tint, face glow, edge glow, halo strength; Small solid, Medium dark glass with a bright outline, Large lit) set through a reused `MaterialPropertyBlock`, plus a halo behind it. The colour is `ColorProfile.GetColor(block.Color)`.
-5. Any dictionary entry whose entity no longer has a block is released to the pool (hidden, kept for reuse). There is no motion yet: tiles appear, change and vanish in the frame the ECS state changes (CC-018.4 adds motion).
+5. Any dictionary entry whose entity no longer has a block leaves the dictionary and animates away (below); the animator returns it to the pool when it ends.
+
+**Motion (since CC-018.4, feature D7).** `BoardAnimator` (`Assets/Scripts/Gameplay/Board/BoardAnimator.cs`) runs it; each visual carries a `TileMotion` (pure timed tracks on `Time.time`: move, landing squash, scale, flash, flip, a look to switch to part-way, and "back to the pool at the end"), eased by `Easing` (`Easing.cs`, in-house: linear, out-cubic, in-cubic, out-back). `UpdateVisuals` compares `GameStateComponent.MoveCount` with the count it drew last; when a move has happened it first **finishes every running animation at once** (`FinishAll`), then plans the move's animations from what changed:
+- a block in a new cell **slides** there (`slideSeconds` 0.12, ease out) and squashes a little on landing;
+- a **merge**: `MergeEffectsSystem` queues the mover's and target's cells (`MergeEventComponent.From`, `Position`) with `GameRenderer.QueueMerge` after the step, and the renderer reads them on its next `Update` with the new state. The mover's visual (its entity is gone) slides into the target cell and shrinks away; the target keeps its old look until the mover arrives, then switches and pops from its old width with an overshoot and a white flash;
+- a **clear** (the target is gone too): the target shrinks once the mover arrives and a shockwave ring (a halo quad drawn as a ring, pooled) spreads from its cell;
+- a **new block** (spawn) grows in from nothing with an overshoot, flips in and flashes, once the slides have landed; the **indicator turning into a block** does the same at once; a new or moved indicator restarts its ping reveal;
+- anything else removed shrinks away while its glow flares.
+A new or resumed board (no move yet) grows every tile in. `CleanUp` finishes everything before a restart. `GameRenderer.VisualsIdle` is true when nothing animates; the probe reports it as `view.animating` and `GameDriver.WaitForVisualsIdle()` waits for it. All timings are `BoardStyle` values ([configuration.md](configuration.md)).
+
+**Frame rate (since CC-018.4).** `Gameplay.FrameRate` sets `Application.targetFrameRate` to 60 on phones at start-up (Android's default is 30). The editor and desktop keep their own pacing.
 
 **The indicator (since CC-018.3).** A block with `IsNextColorIndicator` draws as the **ping**: on a quad 1.6 cells wide, a dim, flat Small core with three thin rings spreading out to 1.45 cells and fading, in a rounded-square outline that no tile uses (`TileOutlines.IndicatorOutline`), pale grey. When it appears or moves to a new cell, a bright ring bursts out and it flashes for 0.35 s (`_RevealStart` is set once per reveal). It stays neutral until [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) picks the spawned colour in advance; then it shows the incoming tile's shape, colour and size.
 
@@ -81,11 +91,11 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 
 ## Known issues
 - The indicator's colour is chosen on the following move. [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) Until then the indicator is a neutral ping.
-- No motion yet (moves, merges and spawns are instant); CC-018.4 to CC-018.6 add it. [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30)
+- Cascades for many new tiles (resume, restart) and the extra juice come in CC-018.5 and CC-018.6. [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30)
 - `GameRenderer` still builds a new `EntityQuery` and arrays every frame (the per-block `MaterialPropertyBlock` and visual creation went in CC-018.3); profiling is planned. [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29)
 - Dead ECS code ([CC-024](https://github.com/rtumelty/Cathartic-Colours/issues/36)) was removed in CC-006.3.
 
 ## Related test cases
-- [HUD](../test-plan.md#gameplay-hud-hud): TP-HUD-02 (camera fit), TP-HUD-06 (particles, instant moves; the wobble is gone since CC-018.3).
+- [HUD](../test-plan.md#gameplay-hud-hud): TP-HUD-02 (camera fit), TP-HUD-06 (particles; moves animate since CC-018.4, and the wobble is gone since CC-018.3).
 - [Android build](../test-plan.md#android-build-droid): TP-DROID-15 (every block drawn, on resume and in a new game, CC-049).
 - [Color Merge](../test-plan.md#color-merge-mode-cm): TP-CM-04 (white clear particles). [Advanced Color Merge](../test-plan.md#advanced-color-merge-mode-acm): TP-ACM-07 (white clear particles, CC-032). [Game over](../test-plan.md#game-over-over): TP-OVER-04 (restart), TP-OVER-05 (duplicate grid cells, CC-029).

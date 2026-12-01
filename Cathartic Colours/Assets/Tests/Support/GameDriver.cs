@@ -671,6 +671,7 @@ namespace TestSupport
         /// </summary>
         public IEnumerator Screenshot(string name, float settleSeconds = 0.7f)
         {
+            yield return WaitForVisualsIdle();
             if (settleSeconds > 0)
                 yield return new WaitForSeconds(settleSeconds);
             Directory.CreateDirectory(ReportFolder);
@@ -785,6 +786,25 @@ namespace TestSupport
         public List<string> AudioEvents() => AudioEventRecorderSystem.Take();
 
         // ---------------------------------------------------------------- waiting
+
+        /// <summary>
+        /// Waits until the board's tiles have finished sliding, popping, appearing and shrinking away (CC-018.4), so
+        /// every visual rests at its block's cell at full size. Time-based (animations run on game time, and batchmode
+        /// frames are very short); fails after <paramref name="timeoutSeconds"/>. Returns at once outside a game.
+        /// </summary>
+        public static IEnumerator WaitForVisualsIdle(float timeoutSeconds = 5f)
+        {
+            float deadline = Time.realtimeSinceStartup + timeoutSeconds;
+            while (true)
+            {
+                var renderer = PresentationRegistry.ActiveGameRenderer;
+                if (renderer == null || renderer.VisualsIdle)
+                    yield break;
+                if (Time.realtimeSinceStartup > deadline)
+                    throw new TimeoutException($"Tiles were still animating after {timeoutSeconds} s.");
+                yield return null;
+            }
+        }
 
         /// <summary>Waits until the condition holds, or throws after <paramref name="timeoutFrames"/> frames naming what it waited for.</summary>
         public static IEnumerator WaitUntil(Func<bool> condition, string what, int timeoutFrames = TimeoutFrames)

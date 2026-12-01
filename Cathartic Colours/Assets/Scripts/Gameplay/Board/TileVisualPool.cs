@@ -42,6 +42,8 @@ namespace Gameplay.Board
         static readonly int CoreSizeId = Shader.PropertyToID("_CoreSize");
         static readonly int CoreStyleId = Shader.PropertyToID("_CoreStyle");
         static readonly int QuadScaleId = Shader.PropertyToID("_QuadScale");
+        static readonly int FlashId = Shader.PropertyToID("_Flash");
+        static readonly int RingId = Shader.PropertyToID("_Ring");
         const int PingVertexCapacity = 48; // the shader's _Verts array length
 
         readonly BoardStyle style;
@@ -57,6 +59,9 @@ namespace Gameplay.Board
         readonly MaterialPropertyBlock tileBlock = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock haloBlock = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock pingBlock = new MaterialPropertyBlock();
+        readonly MaterialPropertyBlock ringBlock = new MaterialPropertyBlock();
+        readonly Stack<MeshRenderer> freeRings = new Stack<MeshRenderer>();
+        readonly List<MeshRenderer> allRings = new List<MeshRenderer>();
         float now;
 
         public TileVisualPool(BoardStyle style, Transform parent, float cellSize)
@@ -146,6 +151,10 @@ namespace Gameplay.Board
             if (visual == null || !visual.InUse) return;
             visual.InUse = false;
             visual.Applied = false;
+            visual.Animating = false;
+            visual.Motion.Reset(visual.Root.transform.position);
+            visual.Root.transform.localScale = Vector3.one;
+            visual.Root.transform.localRotation = Quaternion.identity;
             visual.Root.SetActive(false);
             free.Push(visual);
         }
@@ -160,13 +169,21 @@ namespace Gameplay.Board
             Transform root = visual.Root.transform;
             bool moved = !visual.Applied || root.position != position;
             if (moved) root.position = position;
+            ApplyLook(visual, color, size, indicator, renderColour, moved);
+        }
 
+        /// <summary>
+        /// Sets what a visual draws without moving it (CC-018.4: the animator moves it). An indicator restarts its
+        /// reveal when it first shows as one, or when <paramref name="restartReveal"/> says it moved to a new cell.
+        /// </summary>
+        public void ApplyLook(TileVisual visual, BlockColor color, BlockSize size, bool indicator, Color renderColour, bool restartReveal)
+        {
             if (indicator)
             {
                 bool modeChanged = !visual.Applied || !visual.IsIndicator;
                 if (modeChanged)
                     ShowAsPing(visual);
-                if (modeChanged || moved)
+                if (modeChanged || restartReveal)
                     StartReveal(visual);
                 visual.IsIndicator = true;
                 visual.Colour = color;
@@ -202,6 +219,7 @@ namespace Gameplay.Board
             tileBlock.SetFloat(FaceGlowId, sizeStyle.faceGlow * sizeStyle.glowMultiplier);
             tileBlock.SetFloat(EdgeGlowId, sizeStyle.edgeGlow * sizeStyle.glowMultiplier);
             visual.MeshRenderer.SetPropertyBlock(tileBlock);
+            visual.AppliedFlash = 0f;
 
             haloBlock.Clear();
             haloBlock.SetColor(BaseColorId, renderColour);
@@ -224,10 +242,59 @@ namespace Gameplay.Board
         }
 
         // Sets when the burst started, once per reveal; the shader works out the rest from the global time.
-        void StartReveal(TileVisual visual)
+        public void StartReveal(TileVisual visual)
         {
             pingBlock.SetFloat(RevealStartId, now);
             visual.PingRenderer.SetPropertyBlock(pingBlock);
+        }
+
+        /// <summary>Adds white to a tile's glow (merge pops, appears and disappears, CC-018.4); 0 is none. Skips the indicator.</summary>
+        public void SetFlash(TileVisual visual, float flash)
+        {
+            if (visual.IsIndicator || visual.AppliedFlash == flash) return;
+            visual.MeshRenderer.GetPropertyBlock(tileBlock);
+            tileBlock.SetFloat(FlashId, flash);
+            visual.MeshRenderer.SetPropertyBlock(tileBlock);
+            visual.AppliedFlash = flash;
+        }
+
+        /// <summary>A shockwave ring quad (a halo drawn as a thin ring) for a clear, from the pool; hidden again by <see cref="ReleaseRing"/>.</summary>
+        public MeshRenderer AcquireRing()
+        {
+            MeshRenderer ring;
+            if (freeRings.Count > 0)
+            {
+                ring = freeRings.Pop();
+            }
+            else
+            {
+                var ringObject = new GameObject("Shockwave");
+                ringObject.transform.SetParent(parent, false);
+                ringObject.AddComponent<MeshFilter>().sharedMesh = quad;
+                ring = Configure(ringObject.AddComponent<MeshRenderer>(), haloMaterial);
+                allRings.Add(ring);
+            }
+            ring.gameObject.SetActive(true);
+            return ring;
+        }
+
+        /// <summary>Draws a ring at <paramref name="centre"/>, <paramref name="width"/> world units across, in a colour and strength.</summary>
+        public void SetRing(MeshRenderer ring, Vector3 centre, float width, Color colour, float strength)
+        {
+            ring.transform.position = centre;
+            ring.transform.localScale = new Vector3(width, width, 1f);
+            ringBlock.Clear();
+            ringBlock.SetColor(BaseColorId, colour);
+            ringBlock.SetFloat(StrengthId, strength);
+            ringBlock.SetFloat(RingId, 1f);
+            ring.SetPropertyBlock(ringBlock);
+        }
+
+        public void ReleaseRing(MeshRenderer ring)
+        {
+            if (ring == null || !ring.gameObject.activeSelf) return;
+            ring.gameObject.SetActive(false);
+            freeRings.Push(ring);
         }
 
         TileVisual Create()
@@ -293,6 +360,10 @@ namespace Gameplay.Board
                 if (visual.Root != null) Object.Destroy(visual.Root);
             all.Clear();
             free.Clear();
+            foreach (var ring in allRings)
+                if (ring != null) Object.Destroy(ring.gameObject);
+            allRings.Clear();
+            freeRings.Clear();
             foreach (var mesh in meshes.Values)
                 if (mesh != null) Object.Destroy(mesh);
             meshes.Clear();

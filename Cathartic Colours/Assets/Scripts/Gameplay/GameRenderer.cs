@@ -52,6 +52,20 @@ namespace Gameplay
         private readonly HashSet<Entity> existingEntities = new HashSet<Entity>();
         private readonly List<Entity> removedEntities = new List<Entity>();
         private TileVisualPool tilePool;
+        // Runs the motion (CC-018.4). A new move finishes every running animation before the next one is planned.
+        private BoardAnimator animator;
+        // The move count drawn last; -1 until the first frame of a game, so a new or resumed board appears without
+        // counting as a move.
+        private int seenMoveCount = -1;
+        // Merges of the last move (mover's cell to target cell), queued by MergeEffectsSystem after the step and
+        // read on the renderer's next Update, together with the new block state.
+        private readonly List<MergeMove> pendingMerges = new List<MergeMove>();
+
+        private struct MergeMove
+        {
+            public Vector2Int From;
+            public Vector2Int To;
+        }
         private GameObject keyLightObject;
         private bool createdKeyLight;
         private Light keyLight;
@@ -300,6 +314,7 @@ namespace Gameplay
                 return;
             }
             tilePool = new TileVisualPool(boardStyle, transform, cellSize);
+            animator = new BoardAnimator(tilePool, boardStyle, cellSize);
 
             // The scene's own directional light is reused (and restyled) so there is exactly one main light.
             foreach (var candidate in FindObjectsByType<Light>())
@@ -354,6 +369,8 @@ namespace Gameplay
 
         private void DestroyLook()
         {
+            animator?.FinishAll();
+            animator = null;
             tilePool?.Dispose();
             tilePool = null;
             if (createdKeyLight) DestroyIfSet(keyLightObject);
@@ -465,7 +482,19 @@ namespace Gameplay
         private void UpdateVisuals()
         {
             if (tilePool == null) return;
-            tilePool.SetTime(Time.time);
+            float now = Time.time;
+            tilePool.SetTime(now);
+
+            // A new move finishes everything still animating at once, then animates itself (D7): input is never
+            // blocked or delayed, and nothing is left part-way.
+            int moveCount = seenMoveCount;
+            if (gameStateEntity != Entity.Null && entityManager.Exists(gameStateEntity))
+                moveCount = entityManager.GetComponentData<GameStateComponent>(gameStateEntity).MoveCount;
+            bool afterMove = seenMoveCount >= 0 && moveCount != seenMoveCount;
+            if (afterMove)
+                animator.FinishAll();
+            seenMoveCount = moveCount;
+            float landed = now + boardStyle.slideSeconds; // when this move's slides and merges arrive
 
             var query = entityManager.CreateEntityQuery(typeof(BlockComponent));
             var entities = query.ToEntityArray(Allocator.Temp);
@@ -479,14 +508,64 @@ namespace Gameplay
                 BlockComponent block = blocks[i];
                 existingEntities.Add(entity);
 
+                var cell = new Vector2Int(block.GridPosition.x, block.GridPosition.y);
+                Vector3 centre = CellCentre(cell.x, cell.y);
+                Color colour = RenderColour(block.Color);
+                bool indicator = block.IsNextColorIndicator;
+
                 if (!blockVisuals.TryGetValue(entity, out TileVisual visual))
                 {
+                    // A new block grows in where it is (a spawn waits for the move's slides to land). The indicator
+                    // has its own reveal in its shader.
                     visual = tilePool.Acquire();
                     blockVisuals[entity] = visual;
+                    visual.Root.transform.position = centre;
+                    visual.Cell = cell;
+                    tilePool.ApplyLook(visual, block.Color, block.Size, indicator, colour, true);
+                    if (!indicator)
+                        animator.Appear(visual, afterMove ? landed : now);
+                    continue;
                 }
 
-                tilePool.Apply(visual, block.Color, block.Size, block.IsNextColorIndicator,
-                    RenderColour(block.Color), CellCentre(block.GridPosition.x, block.GridPosition.y));
+                bool moved = visual.Cell != cell;
+                bool wasIndicator = visual.IsIndicator;
+                bool lookChanged = wasIndicator != indicator ||
+                    (!indicator && (visual.Colour != block.Color || visual.Size != block.Size || visual.AppliedColour != colour));
+                // A merge target waiting for its mover already has its new look queued.
+                if (visual.Animating && visual.Motion.HasPendingLook)
+                    lookChanged = false;
+
+                if (moved)
+                {
+                    visual.Cell = cell;
+                    if (afterMove && !indicator)
+                        animator.Slide(visual, centre, now);
+                    else
+                        visual.Root.transform.position = centre;
+                }
+
+                if (lookChanged)
+                {
+                    if (wasIndicator && !indicator)
+                    {
+                        // The indicator became a real block: it flips in as a new tile.
+                        tilePool.ApplyLook(visual, block.Color, block.Size, false, colour, false);
+                        animator.Appear(visual, now);
+                    }
+                    else if (afterMove && !indicator && IsMergeTarget(cell))
+                    {
+                        // The target keeps its look until the mover arrives, then pops to the result.
+                        animator.Pop(visual, landed, block.Color, block.Size, colour);
+                    }
+                    else
+                    {
+                        tilePool.ApplyLook(visual, block.Color, block.Size, indicator, colour, moved);
+                    }
+                }
+                else if (moved && indicator)
+                {
+                    tilePool.StartReveal(visual);
+                }
             }
 
             removedEntities.Clear();
@@ -497,13 +576,64 @@ namespace Gameplay
             }
             foreach (var entity in removedEntities)
             {
-                tilePool.Release(blockVisuals[entity]);
+                TileVisual visual = blockVisuals[entity];
                 blockVisuals.Remove(entity);
+                if (afterMove && TryMergeTarget(visual.Cell, out Vector2Int target))
+                {
+                    // The mover of a merge slides into the target and shrinks away there.
+                    animator.MergeInto(visual, CellCentre(target.x, target.y), now);
+                }
+                else if (afterMove && IsMergeTarget(visual.Cell))
+                {
+                    // A clear: the target goes too, once the mover arrives, with a shockwave.
+                    animator.Disappear(visual, landed);
+                    animator.Shockwave(visual.Root.transform.position, visual.AppliedColour, landed);
+                }
+                else
+                {
+                    animator.Disappear(visual, now);
+                }
             }
+            pendingMerges.Clear();
+
+            animator.Update(now);
 
             entities.Dispose();
             blocks.Dispose();
         }
+
+        /// <summary>
+        /// Records a merge of the move just made (CC-018.4): the mover's cell and the target's. Called by
+        /// <c>MergeEffectsSystem</c> after the step; the next <see cref="UpdateVisuals"/> animates it.
+        /// </summary>
+        public void QueueMerge(int2 from, int2 to)
+        {
+            pendingMerges.Add(new MergeMove { From = new Vector2Int(from.x, from.y), To = new Vector2Int(to.x, to.y) });
+        }
+
+        private bool IsMergeTarget(Vector2Int cell)
+        {
+            for (int i = 0; i < pendingMerges.Count; i++)
+                if (pendingMerges[i].To == cell) return true;
+            return false;
+        }
+
+        private bool TryMergeTarget(Vector2Int moverCell, out Vector2Int target)
+        {
+            for (int i = 0; i < pendingMerges.Count; i++)
+            {
+                if (pendingMerges[i].From == moverCell)
+                {
+                    target = pendingMerges[i].To;
+                    return true;
+                }
+            }
+            target = default;
+            return false;
+        }
+
+        /// <summary>True when no slide, pop, appear, disappear or shockwave is running (CC-018.4; tests and the probe wait for it).</summary>
+        public bool VisualsIdle => animator == null || animator.IsIdle;
 
         /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
         public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
@@ -589,7 +719,10 @@ namespace Gameplay
             }
             entitiesCreated = false;
 
-            // Hand the visuals back to the pool for the next game
+            // Finish every animation (shrinking visuals go back to the pool), then hand the rest back for the next game.
+            animator?.FinishAll();
+            pendingMerges.Clear();
+            seenMoveCount = -1;
             if (tilePool != null)
             {
                 foreach (var visual in blockVisuals.Values)
