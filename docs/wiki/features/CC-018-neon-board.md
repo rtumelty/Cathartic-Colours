@@ -5,7 +5,7 @@
 | Issue | [#30](https://github.com/rtumelty/Cathartic-Colours/issues/30) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-018-neon-board` (from `develop`, created by the planning session on approval) |
 | PR | — |
-| Decision | ADR-008, how the board is drawn (glow, tile shader, meshes, animation), written in CC-018.1 |
+| Decision | [ADR-008](../decisions/ADR-008-neon-board-rendering.md), how the board is drawn (glow, tile shader, meshes), with the CC-018.1 measurements |
 | Related | [presentation](../systems/presentation.md), [ui-layout](../systems/ui-layout.md), [test-automation](../systems/test-automation.md), [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29) (performance), [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) (next-spawn preview) |
 
 ## Goal
@@ -200,7 +200,9 @@ Ronan's choices, 2026-12-01.
 
 
 ## Divergences
-_None yet._
+- **CC-018.1 — shaders are hand-written URP HLSL, not Shader Graph** (D6 said "URP Lit Shader Graph"). Same lighting model (one directional light, no shadow maps, HDR emission); written as code so agents can write and review them. Needs Ronan's OK at the look stop. See [ADR-008](../decisions/ADR-008-neon-board-rendering.md).
+- **CC-018.1 — the look-dev app is its own package** (`com.catharticcolours.game.lookdev`), built by `CatharticColours.Build.LookDevBuild`, so it installs beside the game without touching it or its save. Screenshots are taken over adb, because the project has no screen capture module.
+- **CC-018.1 — found: the game runs at 30 fps on Android** (no `targetFrameRate`; Android's default is 30). CC-018.4 sets 60, since smooth slides need it. Recorded in ADR-008.
 
 ## Feature test plan
 1. A new game in each mode: the neon grid, the tile shapes and the indicator look as chosen.
@@ -213,3 +215,4 @@ _None yet._
 ## Status log
 - 2026-11-30: Planned
 - 2026-12-01: Approved by Ronan (board only, no engravings, Bloom, 3D renderer); sub-issues #123-#129; follow-ups CC-055 to CC-059 (#118-#122)
+- 2026-12-01: CC-018.1 spike done; Bloom 2.9 ms GPU on the S23 at 60 fps; waiting for Ronan's look choice (MANUAL 1)

@@ -195,3 +195,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-01] plan | CC-055 to CC-059 | New backlog items from CC-018 planning: menus and HUD restyle (#118), merge info popup on tap (#119), combo pitch (#120), reduce-motion setting (#121), perspective camera (#122); CC-018 narrowed to the game board and renamed
 ## [2026-11-30] plan | CC-018 | Neon board plan: seven deliverables, two stops (look, feel), BoardStyle configuration, Bloom, 3D renderer
 ## [2026-12-01] approve | CC-018 | Approved by Ronan; #30 Approved with sub-issues #123-#129; feature page committed on feature/CC-018-neon-board
+## [2026-12-01] decision | ADR-008 | CC-018.1 look-dev spike: Bloom costs about 1.1 ms GPU on the S23 and holds 60 fps; texture copies 0.5 ms and unused; HLSL shaders instead of Shader Graph (divergence, for Ronan's OK); three looks and the shapes sent for Ronan's choice

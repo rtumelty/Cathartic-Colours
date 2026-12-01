@@ -1,0 +1,510 @@
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using Data;
+using Gameplay.Board;
+using Simulation;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Gameplay.Dev
+{
+    /// <summary>
+    /// CC-018.1 look-dev spike (development builds and the editor only). Builds a fixed board showing every
+    /// colour, size and the indicator with the neon tile, grid, halo and background shaders, lit by one
+    /// directional light, with a URP Bloom volume. On start it runs a benchmark (Bloom and the depth/opaque
+    /// texture copies on and off) and logs frame times to logcat with the tag "LOOKDEV", then shows each look for
+    /// a few seconds (logged as "LOOKDEV show <name>") so a script can take screenshots over adb.
+    /// After that: tap the middle of the screen to cycle the looks, the top fifth to toggle Bloom, the bottom
+    /// fifth to toggle the texture copies.
+    /// Everything is created in code so the scene file only holds this component (see ADR-008).
+    /// </summary>
+    public class LookDevBoard : MonoBehaviour
+    {
+        public const string LogTag = "LOOKDEV";
+
+        [SerializeField] private Shader tileShader;
+        [SerializeField] private Shader gridShader;
+        [SerializeField] private Shader haloShader;
+        [SerializeField] private Shader backgroundShader;
+        [SerializeField] private ColorProfile colorProfile;
+        [SerializeField] private bool runBenchmarkOnStart = true;
+        [SerializeField] private float warmUpSeconds = 3f;
+        [SerializeField] private float measureSeconds = 8f;
+
+        const float ShowSeconds = 5f;
+        const int Columns = 5, Rows = 5;
+        const float CellSize = 1f, CellSpacing = 0.1f, Pitch = CellSize + CellSpacing;
+
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int BodyTintId = Shader.PropertyToID("_BodyTint");
+        static readonly int FaceGlowId = Shader.PropertyToID("_FaceGlow");
+        static readonly int EdgeGlowId = Shader.PropertyToID("_EdgeGlow");
+        static readonly int SpecularId = Shader.PropertyToID("_Specular");
+        static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
+        static readonly int StrengthId = Shader.PropertyToID("_Strength");
+        static readonly int LineColorId = Shader.PropertyToID("_LineColor");
+        static readonly int GlowStrengthId = Shader.PropertyToID("_GlowStrength");
+        static readonly int CellFillId = Shader.PropertyToID("_CellFill");
+        static readonly int CellsId = Shader.PropertyToID("_Cells");
+        static readonly int OriginId = Shader.PropertyToID("_Origin");
+        static readonly int PitchId = Shader.PropertyToID("_Pitch");
+
+        /// <summary>The shape proposed for each colour (feature page D4).</summary>
+        static readonly Dictionary<BlockColor, TileShape> Shapes = new Dictionary<BlockColor, TileShape>
+        {
+            { BlockColor.Red, TileShape.Circle },
+            { BlockColor.Green, TileShape.Triangle },
+            { BlockColor.Blue, TileShape.Square },
+            { BlockColor.Yellow, TileShape.Star },
+            { BlockColor.Magenta, TileShape.Plus },
+            { BlockColor.Cyan, TileShape.Diamond },
+            { BlockColor.White, TileShape.Hexagon },
+        };
+
+        static readonly BlockColor[] Colours =
+        {
+            BlockColor.Red, BlockColor.Green, BlockColor.Blue, BlockColor.Yellow, BlockColor.Magenta, BlockColor.Cyan, BlockColor.White,
+        };
+
+        /// <summary>Width, depth and glow of each size, relative to the unit tile mesh.</summary>
+        static readonly (BlockSize size, float scale, float depth, float glow)[] Sizes =
+        {
+            (BlockSize.Large, 0.88f, 1.35f, 1.3f),
+            (BlockSize.Medium, 0.70f, 1.0f, 1.0f),
+            (BlockSize.Small, 0.52f, 0.7f, 0.8f),
+        };
+
+        struct Look
+        {
+            public string Name;
+            public float BodyTint, FaceGlow, EdgeGlow, Specular, HaloStrength;
+            public Color GridLine;            // HDR
+            public float GridGlow;
+            public Color CellFill;
+            public float BloomIntensity, BloomThreshold, BloomScatter;
+            public bool NeonPalette;          // lifts the darker primaries so they glow like the others
+        }
+
+        static readonly Look[] Looks =
+        {
+            new Look
+            {
+                Name = "A  Lit body, glowing edge",
+                BodyTint = 0.6f, FaceGlow = 0.3f, EdgeGlow = 2.2f, Specular = 0.9f, HaloStrength = 0.12f,
+                GridLine = new Color(0.25f, 0.55f, 1.6f), GridGlow = 0.25f, CellFill = new Color(0.012f, 0.016f, 0.035f),
+                BloomIntensity = 0.8f, BloomThreshold = 1.0f, BloomScatter = 0.65f,
+            },
+            new Look
+            {
+                Name = "B  Hot neon",
+                BodyTint = 0.3f, FaceGlow = 1.1f, EdgeGlow = 3.2f, Specular = 0.6f, HaloStrength = 0.25f,
+                GridLine = new Color(0.5f, 0.3f, 2.2f), GridGlow = 0.4f, CellFill = new Color(0.015f, 0.01f, 0.04f),
+                BloomIntensity = 1.3f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            },
+            new Look
+            {
+                Name = "C  Dark glass, neon palette",
+                BodyTint = 0.12f, FaceGlow = 0.18f, EdgeGlow = 4.5f, Specular = 1.0f, HaloStrength = 0.18f,
+                GridLine = new Color(0.2f, 0.9f, 1.4f), GridGlow = 0.3f, CellFill = new Color(0.008f, 0.02f, 0.03f),
+                BloomIntensity = 1.0f, BloomThreshold = 1.0f, BloomScatter = 0.6f, NeonPalette = true,
+            },
+        };
+
+        /// <summary>A wider bevel than the default, so the slab's thickness reads through the camera looking straight on.</summary>
+        static TileMeshBuilder.Settings TileSettings
+        {
+            get
+            {
+                var settings = TileMeshBuilder.Settings.Default;
+                settings.Bevel = 0.075f;
+                return settings;
+            }
+        }
+
+        struct Tile
+        {
+            public MeshRenderer Renderer;
+            public MeshRenderer Halo;
+            public BlockColor Colour;
+            public float Glow;
+            public bool Indicator;
+        }
+
+        readonly List<Tile> tiles = new List<Tile>();
+        readonly List<Mesh> meshes = new List<Mesh>();
+        readonly List<Material> materials = new List<Material>();
+        MaterialPropertyBlock block;
+        Material tileMaterial, gridMaterial, haloMaterial, backgroundMaterial;
+        Camera cam;
+        UniversalAdditionalCameraData cameraData;
+        VolumeProfile profile;
+        Bloom bloom;
+        int lookIndex;
+        bool bloomOn = true, texturesOn = true;
+        bool benchmarkRunning;
+        bool hideOverlay;
+        string status = "";
+        readonly FrameTiming[] timings = new FrameTiming[1];
+        float smoothedFps, smoothedGpu;
+
+        void Start()
+        {
+            Application.targetFrameRate = 60;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            block = new MaterialPropertyBlock();
+
+            BuildCameraLightAndVolume();
+            BuildBackground();
+            BuildGrid();
+            BuildTiles();
+            ApplyLook();
+            ApplyRenderToggles();
+
+            if (runBenchmarkOnStart)
+                StartCoroutine(Benchmark());
+        }
+
+        void OnDestroy()
+        {
+            foreach (var mesh in meshes) Destroy(mesh);
+            foreach (var material in materials) Destroy(material);
+            if (profile != null) Destroy(profile);
+        }
+
+        Material NewMaterial(Shader shader)
+        {
+            var material = new Material(shader);
+            materials.Add(material);
+            return material;
+        }
+
+        void BuildCameraLightAndVolume()
+        {
+            var cameraObject = new GameObject("LookDev Camera");
+            cam = cameraObject.AddComponent<Camera>();
+            cameraObject.tag = "MainCamera";
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.allowHDR = true;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 50f;
+            Vector3 centre = new Vector3((Columns - 1) * Pitch / 2f, (Rows - 1) * Pitch / 2f, -10f);
+            cameraObject.transform.position = centre;
+            float boardWidth = Columns * Pitch + 0.4f;
+            cam.orthographicSize = Mathf.Max(boardWidth / cam.aspect, Rows * Pitch + 0.4f) / 2f;
+            cameraData = cam.GetUniversalAdditionalCameraData();
+            cameraData.renderPostProcessing = true;
+
+            var lightObject = new GameObject("LookDev Key Light");
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.3f;
+            light.color = new Color(1f, 0.97f, 0.93f);
+            light.shadows = LightShadows.None;
+            // From the upper left, in front of the board, so bevels facing up and left catch the light.
+            lightObject.transform.rotation = Quaternion.Euler(48f, 38f, 0f);
+
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            bloom = profile.Add<Bloom>(true);
+            var volumeObject = new GameObject("LookDev Bloom Volume");
+            var volume = volumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
+        }
+
+        void BuildBackground()
+        {
+            backgroundMaterial = NewMaterial(backgroundShader);
+            var quad = CreateQuad("Background", backgroundMaterial, 1f);
+            quad.transform.SetParent(cam.transform, false);
+            quad.transform.localPosition = new Vector3(0f, 0f, cam.farClipPlane * 0.9f);
+            float height = cam.orthographicSize * 2f;
+            quad.transform.localScale = new Vector3(height * cam.aspect, height, 1f);
+        }
+
+        void BuildGrid()
+        {
+            gridMaterial = NewMaterial(gridShader);
+            float margin = 1.5f; // wide enough that the glow has faded to nothing at the quad's edge
+            var origin = new Vector2(-Pitch / 2f, -Pitch / 2f);
+            var size = new Vector2(Columns * Pitch, Rows * Pitch);
+            var quad = CreateQuad("Grid", gridMaterial, 1f);
+            quad.transform.position = new Vector3(origin.x + size.x / 2f, origin.y + size.y / 2f, 0f);
+            quad.transform.localScale = new Vector3(size.x + margin * 2f, size.y + margin * 2f, 1f);
+            gridMaterial.SetVector(CellsId, new Vector4(Columns, Rows, 0f, 0f));
+            gridMaterial.SetVector(OriginId, new Vector4(origin.x, origin.y, 0f, 0f));
+            gridMaterial.SetFloat(PitchId, Pitch);
+        }
+
+        void BuildTiles()
+        {
+            tileMaterial = NewMaterial(tileShader);
+            haloMaterial = NewMaterial(haloShader);
+            var solidMeshes = new Dictionary<TileShape, Mesh>();
+            foreach (var pair in Shapes)
+            {
+                var mesh = TileMeshBuilder.Build(pair.Value, TileSettings);
+                meshes.Add(mesh);
+                solidMeshes[pair.Value] = mesh;
+            }
+            var frameSettings = TileSettings;
+            frameSettings.FrameWidth = 0.1f;
+            frameSettings.Depth = 0.12f;
+            var frameMesh = TileMeshBuilder.Build(TileShape.Square, frameSettings, "Tile_Indicator");
+            meshes.Add(frameMesh);
+
+            // Reading order from the top left: every colour Large, then Medium, then Small, then the indicator.
+            int cell = 0;
+            foreach (var (size, scale, depth, glow) in Sizes)
+            {
+                foreach (var colour in Colours)
+                {
+                    AddTile(cell++, solidMeshes[Shapes[colour]], colour, scale, depth, glow, false, $"{colour} {size}");
+                }
+            }
+            AddTile(cell, frameMesh, BlockColor.White, 0.62f, 1f, 1f, true, "Indicator");
+        }
+
+        void AddTile(int cell, Mesh mesh, BlockColor colour, float scale, float depth, float glow, bool indicator, string label)
+        {
+            int x = cell % Columns, y = Rows - 1 - cell / Columns;
+            var position = new Vector3(x * Pitch, y * Pitch, -0.01f);
+
+            var tileObject = new GameObject(label);
+            tileObject.transform.position = position;
+            tileObject.transform.localScale = new Vector3(scale, scale, scale * depth);
+            tileObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = tileObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = tileMaterial;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            var halo = CreateQuad(label + " Halo", haloMaterial, 1f);
+            halo.transform.position = new Vector3(position.x, position.y, -0.005f);
+            halo.transform.localScale = Vector3.one * scale * 1.9f;
+
+            tiles.Add(new Tile { Renderer = renderer, Halo = halo.GetComponent<MeshRenderer>(), Colour = colour, Glow = glow, Indicator = indicator });
+        }
+
+        GameObject CreateQuad(string name, Material material, float size)
+        {
+            var mesh = new Mesh { name = name + " Quad" };
+            float h = size / 2f;
+            mesh.SetVertices(new[] { new Vector3(-h, -h, 0f), new Vector3(h, -h, 0f), new Vector3(h, h, 0f), new Vector3(-h, h, 0f) });
+            mesh.SetUVs(0, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) });
+            mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+            mesh.RecalculateBounds();
+            meshes.Add(mesh);
+
+            var quad = new GameObject(name);
+            quad.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = quad.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return quad;
+        }
+
+        Color ColourFor(BlockColor colour, bool neonPalette)
+        {
+            Color c = colorProfile != null ? colorProfile.GetColor(colour) : Color.white;
+            if (!neonPalette)
+                return c;
+            // Pure blue (and to a lesser degree red and magenta) looks far darker than yellow or cyan; mixing in
+            // a little white evens out how bright each colour glows.
+            return colour switch
+            {
+                BlockColor.Blue => new Color(0.15f, 0.35f, 1f),
+                BlockColor.Red => new Color(1f, 0.15f, 0.2f),
+                BlockColor.Magenta => new Color(1f, 0.2f, 0.95f),
+                BlockColor.Green => new Color(0.2f, 1f, 0.35f),
+                _ => c,
+            };
+        }
+
+        void ApplyLook()
+        {
+            Look look = Looks[lookIndex];
+            foreach (var tile in tiles)
+            {
+                Color colour = ColourFor(tile.Colour, look.NeonPalette);
+                block.Clear();
+                block.SetColor(BaseColorId, colour);
+                block.SetFloat(BodyTintId, tile.Indicator ? 0.1f : look.BodyTint);
+                block.SetFloat(FaceGlowId, look.FaceGlow * tile.Glow);
+                block.SetFloat(EdgeGlowId, look.EdgeGlow * tile.Glow);
+                block.SetFloat(SpecularId, look.Specular);
+                block.SetFloat(BrightnessId, 1f);
+                tile.Renderer.SetPropertyBlock(block);
+
+                block.Clear();
+                block.SetColor(BaseColorId, colour);
+                block.SetFloat(StrengthId, tile.Indicator ? 0f : look.HaloStrength * tile.Glow);
+                tile.Halo.SetPropertyBlock(block);
+            }
+
+            gridMaterial.SetColor(LineColorId, look.GridLine);
+            gridMaterial.SetFloat(GlowStrengthId, look.GridGlow);
+            gridMaterial.SetColor(CellFillId, look.CellFill);
+
+            bloom.intensity.Override(look.BloomIntensity);
+            bloom.threshold.Override(look.BloomThreshold);
+            bloom.scatter.Override(look.BloomScatter);
+        }
+
+        void ApplyRenderToggles()
+        {
+            bloom.active = bloomOn;
+            cameraData.renderPostProcessing = bloomOn;
+            cameraData.requiresDepthOption = texturesOn ? CameraOverrideOption.On : CameraOverrideOption.Off;
+            cameraData.requiresColorOption = texturesOn ? CameraOverrideOption.On : CameraOverrideOption.Off;
+        }
+
+        void Update()
+        {
+            // The indicator pulses.
+            float pulse = 0.75f + 0.35f * Mathf.Sin(Time.time * Mathf.PI * 2f * 0.9f);
+            foreach (var tile in tiles)
+            {
+                if (!tile.Indicator) continue;
+                tile.Renderer.GetPropertyBlock(block);
+                block.SetFloat(BrightnessId, pulse);
+                tile.Renderer.SetPropertyBlock(block);
+            }
+
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, timings) > 0 && timings[0].gpuFrameTime > 0)
+                smoothedGpu = Mathf.Lerp(smoothedGpu, (float)timings[0].gpuFrameTime, 0.05f);
+            if (Time.unscaledDeltaTime > 0f)
+                smoothedFps = Mathf.Lerp(smoothedFps, 1f / Time.unscaledDeltaTime, 0.05f);
+
+            if (!benchmarkRunning)
+                HandleTaps();
+        }
+
+        void HandleTaps()
+        {
+            var pointer = Pointer.current;
+            if (pointer == null || !pointer.press.wasPressedThisFrame)
+                return;
+            float y = pointer.position.ReadValue().y / Screen.height;
+            if (y > 0.8f) bloomOn = !bloomOn;
+            else if (y < 0.2f) texturesOn = !texturesOn;
+            else { lookIndex = (lookIndex + 1) % Looks.Length; ApplyLook(); }
+            ApplyRenderToggles();
+            Debug.Log($"{LogTag} switched look={lookIndex} bloom={(bloomOn ? 1 : 0)} textures={(texturesOn ? 1 : 0)}");
+        }
+
+        IEnumerator Benchmark()
+        {
+            benchmarkRunning = true;
+            Debug.Log($"{LogTag} benchmark start device={SystemInfo.deviceModel} gpu={SystemInfo.graphicsDeviceName} api={SystemInfo.graphicsDeviceType} " +
+                      $"screen={Screen.width}x{Screen.height} refresh={Screen.currentResolution.refreshRateRatio.value:F0} frameTiming={FrameTimingManager.IsFeatureEnabled()}");
+
+            lookIndex = 1; // the heaviest settings; every look costs the same to draw
+            ApplyLook();
+            var configs = new[] { (false, true), (true, true), (true, false), (false, false) };
+            var results = new StringBuilder();
+            foreach (var (bloomSetting, texturesSetting) in configs)
+            {
+                bloomOn = bloomSetting;
+                texturesOn = texturesSetting;
+                ApplyRenderToggles();
+                status = $"benchmark: bloom {(bloomOn ? "on" : "off")}, textures {(texturesOn ? "on" : "off")}";
+                yield return new WaitForSecondsRealtime(warmUpSeconds);
+                yield return Measure(bloomOn, texturesOn, results);
+            }
+            Debug.Log($"{LogTag} benchmark summary\n{results}");
+
+            // A screenshot of each look with Bloom on and the copies off, and one without Bloom.
+            hideOverlay = true;
+            texturesOn = false;
+            for (int i = 0; i < Looks.Length; i++)
+            {
+                lookIndex = i;
+                ApplyLook();
+                bloomOn = true;
+                ApplyRenderToggles();
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Capture($"lookdev_{(char)('A' + i)}");
+            }
+            lookIndex = 0;
+            ApplyLook();
+            bloomOn = false;
+            ApplyRenderToggles();
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("lookdev_A_nobloom");
+
+            bloomOn = true;
+            ApplyRenderToggles();
+            hideOverlay = false;
+            status = "";
+            benchmarkRunning = false;
+            Debug.Log($"{LogTag} done");
+        }
+
+        /// <summary>
+        /// Logs that a look is on screen and holds it, so a script watching logcat can take the screenshot over
+        /// adb (screencap). The project has no screen capture module, and adb captures what the phone shows.
+        /// </summary>
+        IEnumerator Capture(string name)
+        {
+            Debug.Log($"{LogTag} show {name}");
+            yield return new WaitForSecondsRealtime(ShowSeconds);
+        }
+
+        IEnumerator Measure(bool bloomSetting, bool texturesSetting, StringBuilder results)
+        {
+            var frameTimes = new List<float>();
+            var gpuTimes = new List<float>();
+            var cpuTimes = new List<float>();
+            float end = Time.realtimeSinceStartup + measureSeconds;
+            while (Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+                frameTimes.Add(Time.unscaledDeltaTime * 1000f);
+                if (timings[0].gpuFrameTime > 0) gpuTimes.Add((float)timings[0].gpuFrameTime);
+                if (timings[0].cpuFrameTime > 0) cpuTimes.Add((float)timings[0].cpuFrameTime);
+            }
+
+            string line = $"bloom={(bloomSetting ? 1 : 0)} textures={(texturesSetting ? 1 : 0)} frames={frameTimes.Count} " +
+                          $"fps={1000f / Average(frameTimes):F1} frameMs avg={Average(frameTimes):F2} p95={Percentile(frameTimes, 0.95f):F2} max={Percentile(frameTimes, 1f):F2} " +
+                          $"gpuMs avg={Average(gpuTimes):F2} p95={Percentile(gpuTimes, 0.95f):F2} cpuMs avg={Average(cpuTimes):F2}";
+            Debug.Log($"{LogTag} result {line}");
+            results.AppendLine(line);
+        }
+
+        static float Average(List<float> values)
+        {
+            if (values.Count == 0) return 0f;
+            float sum = 0f;
+            foreach (var v in values) sum += v;
+            return sum / values.Count;
+        }
+
+        static float Percentile(List<float> values, float p)
+        {
+            if (values.Count == 0) return 0f;
+            var sorted = new List<float>(values);
+            sorted.Sort();
+            return sorted[Mathf.Clamp(Mathf.CeilToInt(p * sorted.Count) - 1, 0, sorted.Count - 1)];
+        }
+
+        void OnGUI()
+        {
+            if (hideOverlay)
+                return;
+            var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
+            style.normal.textColor = Color.white;
+            string text = $"{Looks[lookIndex].Name}\nBloom {(bloomOn ? "on" : "off")} (tap top) · copies {(texturesOn ? "on" : "off")} (tap bottom)\n" +
+                          $"{smoothedFps:F0} fps · GPU {smoothedGpu:F1} ms  {status}";
+            GUI.Label(new Rect(20, 20, Screen.width - 40, Screen.height * 0.12f), text, style);
+        }
+    }
+}
+#endif
