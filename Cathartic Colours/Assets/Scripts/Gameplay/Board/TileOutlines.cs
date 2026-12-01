@@ -1,4 +1,5 @@
 using System;
+using Data;
 using UnityEngine;
 
 namespace Gameplay.Board
@@ -39,6 +40,35 @@ namespace Gameplay.Board
                 _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, null),
             };
             CentreOnBounds(points);
+            return points;
+        }
+
+        /// <summary>Points on each rounded corner of <see cref="IndicatorOutline"/>, the arc's two ends included.</summary>
+        public const int IndicatorCornerPoints = 6;
+
+        /// <summary>
+        /// The outline of the next-spawn indicator while its colour is unknown (CC-018.3): a square with rounded
+        /// corners. It is deliberately not a <see cref="TileShape"/>, so no tile can be mistaken for it. Same
+        /// rules as the tile outlines: counter-clockwise, star-shaped round the origin, inside the unit square.
+        /// </summary>
+        public static Vector2[] IndicatorOutline()
+        {
+            const float half = 0.42f, radius = 0.14f;
+            var points = new Vector2[4 * IndicatorCornerPoints];
+            // Corner centres, counter-clockwise from the upper right; each arc sweeps 90 degrees from its start angle.
+            var centres = new[]
+            {
+                new Vector2(half - radius, half - radius), new Vector2(-half + radius, half - radius),
+                new Vector2(-half + radius, -half + radius), new Vector2(half - radius, -half + radius),
+            };
+            for (int corner = 0; corner < 4; corner++)
+            {
+                for (int i = 0; i < IndicatorCornerPoints; i++)
+                {
+                    float angle = (90f * corner + 90f * i / (IndicatorCornerPoints - 1)) * Mathf.Deg2Rad;
+                    points[corner * IndicatorCornerPoints + i] = centres[corner] + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                }
+            }
             return points;
         }
 

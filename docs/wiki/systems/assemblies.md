@@ -23,7 +23,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 |---|---|---|---|
 | `CatharticColours.Simulation` | `Scripts/Simulation/` | `Unity.Mathematics`, `Unity.Collections` (no engine objects) | Block enums, board state, merge rules, `BoardSimulation` step |
 | `CatharticColours.Core` | `Scripts/Core/` plus `Scripts/Data/`, `Scripts/ECS/`, `Scripts/SaveSystem/` through `.asmref` files | Simulation, `Unity.Entities`, `Unity.Mathematics`, `Unity.Collections`, `Unity.Burst`, `FMODUnity` | `GameManager` (runtime configuration), `GameConfiguration`, `ColorProfile`, ECS components and systems, `SaveGameManager`. Nothing that needs a scene |
-| `CatharticColours.Presentation` | `Scripts/Gameplay/` | Core, Simulation, `Unity.Entities`, `Unity.Mathematics`, `Unity.Collections`, `Unity.InputSystem` | `GameRenderer`, `GameUIManager`, `MainMenuController`, `GameInputHandler`, `SwipeDetector`, jelly and particle classes, `PresentationRegistry`, `MergeEffectsSystem` |
+| `CatharticColours.Presentation` | `Scripts/Gameplay/` | Core, Simulation, `Unity.Entities`, `Unity.Mathematics`, `Unity.Collections`, `Unity.InputSystem` | `GameRenderer`, `GameUIManager`, `MainMenuController`, `GameInputHandler`, `SwipeDetector`, tile visuals and meshes (`Gameplay.Board`), particle classes, `PresentationRegistry`, `MergeEffectsSystem` |
 | `CatharticColours.Build.Editor` | `Editor/Build/` | none | Editor only; the Android build entry point |
 | `CatharticColours.Simulation.Tests` | `Tests/EditMode/` | Simulation, Unity.Mathematics/Collections/Burst, test runner | EditMode, editor only |
 | `CatharticColours.Core.Tests` | `Tests/EditMode/Core/` | Core, Simulation, Unity.Entities/Mathematics/Collections/Burst, test runner | EditMode, editor only: board-step system and save/restore tests |
@@ -38,7 +38,7 @@ Runtime assemblies have `autoReferenced` true; test assemblies have it false and
 - **Core never references Presentation.** The compiler enforces the layering: Core types can't name `GameRenderer`, `PointsParticleSpawner` or any other Presentation type. Presentation references Core.
 - Simulation references nothing of the game; Core and Presentation reference Simulation.
 - Core reaches presentation objects only through ECS data (components and event entities). Presentation reads that data from `Update` loops, or runs systems of its own.
-- `PresentationRegistry` (`Assets/Scripts/Gameplay/PresentationRegistry.cs`) holds the live renderer, UI manager, particle spawner and jelly manager. `GameManager` (Core) holds only the runtime configuration and colour profile.
+- `PresentationRegistry` (`Assets/Scripts/Gameplay/PresentationRegistry.cs`) holds the live renderer, UI manager and particle spawner (the jelly manager went in CC-018.3). `GameManager` (Core) holds only the runtime configuration and colour profile.
 
 ### What goes where
 **New code goes in Core unless it needs MonoBehaviours, UI Toolkit, input or scene objects**; those go in Presentation. Rules that need no Unity types at all go in Simulation ([merge-rules](merge-rules.md)).

@@ -1,7 +1,10 @@
 // CC-018 (ADR-008): the tile shader. Lit by URP's main (directional) light, so the bevel catches highlights,
 // plus an HDR emission that URP Bloom turns into glow. The mesh's vertex colour red marks the bevel (1) and
 // sides (0.6), which glow more than the face (0): a neon edge.
-// Per-tile values (colour, glow, flash, pulse) come from a MaterialPropertyBlock.
+// Per-tile values (colour, glow, flash) come from a MaterialPropertyBlock. The slow pulse the whole board
+// shares (brightness +/- _PulseDepth at _PulseHz) is worked out here from the global _NeonTime, which the
+// renderer sets once per frame, so nothing is animated per tile on the CPU. _PulseDepth is 0 by default, so
+// a scene that doesn't set _NeonTime (the look-dev app) is unchanged.
 Shader "CatharticColours/NeonTile"
 {
     Properties
@@ -15,6 +18,8 @@ Shader "CatharticColours/NeonTile"
         _Ambient("Ambient light", Range(0, 1)) = 0.15
         _Flash("Flash (adds white emission)", Float) = 0
         _Brightness("Overall brightness", Float) = 1
+        _PulseDepth("Shared pulse depth (fraction of brightness)", Range(0, 1)) = 0
+        _PulseHz("Shared pulse rate (Hz)", Float) = 0.2
     }
 
     SubShader
@@ -34,7 +39,11 @@ Shader "CatharticColours/NeonTile"
             half _Ambient;
             half _Flash;
             half _Brightness;
+            half _PulseDepth;
+            float _PulseHz;
         CBUFFER_END
+        // Seconds of game time, set globally each frame (see NeonPing).
+        float _NeonTime;
         ENDHLSL
 
         Pass
@@ -93,7 +102,8 @@ Shader "CatharticColours/NeonTile"
                 half edge = input.edge;
                 half3 emission = _BaseColor.rgb * lerp(_FaceGlow, _EdgeGlow, edge) + _Flash;
 
-                return half4((lit + emission) * _Brightness, 1.0h);
+                half pulse = 1.0h + _PulseDepth * (half)sin(fmod(_NeonTime * _PulseHz, 1.0) * 6.2832);
+                return half4((lit + emission) * _Brightness * pulse, 1.0h);
             }
             ENDHLSL
         }

@@ -10,7 +10,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 |---|---|
 | `Assets/Scripts/Data/GameConfiguration.cs` | Game rules/size/scoring settings (ScriptableObject) |
 | `Assets/Scripts/Data/ColorProfile.cs` | Colours and the in-game UI tree (ScriptableObject) |
-| `Assets/Scripts/Data/BoardStyle.cs` | The neon board's look: grid, background and Bloom values and their shaders (ScriptableObject, since CC-018.2; menu `CatharticColors/Board Style`; asset `Assets/Data/Board Styles/DefaultBoardStyle.asset`, referenced by `GameRenderer` in `GameManager.prefab`). Tile values follow in CC-018.3 |
+| `Assets/Scripts/Data/BoardStyle.cs` | The neon board's look: grid, background and Bloom values and their shaders (ScriptableObject, since CC-018.2; menu `CatharticColors/Board Style`; asset `Assets/Data/Board Styles/DefaultBoardStyle.asset`, referenced by `GameRenderer` in `GameManager.prefab`). Since CC-018.3 also the tiles: shape per colour, size styles (`TileSizeStyle`: scale, depth, body tint, face and edge glow, halo, glow multiplier), tile depth, bevel, specular and halo size, the slow pulse, the ping indicator and the key light, and the tile, halo and ping shaders |
 | `Assets/Scripts/Core/GameManager.cs` | Static holder of the runtime configuration copies (Core assembly) |
 | `Assets/Scripts/Gameplay/PresentationRegistry.cs` | Static holder of the scene's presentation objects (Presentation assembly, since CC-002) |
 | `Assets/Scripts/Gameplay/MainMenuController.cs` | Menu UI, edits the runtime configuration, starts or resumes |
@@ -58,7 +58,7 @@ Found by matching the `.cs.meta` guids of the two scripts against `m_Script` in 
 | `Assets/Data/Game Configs/Standard_6x6.asset` | GameConfiguration | Standard, 6x6, spawn on |
 | `Assets/Data/Game Configs/ColorMerge_4x4.asset` | GameConfiguration | Color Merge, 4x4, spawn on |
 | `Assets/Data/Game Configs/AdvancedColorMerge_6x6.asset` | GameConfiguration | Advanced Color Merge, 6x6, spawn on |
-| `Assets/Data/Color Profiles/DefaultColorProfile.asset` | ColorProfile | background (0.827, 0.827, 0.827), grid background (0.663, 0.663, 0.663), `uiTreeAsset` = `Assets/UI/GameUI.uxml`; Red (1,0,0), Green (0,1,0), Blue (0,0,1), Yellow (1, 0.922, 0.016), Magenta (1,0,1), Cyan (0,1,1), White (1,1,1), None transparent |
+| `Assets/Data/Color Profiles/DefaultColorProfile.asset` | ColorProfile | background (0.827, 0.827, 0.827), grid background (0.663, 0.663, 0.663), `uiTreeAsset` = `Assets/UI/GameUI.uxml`; Red (1, 0.15, 0.2), Green (0.2, 1, 0.35), Blue (0.15, 0.35, 1), Yellow (1, 0.922, 0.016), Magenta (1, 0.2, 0.95) (the neon palette since CC-018.3, ADR-008), Cyan (0,1,1), White (1,1,1), None transparent |
 
 None of the four configuration assets serializes the `tier*Points` fields, so they take the field defaults (10 / 50 / 100 / 200).
 
@@ -78,7 +78,6 @@ Wiring:
 | `PresentationRegistry.ActiveGameRenderer` | `GameRenderer` | `GameRenderer.Awake` (nulled in `OnDestroy`) |
 | `PresentationRegistry.ActiveGameUIManager` | `GameUIManager` | `GameUIManager.Awake` (nulled in `OnDestroy`) |
 | `PresentationRegistry.ActivePointsParticleSpawner` | `PointsParticleSpawner` | that component (nulled on teardown) |
-| `PresentationRegistry.JellyManager` | `JellyManager` | that component (nulled on teardown) |
 
 - `Initialize(defaultConfig, defaultColorProfile)` logs an error and returns, leaving the current state unchanged, if the config or the colour profile is null (both are checked before either is replaced, CC-025); otherwise it stores `Object.Instantiate` copies so edits never touch the asset files.
 - `Initialize` sets `MenuConfiguration` and `ActiveConfiguration` to the same instance, so a new game is played with the menu's settings.

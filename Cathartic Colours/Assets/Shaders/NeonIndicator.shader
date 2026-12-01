@@ -57,8 +57,9 @@ Shader "CatharticColours/NeonIndicator"
                 float _CoreStyle;
                 float _QuadScale;
             CBUFFER_END
-            // The tile outline (TileOutlines, unit cell -0.5..0.5), set per indicator by a MaterialPropertyBlock.
-            float4 _Verts[48];
+            // The outline polygon (_Verts) and the signed-distance helpers Shape, Line and Fill come from the shared
+            // include; it needs _VertCount declared above.
+            #include "NeonShapes.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -69,45 +70,6 @@ Shader "CatharticColours/NeonIndicator"
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = input.uv;
                 return output;
-            }
-
-            // Signed distance to the outline polygon (negative inside), in the outline's own units.
-            float ShapeDistance(float2 p)
-            {
-                int n = (int)_VertCount;
-                float d = dot(p - _Verts[0].xy, p - _Verts[0].xy);
-                float s = 1.0;
-                for (int i = 0, j = n - 1; i < 48; j = i, i++)
-                {
-                    if (i >= n) break;
-                    float2 vi = _Verts[i].xy, vj = _Verts[j].xy;
-                    float2 e = vj - vi, w = p - vi;
-                    float2 b = w - e * saturate(dot(w, e) / dot(e, e));
-                    d = min(d, dot(b, b));
-                    bool c1 = p.y >= vi.y, c2 = p.y < vj.y, c3 = e.x * w.y > e.y * w.x;
-                    if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
-                }
-                return s * sqrt(d);
-            }
-
-            // Distance to the tile shape drawn at 'scale' of the cell, in cell units (cell = -0.5..0.5).
-            float Shape(float2 cell, float scale) { return ShapeDistance(cell / scale) * scale; }
-
-            // Pixel size in cell units, worked out once in Frag before any branch: screen-space derivatives inside
-            // branches are undefined on some GPUs (it drew the dashes as a sunburst on the S23's Adreno).
-            static float gPixel;
-
-            float Line(float d, float w)
-            {
-                float aa = gPixel;
-                float core = 1.0 - smoothstep(w - aa, w + aa, d);
-                return core + exp(-max(d - w, 0.0) / w) * 0.3;
-            }
-
-            float Fill(float d)
-            {
-                float aa = gPixel;
-                return 1.0 - smoothstep(-aa, aa, d);
             }
 
             float EaseOutBack(float t)

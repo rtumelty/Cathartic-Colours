@@ -18,7 +18,7 @@ All paths below are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Scripts/ECS/Systems/EndFrameSystem.cs` | Sets `WaitingForInput` back to true |
 | `Assets/Scripts/ECS/Components/*.cs` | Component definitions (see tables below) |
 | `Assets/Scripts/Simulation/OccupantTracking.cs` | Keeps each block's entity through a step (pure, unit-tested) |
-| `Assets/Scripts/Gameplay/GameRenderer.cs` | Creates and destroys the singletons (`InitializeGame`, `CleanUp`); triggers the jelly wobble |
+| `Assets/Scripts/Gameplay/GameRenderer.cs` | Creates and destroys the singletons (`InitializeGame`, `CleanUp`); draws the tiles |
 | `Assets/Scripts/Gameplay/GameInputHandler.cs` | Creates the move command entity |
 
 ## How it works
@@ -103,7 +103,7 @@ A move takes one ECS frame, starting from `WaitingForInput == true`, `GameOver =
 5. **`SaveGameSystem`** saves the game if `WaitingForInput` is false and the game is not over. When `GameOver` (or `LevelComplete`) first becomes true it deletes the save file, once.
 6. **`EndFrameSystem`** sets `WaitingForInput = true`.
 
-`GameRenderer.Update` (a MonoBehaviour) reads the entity data for display. When it sees `MoveCount` increase it starts the jelly wobble in `LastMoveDirection` (`GameRenderer.WobbleOnNewMove`), so no simulation code calls presentation. Because MonoBehaviour `Update` and the ECS groups run at different points in the player loop, the wobble can start one frame after the move.
+`GameRenderer.Update` (a MonoBehaviour) reads the entity data for display. No simulation code calls presentation. Because MonoBehaviour `Update` and the ECS groups run at different points in the player loop, a change can show one frame after the move. (Until CC-018.3 it also started the jelly wobble when `MoveCount` rose.)
 
 New game: `GameRenderer.InitializeGame` creates the singletons and one white indicator block at `(gridWidth / 2, gridHeight / 2)`. The first move moves nothing (indicators never move), turns that indicator into a coloured block and spawns the next indicator.
 

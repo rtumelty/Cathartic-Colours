@@ -2,6 +2,7 @@ using Simulation;
 using System.Collections.Generic;
 using Data;
 using ECS.Components;
+using Gameplay.Board;
 using SaveSystem;
 using Unity.Collections;
 using Unity.Entities;
@@ -14,7 +15,6 @@ namespace Gameplay
 {
     public class GameRenderer : MonoBehaviour
     {
-        private static readonly int MainColor = Shader.PropertyToID("_MainColor");
         // NeonGrid shader properties (CC-018.2).
         private static readonly int GridCellsId = Shader.PropertyToID("_Cells");
         private static readonly int GridOriginId = Shader.PropertyToID("_Origin");
@@ -31,46 +31,30 @@ namespace Gameplay
 
         /// <summary>Name of the grid quad's GameObject; there is exactly one while a game runs.</summary>
         public const string GridObjectName = "NeonGrid";
-        /// <summary>
-        /// The grid draws at the start of the opaque queue, so the blocks (queue 2450) draw over it. Its additive
-        /// glow would otherwise show through blocks that don't write depth (the jelly shader).
-        /// </summary>
-        public const int GridRenderQueue = 2000;
         // World units of glow room around the grid's outer lines; the glow has faded to nothing by then.
         private const float GridGlowMargin = 1.5f;
 
-        // Structure to cache all visual components
-        private struct BlockVisual
-        {
-            public GameObject GameObject;
-            public Block Block;
-            public Renderer Renderer;
-
-            public BlockVisual(GameObject gameObject, Block block, Renderer renderer)
-            {
-                GameObject = gameObject;
-                Block = block;
-                Renderer = renderer;
-            }
-        }
-        
         [Header("Configuration")]
         [Tooltip("Fallback configurations - used if GameConfigurationManager is not initialized")]
         [SerializeField] private GameConfiguration fallbackConfiguration;
         [SerializeField] private ColorProfile fallbackColorProfile;
 
         [Header("Board look")]
-        [Tooltip("Grid, background and Bloom values (CC-018).")]
+        [Tooltip("Grid, background, Bloom, tile and light values (CC-018).")]
         [SerializeField] private BoardStyle boardStyle;
-
-        [Header("Prefabs")]
-        [SerializeField] private GameObject blockPrefab;
 
         [Header("Grid Settings")]
         [SerializeField] public float cellSize = 1f;
         [SerializeField] public float cellSpacing = 0.1f;
 
-        private Dictionary<Entity, BlockVisual> blockVisuals = new Dictionary<Entity, BlockVisual>();
+        // One visual per block entity, taken from the pool and returned to it when the entity goes (CC-018.3).
+        private readonly Dictionary<Entity, TileVisual> blockVisuals = new Dictionary<Entity, TileVisual>();
+        private readonly HashSet<Entity> existingEntities = new HashSet<Entity>();
+        private readonly List<Entity> removedEntities = new List<Entity>();
+        private TileVisualPool tilePool;
+        private GameObject keyLightObject;
+        private bool createdKeyLight;
+        private Light keyLight;
         private int gridHeight;
         private int gridWidth;
         // The grid is one quad, made once and reconfigured for each game, so a restart can't stack grids (CC-029).
@@ -89,9 +73,6 @@ namespace Gameplay
         private Entity gameStateEntity;
         private Entity scoreEntity;
 
-        // Move count last seen by UpdateUI; -1 until the first read after a game starts or resumes.
-        private int lastSeenMoveCount = -1;
-        
         private Camera mainCamera;
 
         private void Awake()
@@ -252,7 +233,6 @@ namespace Gameplay
             var rulesEntity = entityManager.CreateEntity();
             entityManager.AddComponentData(rulesEntity, GameRulesComponent.From(config));
             entitiesCreated = true;
-            lastSeenMoveCount = -1;
 
             // Update instruction text via UI manager
             if (PresentationRegistry.ActiveGameUIManager != null)
@@ -294,6 +274,7 @@ namespace Gameplay
             }
 
             BuildBackground();
+            BuildTilesAndLight();
 
             bloomProfile = ScriptableObject.CreateInstance<VolumeProfile>();
             var bloom = bloomProfile.Add<Bloom>(true);
@@ -308,6 +289,35 @@ namespace Gameplay
 
             mainCamera.allowHDR = true;
             mainCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+        }
+
+        // The tile pool and the one directional light the tiles are lit by.
+        private void BuildTilesAndLight()
+        {
+            if (boardStyle.tileShader == null || boardStyle.haloShader == null || boardStyle.pingShader == null)
+            {
+                Debug.LogError("The BoardStyle is missing a tile, halo or ping shader; no blocks will be drawn.");
+                return;
+            }
+            tilePool = new TileVisualPool(boardStyle, transform, cellSize);
+
+            // The scene's own directional light is reused (and restyled) so there is exactly one main light.
+            foreach (var candidate in FindObjectsByType<Light>())
+            {
+                if (candidate.type == LightType.Directional) { keyLight = candidate; break; }
+            }
+            if (keyLight == null)
+            {
+                keyLightObject = new GameObject("Board Key Light");
+                keyLightObject.transform.SetParent(transform, false);
+                keyLight = keyLightObject.AddComponent<Light>();
+                keyLight.type = LightType.Directional;
+                createdKeyLight = true;
+            }
+            keyLight.color = boardStyle.keyLightColor;
+            keyLight.intensity = boardStyle.keyLightIntensity;
+            keyLight.shadows = LightShadows.None;
+            keyLight.transform.rotation = Quaternion.Euler(boardStyle.keyLightEuler);
         }
 
         private void BuildBackground()
@@ -344,6 +354,12 @@ namespace Gameplay
 
         private void DestroyLook()
         {
+            tilePool?.Dispose();
+            tilePool = null;
+            if (createdKeyLight) DestroyIfSet(keyLightObject);
+            keyLightObject = null;
+            keyLight = null;
+            createdKeyLight = false;
             DestroyIfSet(gridObject);
             DestroyIfSet(gridMaterial);
             DestroyIfSet(gridMesh);
@@ -402,7 +418,7 @@ namespace Gameplay
 
             if (gridObject == null)
             {
-                gridMaterial = new Material(boardStyle.gridShader) { name = "Board Grid", renderQueue = GridRenderQueue };
+                gridMaterial = new Material(boardStyle.gridShader) { name = "Board Grid" };
                 gridMesh = CreateUnitQuad("Board Grid Quad");
                 gridObject = CreateQuadObject(GridObjectName, gridMesh, gridMaterial);
                 gridObject.transform.SetParent(transform, false);
@@ -448,11 +464,14 @@ namespace Gameplay
 
         private void UpdateVisuals()
         {
+            if (tilePool == null) return;
+            tilePool.SetTime(Time.time);
+
             var query = entityManager.CreateEntityQuery(typeof(BlockComponent));
             var entities = query.ToEntityArray(Allocator.Temp);
             var blocks = query.ToComponentDataArray<BlockComponent>(Allocator.Temp);
 
-            HashSet<Entity> existingEntities = new HashSet<Entity>();
+            existingEntities.Clear();
 
             for (int i = 0; i < entities.Length; i++)
             {
@@ -460,54 +479,25 @@ namespace Gameplay
                 BlockComponent block = blocks[i];
                 existingEntities.Add(entity);
 
-                if (!blockVisuals.TryGetValue(entity, out BlockVisual visual))
+                if (!blockVisuals.TryGetValue(entity, out TileVisual visual))
                 {
-                    // Create new visual and cache all components
-                    GameObject gameObject = Instantiate(blockPrefab, transform);
-                    Block blockComponent = gameObject.GetComponent<Block>();
-                    Renderer renderer = gameObject.GetComponent<Renderer>();
-                    
-                    if (blockComponent == null)
-                    {
-                        Debug.LogError("Block component not found on blockPrefab!");
-                        Destroy(gameObject);
-                        continue;
-                    }
-
-                    if (renderer == null)
-                    {
-                        Debug.LogError("Renderer component not found on blockPrefab!");
-                        Destroy(gameObject);
-                        continue;
-                    }
-                    
-                    // Use the jelly manager's runtime material copy so the wobble never writes to BlockMaterial.mat.
-                    var jellyMaterial = PresentationRegistry.JellyManager != null
-                        ? PresentationRegistry.JellyManager.RuntimeMaterial
-                        : null;
-                    if (jellyMaterial != null)
-                        renderer.sharedMaterial = jellyMaterial;
-
-                    visual = new BlockVisual(gameObject, blockComponent, renderer);
+                    visual = tilePool.Acquire();
                     blockVisuals[entity] = visual;
                 }
 
-                visual.GameObject.transform.position = CellCentre(block.GridPosition.x, block.GridPosition.y);
-
-                UpdateBlockVisual(visual, block);
+                tilePool.Apply(visual, block.Color, block.Size, block.IsNextColorIndicator,
+                    RenderColour(block.Color), CellCentre(block.GridPosition.x, block.GridPosition.y));
             }
 
-            List<Entity> toRemove = new List<Entity>();
+            removedEntities.Clear();
             foreach (var kvp in blockVisuals)
             {
                 if (!existingEntities.Contains(kvp.Key))
-                {
-                    kvp.Value.Block.Disappear();
-                    toRemove.Add(kvp.Key);
-                }
+                    removedEntities.Add(kvp.Key);
             }
-            foreach (var entity in toRemove)
+            foreach (var entity in removedEntities)
             {
+                tilePool.Release(blockVisuals[entity]);
                 blockVisuals.Remove(entity);
             }
 
@@ -518,36 +508,31 @@ namespace Gameplay
         /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
         public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
 
-        /// <summary>How many block GameObjects the renderer holds (read by the development state probe, CC-049).</summary>
+        /// <summary>The visual drawing each block entity (read by tests).</summary>
+        public IReadOnlyDictionary<Entity, TileVisual> TileVisuals => blockVisuals;
+
+        /// <summary>The pool the visuals come from; null until the look is set up (read by tests).</summary>
+        public TileVisualPool TilePool => tilePool;
+
+        /// <summary>How many block visuals the renderer holds (read by the development state probe, CC-049).</summary>
         public int BlockVisualCount => blockVisuals.Count;
 
-        private void UpdateBlockVisual(BlockVisual visual, BlockComponent blockComponent)
+        // The colour a block is drawn in: the active profile's, or a plain fallback if there is no profile.
+        private static Color RenderColour(BlockColor blockColor)
         {
-            var propertyBlock = new MaterialPropertyBlock();
-            visual.Renderer.GetPropertyBlock(propertyBlock);
             if (GameManager.ActiveColorProfile != null)
-            {
-                propertyBlock.SetColor(MainColor, GameManager.ActiveColorProfile.GetColor(blockComponent.Color));
-            }
-            else
-            {
-                // Fallback colors if configuration is missing
-                var color = blockComponent.Color switch
-                {
-                    BlockColor.Red => Color.red,
-                    BlockColor.Green => Color.green,
-                    BlockColor.Blue => Color.blue,
-                    BlockColor.Yellow => Color.yellow,
-                    BlockColor.Cyan => Color.cyan,
-                    BlockColor.Magenta => Color.magenta,
-                    BlockColor.White => Color.white,
-                    _ => Color.white
-                };
-                propertyBlock.SetColor(MainColor, color);
-            }
-            visual.Renderer.SetPropertyBlock(propertyBlock);
+                return GameManager.ActiveColorProfile.GetColor(blockColor);
 
-            visual.Block.Size = (int)blockComponent.Size;
+            return blockColor switch
+            {
+                BlockColor.Red => Color.red,
+                BlockColor.Green => Color.green,
+                BlockColor.Blue => Color.blue,
+                BlockColor.Yellow => Color.yellow,
+                BlockColor.Cyan => Color.cyan,
+                BlockColor.Magenta => Color.magenta,
+                _ => Color.white
+            };
         }
 
         private void UpdateUI()
@@ -560,23 +545,11 @@ namespace Gameplay
             var gameState = entityManager.GetComponentData<GameStateComponent>(gameStateEntity);
             var score = entityManager.GetComponentData<ScoreComponent>(scoreEntity);
 
-            WobbleOnNewMove(gameState);
-
             // Delegate UI updates to UI manager
             if (PresentationRegistry.ActiveGameUIManager != null)
             {
                 PresentationRegistry.ActiveGameUIManager.UpdateGameState(gameState, score);
             }
-        }
-
-        // The jelly wobbles when the board reports a new accepted move; the simulation never calls presentation.
-        private void WobbleOnNewMove(GameStateComponent gameState)
-        {
-            if (lastSeenMoveCount >= 0 && gameState.MoveCount > lastSeenMoveCount && PresentationRegistry.JellyManager != null)
-            {
-                PresentationRegistry.JellyManager.StartWobble(new Vector2(gameState.LastMoveDirection.x, gameState.LastMoveDirection.y));
-            }
-            lastSeenMoveCount = gameState.MoveCount;
         }
 
         private void CleanUp()
@@ -616,13 +589,11 @@ namespace Gameplay
             }
             entitiesCreated = false;
 
-            // Clean up visuals
-            foreach (var visual in blockVisuals.Values)
+            // Hand the visuals back to the pool for the next game
+            if (tilePool != null)
             {
-                if (visual.GameObject != null)
-                {
-                    Destroy(visual.GameObject);
-                }
+                foreach (var visual in blockVisuals.Values)
+                    tilePool.Release(visual);
             }
             blockVisuals.Clear();
         }
