@@ -4,7 +4,8 @@
 #
 # The state probe's view gives each grid cell's centre on screen and the token the game holds there (CC-049). The case
 # samples a screenshot at each centre: a cell holding a block must differ clearly from an empty cell's colour, and an
-# empty cell must look like one. It checks a resumed game (where CC-049 drew no blocks), then a new game after a move.
+# empty cell must look like one. Since CC-018 the empty-cell colour is measured on the screen (the median of the cells
+# the game says are empty), because the neon board's empty cells are drawn by shaders, not in one profile colour. It checks a resumed game (where CC-049 drew no blocks), then a new game after a move.
 param([string]$Run, [string]$Serial)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -28,13 +29,12 @@ function Compare-ScreenWithProbe {
     $game = Get-Prop $State 'game'
     $view = Get-Prop $State 'view'
     if ($null -eq $view -or (Get-Prop $view 'present' $false) -ne $true) { Stop-Setup 'the probe has no view: the installed build is older than CC-049' }
-    $grid = ConvertFrom-Hex (Get-Prop $view 'gridColor' '000000')
     $png = Join-Path $script:RunDir "screenshots\$Shot.png"
     $bmp = New-Object System.Drawing.Bitmap $png
     try {
         $scale = $bmp.Width / [double](Get-Prop $State 'screenWidth' $bmp.Width)
         $half = [Math]::Max(1, [int]([int](Get-Prop $view 'cellPixels' 30) * $scale / 12))
-        $drawn = 0; $wrong = @(); $samples = @()
+        $measured = @()
         foreach ($c in @(Get-Prop $view 'cells' @())) {
             $cx = [int]([int]$c.sx * $scale); $cy = [int]([int]$c.sy * $scale)
             $r = 0; $g = 0; $b = 0; $n = 0
@@ -45,8 +45,21 @@ function Compare-ScreenWithProbe {
                     $p = $bmp.GetPixel($px, $py); $r += $p.R; $g += $p.G; $b += $p.B; $n++
                 }
             }
-            if ($n -eq 0) { $wrong += "($($c.x),$($c.y)) $($c.token) is off the screen at $cx,$cy"; continue }
-            $r /= $n; $g /= $n; $b /= $n
+            if ($n -eq 0) { $measured += @{ Cell = $c; Off = $true; At = "$cx,$cy" }; continue }
+            $measured += @{ Cell = $c; Off = $false; R = $r / $n; G = $g / $n; B = $b / $n }
+        }
+        # The empty-cell colour: per channel, the median over the cells the game says are empty.
+        $empty = @($measured | Where-Object { -not $_.Off -and $_.Cell.token -eq '.' })
+        if ($empty.Count -gt 0) {
+            $grid = @('R', 'G', 'B' | ForEach-Object { $k = $_; $v = @($empty | ForEach-Object { $_[$k] } | Sort-Object); $v[[int][Math]::Floor($v.Count / 2)] })
+        } else {
+            $grid = ConvertFrom-Hex (Get-Prop $view 'gridColor' '000000')
+        }
+        $drawn = 0; $wrong = @(); $samples = @()
+        foreach ($m in $measured) {
+            $c = $m.Cell
+            if ($m.Off) { $wrong += "($($c.x),$($c.y)) $($c.token) is off the screen at $($m.At)"; continue }
+            $r = $m.R; $g = $m.G; $b = $m.B
             $dist = [Math]::Sqrt(($r - $grid[0]) * ($r - $grid[0]) + ($g - $grid[1]) * ($g - $grid[1]) + ($b - $grid[2]) * ($b - $grid[2]))
             $looksDrawn = $dist -gt $script:DrawnDistance
             $holds = $c.token -ne '.'
@@ -60,6 +73,7 @@ function Compare-ScreenWithProbe {
     }
     $blocks = [int](Get-Prop $game 'blocks' 0)
     $visuals = [int](Get-Prop $view 'visuals' 0)
+    Write-Host ("Empty-cell colour for {0}: rgb {1:0},{2:0},{3:0}" -f $Shot, $grid[0], $grid[1], $grid[2])
     Write-Host "Samples for ${Shot}: $($samples -join '; ')"
     $detail = "game blocks $blocks, renderer visuals $visuals, drawn on screen $drawn"
     if ($visuals -ne $blocks) { $wrong += "the renderer holds $visuals block visuals for $blocks blocks" }

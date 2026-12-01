@@ -229,3 +229,4 @@ Ronan's choices, 2026-12-01.
 - 2026-12-01: Approved by Ronan (board only, no engravings, Bloom, 3D renderer); sub-issues #123-#129; follow-ups CC-055 to CC-059 (#118-#122)
 - 2026-12-01: CC-018.1 spike done; Bloom 2.9 ms GPU on the S23 at 60 fps; waiting for Ronan's look choice (MANUAL 1)
 - 2026-12-01: MANUAL 1 done: Look A with the neon palette, size style D, slow pulse, size-aware ping; ADR-008 Accepted
+- 2026-12-01: CC-018.2 and CC-018.3 done; TP-DROID-15 passes on the S23 (30 blocks of the owner's resumed game, and a new game), after it was changed to measure the empty-cell colour on screen
