@@ -61,7 +61,7 @@ namespace PlayModeTests
             Assert.AreEqual("Rs", BoardNotation.TokenAt(after, 1, 0), "The Red block does not move into or merge with the white block. Board: " + after);
             Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(after, 2, 0))),
                 "The white block became a coloured block in place. Board: " + after);
-            Assert.AreEqual(1, BoardNotation.Count(after, "i"), "A new white block appears. Board: " + after);
+            Assert.AreEqual(1, BoardNotation.CountIndicators(after), "A new indicator appears. Board: " + after);
             Assert.AreEqual(3, Driver.Blocks(), "Two coloured blocks and the new white one.");
             Assert.AreEqual(40, Driver.Score, "Score does not change.");
             Assert.AreEqual(4, Driver.MoveCount);

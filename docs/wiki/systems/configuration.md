@@ -29,7 +29,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `gameMode` | `GameMode` (`Standard`, `ColorMerge`, `AdvancedColorMerge`) | `Standard` | Selects the merge rule through `GameRules.For` ([merge-rules.md](merge-rules.md)); `GameRulesComponent.From` builds the rules (CC-008.3). `GameModeComponent` still carries the mode for the UI and saves |
 | `gridWidth` | int | 6 | Grid columns |
 | `gridHeight` | int | 6 | Grid rows |
-| `spawnNextColourSystem` | bool | true | Becomes `StepSettings.SpawnEnabled` (spawn rule `UniformPrimary`, or `None` when off) in `GameRulesComponent.From`, called by `GameRenderer.InitializeGame`; when true, each move spawns the next indicator |
+| `spawnNextColourSystem` | bool | true | Becomes `StepSettings.SpawnEnabled` (spawn rule `PreviewedPrimary` since CC-007, or `None` when off) in `GameRulesComponent.From`, called by `GameRenderer.InitializeGame`; when true, each move spawns the next indicator |
 | `tier1Points` | int | 10 | Points for Tier1 merges |
 | `tier2Points` | int | 50 | Tier2 |
 | `tier3Points` | int | 100 | Tier3 |
@@ -103,7 +103,7 @@ Wiring:
 
 ### Resume from save (entry point only)
 - `MainMenuController.ResumeGame` loads the save file; if it loads, it calls `GameManager.RequestResume()` (an in-memory choice that `GameRenderer` takes once, CC-051) and loads the gameplay scene.
-- In `GameRenderer.InitializeGame`, if that key is "true" it deletes the key, loads the save again, and calls `SaveGameManager.InitializeFromSave(saveData, MenuConfiguration, ActiveColorProfile, known profiles)`, which builds a configuration from the template (the current `ActiveConfiguration`, then `gameMode`, `gridWidth`, `gridHeight`, `spawnNextColourSystem` from the save) and passes it with the colour profile to `GameManager.StartResumedGame`. That sets only `ActiveConfiguration` and `ActiveColorProfile` (runtime copies); `MenuConfiguration` is untouched, so the menu still shows its own settings after the resumed game. Entity creation then proceeds as for a new game and `SaveGameManager.RestoreWorldState` overwrites game state, score and blocks instead of `SpawnInitialBlock`.
+- In `GameRenderer.InitializeGame`, if that key is "true" it deletes the key, loads the save again, and calls `SaveGameManager.InitializeFromSave(saveData, MenuConfiguration, ActiveColorProfile, known profiles)`, which builds a configuration from the template (the current `ActiveConfiguration`, then `gameMode`, `gridWidth`, `gridHeight`, `spawnNextColourSystem` from the save) and passes it with the colour profile to `GameManager.StartResumedGame`. That sets only `ActiveConfiguration` and `ActiveColorProfile` (runtime copies); `MenuConfiguration` is untouched, so the menu still shows its own settings after the resumed game. Entity creation then proceeds as for a new game and `SaveGameManager.RestoreWorldState` overwrites game state, score and blocks instead of placing a new game's first indicator (`NewGameSetup.PlaceFirstIndicator`, CC-007).
 - If the save cannot be loaded the game starts as a new one. Save format and triggers: [save-system.md](save-system.md).
 
 ## Interactions with other systems

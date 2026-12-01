@@ -56,6 +56,18 @@ namespace PlayModeTests
         }
 
         [UnityTest]
+        public IEnumerator ResumeWith_ReadsBackADecidedIndicatorWithItsColour()
+        {
+            // CC-007: a decided indicator (iG) survives the save and resume, and Board() reads it back.
+            const string board = ". . . .|. Rs iG .|. . . .|. . . .";
+            yield return Driver.ResumeWith(board, GameMode.Standard, spawnNextColour: true);
+
+            Assert.AreEqual(board, Driver.Board());
+            yield return Driver.Move(Direction.Down);
+            Assert.AreEqual("Gs", BoardNotation.TokenAt(Driver.Board(), 2, 2), "It becomes the Green block it showed.");
+        }
+
+        [UnityTest]
         public IEnumerator ResumeWith_TakesTheBoardSizeFromTheBoardAndTheModeFromTheArgument()
         {
             const string board = ". . . . .|. . . . .|Rs . . . Bs";

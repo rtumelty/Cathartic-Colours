@@ -285,7 +285,9 @@ namespace Gameplay.Dev
 
         public static string CellToken(BlockComponent block)
         {
-            if (block.IsNextColorIndicator) return "i";
+            // "i" for a wildcard indicator, "iR", "iG", "iB" for a decided one (CC-007), as in the test plan's notation.
+            if (block.IsNextColorIndicator)
+                return block.Color == BlockColor.White || block.Color == BlockColor.None ? "i" : "i" + ColorLetter(block.Color);
             return ColorLetter(block.Color) + SizeLetter(block.Size);
         }
 

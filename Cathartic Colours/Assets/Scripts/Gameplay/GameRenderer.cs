@@ -2,6 +2,7 @@ using Simulation;
 using System.Collections.Generic;
 using Data;
 using ECS.Components;
+using ECS.Utilities;
 using Gameplay.Board;
 using SaveSystem;
 using Unity.Collections;
@@ -277,7 +278,8 @@ namespace Gameplay
             // The game's rules (mode, spawn toggle, tier points) as unmanaged data for BoardStepSystem.
             // New and resumed games both come through here, with the runtime configuration (CC-008.3).
             var rulesEntity = entityManager.CreateEntity();
-            entityManager.AddComponentData(rulesEntity, GameRulesComponent.From(config));
+            var rules = GameRulesComponent.From(config);
+            entityManager.AddComponentData(rulesEntity, rules);
             entitiesCreated = true;
 
             // Update instruction text via UI manager
@@ -296,8 +298,9 @@ namespace Gameplay
             }
             else
             {
-                // Spawn initial block for new game
-                SpawnInitialBlock();
+                // The new game's first indicator: placed in Core, its colour drawn from the game's own random state
+                // by the spawn rule (CC-007), so Presentation never draws from it.
+                NewGameSetup.PlaceFirstIndicator(entityManager, gameStateEntity, rules.Rules, gridWidth, gridHeight);
             }
 
             // Reset UI
@@ -500,18 +503,6 @@ namespace Gameplay
             gridMaterial.SetFloat(GridIntensityId, 1f); // full brightness: a restart undoes the game-over flicker
             ripples.Clear();
             ApplyRipples(Time.time);
-        }
-
-        private void SpawnInitialBlock()
-        {
-            var entity = entityManager.CreateEntity();
-            entityManager.AddComponentData(entity, new BlockComponent
-            {
-                Color = BlockColor.White,
-                Size = BlockSize.Small,
-                GridPosition = new int2(gridWidth / 2, gridHeight / 2),
-                IsNextColorIndicator = true
-            });
         }
 
         private void Update()

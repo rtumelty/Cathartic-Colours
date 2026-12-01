@@ -9,7 +9,7 @@ namespace ECS.Components
         public BlockColor Color;
         public BlockSize Size;
         public int2 GridPosition;
-        public bool IsNextColorIndicator; // White block that will become random color
+        public bool IsNextColorIndicator; // An indicator: Color is the colour it will become, or White for a wildcard (CC-007)
 
         public Simulation.Block ToSimulationBlock() => new Simulation.Block
         {

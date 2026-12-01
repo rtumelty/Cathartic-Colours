@@ -81,7 +81,7 @@ namespace TestSupport
                 report.Moves = move;
                 if (delta > 0) report.ScoreDeltas.Add(delta);
                 foreach (var token in BoardNotation.Tokens(after))
-                    if (token != "." && token != "i") report.BlocksSeen.Add(token);
+                    if (token != "." && !BoardNotation.IsIndicatorToken(token)) report.BlocksSeen.Add(token);
             }
             report.ReachedGameOver = driver.IsGameOver;
             report.FinalScore = driver.Score;
@@ -99,7 +99,10 @@ namespace TestSupport
                     if (was[x, y] == "i")
                         Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(now[x, y])),
                             $"The indicator at ({x},{y}) resolves in place to a Small Red, Green or Blue block, but the cell holds '{now[x, y]}'. " + context);
-                    if (now[x, y] == "i") indicators++;
+                    else if (BoardNotation.IsIndicatorToken(was[x, y]))
+                        Assert.AreEqual(was[x, y][1] + "s", now[x, y],
+                            $"The indicator at ({x},{y}) resolves in place into the colour it showed (CC-007). " + context);
+                    if (BoardNotation.IsIndicatorToken(now[x, y])) indicators++;
                     if (now[x, y] == ".") empty++;
                 }
             Assert.LessOrEqual(indicators, 1, "At most one indicator. " + context);

@@ -639,7 +639,7 @@ namespace TestSupport
                     throw new InvalidOperationException($"A block is outside the {grid.Width}x{grid.Height} grid at {p}.");
                 if (!cells[p.x, p.y].IsEmpty)
                     throw new InvalidOperationException($"Two blocks share cell ({p.x},{p.y}).");
-                cells[p.x, p.y] = b.IsNextColorIndicator ? NotationCell.Indicator : NotationCell.Of(b.Color, b.Size);
+                cells[p.x, p.y] = b.IsNextColorIndicator ? NotationCell.IndicatorOf(b.Color) : NotationCell.Of(b.Color, b.Size);
             }
             return BoardNotation.Format(cells);
         }

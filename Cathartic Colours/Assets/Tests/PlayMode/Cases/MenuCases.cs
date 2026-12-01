@@ -141,7 +141,8 @@ namespace PlayModeTests
             Assert.AreEqual("Score: 0", Driver.ScoreText);
             Assert.AreEqual("Moves: 0", Driver.MovesText);
             Assert.AreEqual(1, Driver.Blocks(), "Exactly one block is on the board.");
-            Assert.AreEqual(BoardNotation.Build(5, 7, (2, 3, "i")), Driver.Board(), "The white block is at (2,3).");
+            Driver.AssertBoard(BoardNotation.Build(5, 7, (2, 3, "i?")), "The indicator is at (2,3).");
+            Assert.AreNotEqual("i", BoardNotation.TokenAt(Driver.Board(), 2, 3), "It shows the colour of the block that will appear (CC-007).");
             yield return Driver.Screenshot("TP-MENU-05");
         }
 
@@ -171,13 +172,13 @@ namespace PlayModeTests
             yield return Driver.SetToggle("spawn-toggle", false);
             yield return Driver.Click("start-button");
             yield return Driver.WaitForGameplay();
-            Assert.AreEqual(1, BoardNotation.Count(Driver.Board(), "i"), "The starting white block is there.");
+            Assert.AreEqual(1, BoardNotation.CountIndicators(Driver.Board()), "The starting indicator is there.");
 
             for (int move = 1; move <= 3; move++)
             {
                 yield return Driver.Move(Direction.Left);
-                Assert.AreEqual(0, BoardNotation.Count(Driver.Board(), "i"),
-                    $"After move {move} there is no white block: the first move resolved it and none is spawned. Board: {Driver.Board()}");
+                Assert.AreEqual(0, BoardNotation.CountIndicators(Driver.Board()),
+                    $"After move {move} there is no indicator: the first move resolved it and none is spawned. Board: {Driver.Board()}");
             }
             Assert.AreEqual(1, Driver.Blocks(), "Only the resolved block is on the board.");
 

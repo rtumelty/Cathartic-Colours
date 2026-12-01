@@ -45,8 +45,8 @@ namespace PlayModeTests
         public IEnumerator Q2_KeyboardMove_GoesThroughGameInputHandler()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 6, 6, true);
-            Assert.AreEqual(". . . . . .|. . . . . .|. . . i . .|. . . . . .|. . . . . .|. . . . . .", Driver.Board(),
-                "A new 6x6 game has the white indicator at (3,3).");
+            Driver.AssertBoard(". . . . . .|. . . . . .|. . . i? . .|. . . . . .|. . . . . .|. . . . . .",
+                "A new 6x6 game has the indicator at (3,3).");
 
             yield return Driver.Move(Direction.Up);
 
