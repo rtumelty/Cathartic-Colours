@@ -108,11 +108,11 @@ namespace Data
         [Tooltip("Width of the glow quad behind a tile, as a multiple of the tile's width.")]
         [Min(0f)] public float haloSize = 1.9f;
 
-        [Header("Tile sizes (ADR-008 size style D: Small solid, Medium dark glass with a bright outline, Large lit with a glowing edge)")]
-        [Tooltip("Small tiles: solid, flat glow.")]
-        public TileSizeStyle smallTile = new TileSizeStyle(0.52f, 0.7f, 0.15f, 1.2f, 1.5f, 0.2f, 0.8f);
-        [Tooltip("Medium tiles: dark glass with a bright outline.")]
-        public TileSizeStyle mediumTile = new TileSizeStyle(0.70f, 1.0f, 0.1f, 0.12f, 4.5f, 0.1f, 1.0f);
+        [Header("Tile sizes (ADR-008 size style D, Small and Medium swapped by Ronan: Small dark glass with a bright outline, Medium solid, Large lit with a glowing edge)")]
+        [Tooltip("Small tiles: dark glass with a bright outline.")]
+        public TileSizeStyle smallTile = new TileSizeStyle(0.52f, 0.7f, 0.1f, 0.12f, 4.5f, 0.1f, 0.8f);
+        [Tooltip("Medium tiles: solid, flat glow.")]
+        public TileSizeStyle mediumTile = new TileSizeStyle(0.70f, 1.0f, 0.15f, 1.2f, 1.5f, 0.2f, 1.0f);
         [Tooltip("Large tiles: lit body with a glowing edge.")]
         public TileSizeStyle largeTile = new TileSizeStyle(0.88f, 1.35f, 0.6f, 0.3f, 2.2f, 0.12f, 1.3f);
 

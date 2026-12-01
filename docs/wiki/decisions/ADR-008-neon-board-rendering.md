@@ -85,7 +85,7 @@ The same board in three looks, all with Look A's grid and Bloom and the neon pal
 - **The indicator now looks like a Medium outline** (a square frame). With D or E it needs its own look, for example a dashed or corner-bracket frame, or a soft glowing dot.
 
 ### Ronan's size choice (2026-12-01)
-**D** reads best: Small solid, Medium dark glass with a bright outline, Large lit with a glowing edge.
+**D** reads best: Small solid, Medium dark glass with a bright outline, Large lit with a glowing edge. *Amended at PR review (Ronan, 2026-12-01): Small and Medium swapped, so Small is the dark-glass outline and Medium is solid, which is less confusing on the board. The ping's core follows the Small style.*
 
 ### The indicator (third and fourth spikes)
 The indicator is negative feedback: it shows where a block will appear, and that can force the player to change plans. Ronan's requirement: it must be **instantly readable**, and it must say **what the new block will be**, by shape, colour or ideally both.

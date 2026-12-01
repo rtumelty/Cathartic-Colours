@@ -223,6 +223,7 @@ Ronan's choices, 2026-12-01.
 - **CC-018.6 — ripples are not part of `VisualsIdle`.** The shake and the game-over sequence are; the ripple is light only, and including it would add 0.8 s to every wait.
 - **CC-018.6 — the game-over panel delay is 0.8 s from when the ending move lands,** with the dim and flicker inside it (about 0.92 s from the key press in all). `GameDriver.Move` waits for it when a move ends the game, so existing TP-OVER cases and the driver's waits are unchanged; `MoveWithoutSettling` exists for the tests that watch the sequence. A game that loads already over skips the sequence.
 - **CC-018.6 — a new shader, `NeonParticle`,** for the shaped particles (additive and HDR, so Bloom picks them up), and a `_Brightness` property on `NeonHalo` for the dim. The "Juice" settings are in `BoardStyle`; haptics have a switch there, not yet in a settings screen.
+- **PR review — Small and Medium styles swapped** (Ronan, 2026-12-01): Small tiles are now the dark-glass outline and Medium tiles solid, which reads less confusingly; scale, thickness and glow multiplier per size are unchanged. The neutral ping's core follows the Small style (an outline). Recorded as an amendment in [ADR-008](../decisions/ADR-008-neon-board-rendering.md).
 - **CC-018.1 — found: the game runs at 30 fps on Android** (no `targetFrameRate`; Android's default is 30). CC-018.4 sets 60, since smooth slides need it. Recorded in ADR-008.
 
 ## Feature test plan

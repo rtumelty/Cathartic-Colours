@@ -43,18 +43,18 @@ MonoBehaviour:
   smallTile:
     scale: 0.52
     depthMultiplier: 0.7
-    bodyTint: 0.15
-    faceGlow: 1.2
-    edgeGlow: 1.5
-    haloStrength: 0.2
-    glowMultiplier: 0.8
-  mediumTile:
-    scale: 0.7
-    depthMultiplier: 1
     bodyTint: 0.1
     faceGlow: 0.12
     edgeGlow: 4.5
     haloStrength: 0.1
+    glowMultiplier: 0.8
+  mediumTile:
+    scale: 0.7
+    depthMultiplier: 1
+    bodyTint: 0.15
+    faceGlow: 1.2
+    edgeGlow: 1.5
+    haloStrength: 0.2
     glowMultiplier: 1
   largeTile:
     scale: 0.88

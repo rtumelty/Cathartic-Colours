@@ -86,9 +86,10 @@ namespace Gameplay.Board
             pingMaterial.SetFloat(ReachId, style.pingReach);
             pingMaterial.SetFloat(RevealSecondsId, style.pingRevealSeconds);
             pingMaterial.SetFloat(QuadScaleId, style.pingQuadCells);
-            // The ping is a copy of a Small tile (the incoming size is always Small until CC-007).
+            // The ping is a copy of a Small tile (the incoming size is always Small until CC-007), drawn in the Small
+            // style: an outline (shader style 1; 0 is solid, 2 lit).
             pingMaterial.SetFloat(CoreSizeId, style.smallTile.scale);
-            pingMaterial.SetFloat(CoreStyleId, 0f);
+            pingMaterial.SetFloat(CoreStyleId, 1f);
 
             // The neutral indicator's outline is the same for every ping, so it is set once on the shared block.
             Vector2[] outline = TileOutlines.IndicatorOutline();
