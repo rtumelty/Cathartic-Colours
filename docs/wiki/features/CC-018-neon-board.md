@@ -205,7 +205,7 @@ Ronan's choices, 2026-12-01.
 - **CC-018.1 — size by style, not only scale** (Ronan, 2026-12-01, changes D4's "size stays as scale"): Small solid, Medium outline, Large lit with a glowing edge, still scaled by size; every block pulses slowly. Look A with the neon palette. Spiked as looks D and E in [ADR-008](../decisions/ADR-008-neon-board-rendering.md); Ronan chose D.
 - **CC-018.1 — the indicator is a size-aware ping, not a hollow outline** (Ronan, 2026-12-01). It must show what the new block will be and work for any size. It is neutral until CC-007, which picks the spawned colour in advance. See [ADR-008](../decisions/ADR-008-neon-board-rendering.md#the-indicator-third-and-fourth-spikes).
 - **CC-018.2 — the grid drew in queue 2000** for one deliverable, so the old blocks (which wrote no depth) drew over its glow. CC-018.3 made tiles write depth and put the grid back in its shader's own queue.
-- **CC-018.2 — TP-HUD-07 now checks the grid's `BoardStyle` values** (line colour, fill, widths, cell count), since there are no cells to tint; `ColorProfile.gridBackgroundColor` is unused. The test plan's wording is updated in CC-018.7.
+- **CC-018.2 — TP-HUD-07 now checks the grid's `BoardStyle` values** (line colour, fill, widths, cell count), since there are no cells to tint; `ColorProfile.gridBackgroundColor` is unused. The test plan's wording was updated in CC-018.7.
 - **CC-018.2 — "idle grid glow" is the grid's static glow**; it doesn't breathe. A pulse is a one-line change if wanted at the feel stop.
 - **CC-018.2 — the background is refitted just before each camera render** as well as on layout changes, because the test screenshots reframe the camera.
 - **CC-018.2 and .3 — one phone run for TP-DROID-15 after CC-018.3**, instead of a device build per deliverable (Ronan, 2026-11-20: device builds only where needed). Both change what draws on the phone; the check covers both.
@@ -239,5 +239,7 @@ Ronan's choices, 2026-12-01.
 - 2026-12-01: CC-018.1 spike done; Bloom 2.9 ms GPU on the S23 at 60 fps; waiting for Ronan's look choice (MANUAL 1)
 - 2026-12-01: MANUAL 1 done: Look A with the neon palette, size style D, slow pulse, size-aware ping; ADR-008 Accepted
 - 2026-12-01: CC-018.2 and CC-018.3 done; TP-DROID-15 passes on the S23 (30 blocks of the owner's resumed game, and a new game), after it was changed to measure the empty-cell colour on screen
+- 2026-12-01: CC-018.7: test plan updated (TP-HUD-06, TP-HUD-07, TP-OVER-05 and the game-over cases; the feature's cases folded in)
+- 2026-12-01: CC-018.6 done; feel stop (MANUAL 2): Ronan played build 9413 on the S23 and judged the feel right, so the BoardStyle timings stay as committed. TP-DROID-15 passed on that build; it carries the VIBRATE permission
 - 2026-12-01: CC-018.5 done: resumed, restarted and preset boards cascade in diagonally from the bottom-left within 0.6 s
 - 2026-12-01: CC-018.4 done: slides, merges, clears with a shockwave, appears and disappears, finished at once by a new move; 60 fps on phones

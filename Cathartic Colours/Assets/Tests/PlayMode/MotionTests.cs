@@ -62,7 +62,7 @@ namespace PlayModeTests
             AssertEveryVisualRestsOnItsBlock("After the move");
         }
 
-        [UnityTest]
+        [UnityTest, Category("TP_HUD_09")]
         public IEnumerator MovesFasterThanTheAnimations_FinishTheRunningOnesAtOnce_AndLeaveNothingPartWay()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 5, 5, spawnNextColour: true);

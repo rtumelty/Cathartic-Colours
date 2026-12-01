@@ -74,7 +74,7 @@ namespace PlayModeTests
             return BoardNotation.Build(Colours.Length, 4, cells.ToArray());
         }
 
-        [UnityTest]
+        [UnityTest, Category("TP_HUD_08")]
         public IEnumerator AfterAResume_EveryColourAndSizeHasItsOwnVisual()
         {
             yield return Driver.ResumeWith(FullBoard(), GameMode.AdvancedColorMerge);

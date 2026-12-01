@@ -39,7 +39,7 @@ namespace PlayModeTests
             return null;
         }
 
-        [UnityTest]
+        [UnityTest, Category("TP_SAVE_13")]
         public IEnumerator ResumingAFullBoard_CascadesFromTheBottomLeft_AndFinishesWithinTheCap()
         {
             yield return Driver.ResumeWith(FullBoard(), GameMode.Standard);
@@ -68,7 +68,7 @@ namespace PlayModeTests
             MotionTests.AssertEveryVisualRestsOnItsBlock("After the cascade");
         }
 
-        [UnityTest]
+        [UnityTest, Category("TP_SAVE_13")]
         public IEnumerator AMoveDuringTheCascade_FinishesItAtOnce_AndLeavesEveryVisualAtRest()
         {
             yield return Driver.ResumeWith(FullBoard(), GameMode.Standard);

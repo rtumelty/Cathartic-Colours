@@ -363,7 +363,7 @@ namespace PlayModeTests
 
         static readonly TimeSpan PanelBudget = TimeSpan.FromSeconds(3);
 
-        [UnityTest]
+        [UnityTest, Category("TP_OVER_08")]
         public IEnumerator GameOver_DimsTheTilesAndFlickersTheGrid_ThenShowsThePanel_AndARestartBringsItAllBack()
         {
             yield return Driver.ResumeWith(CaseChecks.AlmostFullCheckerboard, GameMode.Standard, spawnNextColour: true);
@@ -435,7 +435,7 @@ namespace PlayModeTests
             Assert.AreEqual(1f, Renderer.GridBrightness, "The grid is not dimmed.");
         }
 
-        [UnityTest]
+        [UnityTest, Category("TP_OVER_09")]
         public IEnumerator AGameThatLoadsAlreadyOver_ShowsThePanelAtOnce_WithTheTilesDimmed()
         {
             Driver.WriteSave(CaseChecks.GameOverBoard, GameMode.Standard, spawnNextColour: true);

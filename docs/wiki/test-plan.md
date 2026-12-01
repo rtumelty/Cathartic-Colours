@@ -488,27 +488,49 @@ Pass setup: return to the main menu, choose the Standard 6x6 preset, tap Start a
 | Automated | `PlayModeTests.HudCases.TP_HUD_05_ScoreLabelShowsTheRunningTotal` — editor, device |
 | Roadmap id | — |
 
-### TP-HUD-06 — Move and merge feedback
+### TP-HUD-06 — Move, merge and juice feedback
 
 | Field | Content |
 |---|---|
 | Id | `TP-HUD-06` |
 | Preconditions | Game in progress with blocks on the board |
-| Steps | 1. Press a direction and watch the blocks. 2. Cause a merge and watch the merge cell. |
-| Expected | Blocks wobble for about 0.6 seconds after each accepted move. A merge emits particles at the merge cell in the colour of the merge result (for a Standard Large-pair clear, the pair's colour). Blocks jump to their new cell without sliding. |
-| Automated | manual — wobble, particles and animation timing are visual |
-| Roadmap id | — |
+| Steps | 1. Press a direction and watch the blocks: each slides to its new cell (about 0.12 s, ease-out) and squashes a little on landing. 2. Cause a Small pair merge (Tier 1): the mover slides into the target and shrinks, the target pops to its new size with a brief glow flash, a light ripple runs out along the grid lines from the merge cell, and particles burst in the merged tile's shape. 3. Cause a Tier 3 merge (in Standard mode, a Large pair, which clears both tiles): both shrink with a shockwave ring, the burst is larger, and the camera gives a short shake. 4. After each move, watch the blocks settle. |
+| Expected | Slides end exactly on the cell. A merge pops the target, and the particles take the tile's shape (round for Red, triangle for Green, and so on). Tier 1 gives only the pop, the ripple and the small burst, with no ring or shake. Tier 3 adds the ring, more particles and the shake. No block wobbles or jiggles after a move. A move with no merge makes no ripple. |
+| Automated | manual — the look, feel and timing are judged by eye. The effects are checked in the editor by `PlayModeTests.JuiceTests` (ripple, Tier 1 camera still, Tier 3 shake and ring, shaped particles) and `PlayModeTests.MotionTests` (slides and merges finish on their cells) |
+| Roadmap id | CC-018 (CC-018.4, CC-018.6) |
 
-### TP-HUD-07 — Grid cells use the profile's grid colour
+### TP-HUD-07 — Neon grid uses the BoardStyle values
 
 | Field | Content |
 |---|---|
 | Id | `TP-HUD-07` |
-| Preconditions | New game just loaded |
-| Steps | 1. Look at the empty grid cells. |
-| Expected | The empty cells are a light grey (the default colour profile's grid colour, 0.66), slightly lighter than before CC-029 (0.59), and all cells look the same. |
-| Automated | `PlayModeTests.HudCases.TP_HUD_07_GridCellsUseTheProfilesGridColour` — editor, device |
-| Roadmap id | CC-029 |
+| Preconditions | New 4x4 Standard game just loaded |
+| Steps | 1. Look at the grid: thin glowing lines on a dark background, evenly spaced cells. 2. Compare it with the board style asset (`DefaultBoardStyle`): the line colour, cell fill, line width and glow strength match its values, and the grid is 4 cells wide and 4 high. |
+| Expected | The grid is one object, the `NeonGrid` quad, drawn with the BoardStyle's grid line colour, cell fill, line width and glow strength, and it covers exactly the 4x4 board. No per-cell tint from the colour profile is used. |
+| Automated | `PlayModeTests.HudCases.TP_HUD_07_GridUsesTheBoardStylesColours` — editor, device (checks the grid material's values, not the pixels) |
+| Roadmap id | CC-018 (CC-018.2) |
+
+### TP-HUD-08 — The neon board's look in each mode
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-08` |
+| Preconditions | A new game in each mode: Standard 4x4, Color Merge 4x4 and Advanced Color Merge 6x6 |
+| Steps | 1. In each mode, play until tiles of several colours are on the board (Red, Green, Blue; Yellow, Magenta, Cyan; White). 2. Check each colour's shape: Red a circle, Green a triangle, Blue a square, Yellow a five-point star, Magenta a plus, Cyan a diamond, White a hexagon. 3. Check the sizes: Small solid, Medium outlined, Large lit with a glowing edge; bigger tiles look thicker and glow more. 4. Check the next-colour indicator: a dim, pale-grey rounded-square ping with rings spreading out, clearly unlike a White hexagon tile. 5. Check the background is a dark gradient and the grid glows faintly. |
+| Expected | Every colour has its own shape, and no two colours share one. The sizes and glow read as in the look chosen at MANUAL 1 (Look A, size style D). The indicator is neutral (not yet coloured; see CC-007). |
+| Automated | `PlayModeTests.TileVisualTests.AfterAResume_EveryColourAndSizeHasItsOwnVisual` — editor, device (checks one correctly shaped visual per block; the look itself is judged by eye) |
+| Roadmap id | CC-018 (CC-018.1, CC-018.3) |
+
+### TP-HUD-09 — Fast moves leave no tile part-way
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-09` |
+| Preconditions | Standard 6x6 game with blocks on the board |
+| Steps | 1. Press or swipe the directions quickly, several times a second, for about 20 moves, mixing merges and plain slides. 2. Stop and wait one second. 3. Check every block sits in its own cell at full size, with none half-way, half-shrunk or missing. |
+| Expected | No block is left mid-slide, mid-shrink or outside its cell, and no block is duplicated. A new move finishes the running animations at once and starts its own; no press is ignored or delayed. |
+| Automated | `PlayModeTests.MotionTests.MovesFasterThanTheAnimations_FinishTheRunningOnesAtOnce_AndLeaveNothingPartWay` — editor, device |
+| Roadmap id | CC-018 (CC-018.4) |
 
 ## Game over (OVER)
 
@@ -542,17 +564,39 @@ Pass setup: from the main menu choose Standard mode, width 4 and height 4 (a sma
 |---|---|
 | Id | `TP-OVER-02` |
 | Preconditions | Continuing from TP-OVER-01; keep pressing directions until the board is full and no adjacent pair can merge |
-| Steps | 1. Make the move that fills the last cell with no merge available. |
-| Expected | A full-screen game-over panel appears over the board with a Restart button and a Main Menu button. Score and Moves keep their final values. |
+| Steps | 1. Make the move that fills the last cell with no merge available. 2. Watch the status label and the board for about a second. |
+| Expected | The status label reads "Grid Full!" at once. The game-over panel is not up at once: after the dim-and-flicker sequence (see TP-OVER-08, about 0.9 s after the move) a full-screen game-over panel appears over the board with a Restart button and a Main Menu button. Score and Moves keep their final values. |
 | Automated | `PlayModeTests.GameOverCases.TP_OVER_02_GameOverAppearsWhenFullAndNoMergeExists` — editor, device |
-| Roadmap id | — |
+| Roadmap id | CC-018 (CC-018.6) for the sequence before the panel |
+
+### TP-OVER-08 — Game over dims the tiles, flickers the grid, then shows the panel
+
+| Field | Content |
+|---|---|
+| Id | `TP-OVER-08` |
+| Preconditions | Continuing from TP-OVER-02 (the same ending move), on a board with tiles on it |
+| Steps | 1. Make the move that ends the game. 2. Watch the tiles and the grid for about a second before the panel shows. |
+| Expected | The tiles dim one after another, not all at once, and end dimmed. The grid flickers out and stays dimmed. The panel is not up the moment the game ends; it appears after the sequence, about 0.8 s after the ending move lands, and the whole sequence is well under 1.2 s. Restart (TP-OVER-04) brings the tiles and grid back to full brightness. |
+| Automated | `PlayModeTests.JuiceTests.GameOver_DimsTheTilesAndFlickersTheGrid_ThenShowsThePanel_AndARestartBringsItAllBack` — editor, device |
+| Roadmap id | CC-018 (CC-018.6) |
+
+### TP-OVER-09 — A game that loads already over shows the panel at once
+
+| Field | Content |
+|---|---|
+| Id | `TP-OVER-09` |
+| Preconditions | A save of a finished game. No play path leaves one (the save is deleted at game over, see TP-OVER-06), so only the automated case builds one |
+| Steps | Not done by hand. The automated case writes a finished-game save, starts the game and taps Resume. |
+| Expected | The game-over panel is up straight away, with the tiles already dimmed and the grid at its dimmed level. There is no sequence to wait for. |
+| Automated | `PlayModeTests.JuiceTests.AGameThatLoadsAlreadyOver_ShowsThePanelAtOnce_WithTheTilesDimmed` — editor, device |
+| Roadmap id | CC-018 (CC-018.6) |
 
 ### TP-OVER-03 — Moves, sound and Moves counter are unchanged after game over
 
 | Field | Content |
 |---|---|
 | Id | `TP-OVER-03` |
-| Preconditions | Game-over panel showing ("Grid Full!"), sound audible |
+| Preconditions | Game-over panel showing ("Grid Full!", after TP-OVER-08), sound audible |
 | Steps | 1. Note Score, Moves and the board. 2. Press the up, down, left and right arrow keys, then W, A, S and D, one at a time. 3. Swipe in all four directions if on a touch device. |
 | Expected | No move sound or any other sound plays. The board, Score and Moves do not change (Moves does not rise). The panel stays up. |
 | Automated | `PlayModeTests.GameOverCases.TP_OVER_03_NothingChangesAfterGameOverWhateverIsPressed` — editor, device |
@@ -569,16 +613,16 @@ Pass setup: from the main menu choose Standard mode, width 4 and height 4 (a sma
 | Automated | `PlayModeTests.GameOverCases.TP_OVER_04_RestartStartsAFreshGame` — editor, device |
 | Roadmap id | CC-028 |
 
-### TP-OVER-05 — Restart does not duplicate grid cells (editor only)
+### TP-OVER-05 — Restart does not duplicate the grid
 
 | Field | Content |
 |---|---|
 | Id | `TP-OVER-05` |
-| Preconditions | Running in the Unity editor (Play mode). The Standard 4x4 game from TP-OVER-02 was the first game since the gameplay scene loaded, and Restart was clicked once in TP-OVER-04. On a device build, mark this case "not applicable" |
-| Steps | 1. In the Hierarchy, expand the object that carries `GameRenderer` (the GameManager prefab instance). 2. Type `Cell_` in the Hierarchy search box and count the results. |
-| Expected | Exactly 16 `Cell_<x>_<y>` objects (one per cell of the 4x4 board). |
-| Automated | `PlayModeTests.GameOverCases.TP_OVER_05_RestartDoesNotDuplicateGridCells` — editor, device |
-| Roadmap id | CC-029 |
+| Preconditions | Game-over panel showing, after TP-OVER-02 (the Standard 4x4 game) |
+| Steps | 1. In the editor, in the Hierarchy, type `NeonGrid` in the search box and count the results. 2. Tap Restart. 3. Count the results again. |
+| Expected | Exactly one `NeonGrid` object before the restart and exactly one after it. The grid is one quad that covers the board (since CC-018.2 there are no per-cell objects), so a restart reuses it rather than adding one. |
+| Automated | `PlayModeTests.GameOverCases.TP_OVER_05_RestartDoesNotDuplicateTheGrid` — editor, device |
+| Roadmap id | CC-029, CC-018 (CC-018.2) |
 
 ### TP-OVER-06 — No resume offered after a finished game
 
@@ -704,6 +748,17 @@ Pass setup: start on the main menu with no Resume button (the state after TP-OVE
 | Expected | `adb` prints `Success`. Step 3: the game loads in the noted mode with the noted toggle, and Moves, Score and every block (colour, size and cell) and the white indicator match the noted values. Step 5: the white indicator resolves to a Small Red, Green or Blue block and, with the toggle on, a new white indicator appears in an empty cell; Moves rises by exactly 1. Step 6: play continues, Moves rises by 1 per move, and the second Resume shows the state after those moves. |
 | Automated | manual — needs the previous develop build installed on a device (CC-047) |
 | Roadmap id | CC-008 |
+
+### TP-SAVE-13 — A resumed full board cascades in within 0.6 s
+
+| Field | Content |
+|---|---|
+| Id | `TP-SAVE-13` |
+| Preconditions | A saved game whose board is full of blocks, so the Resume button shows. The automated cases build one; by hand, play a 6x6 Standard game until every cell holds a block, then close the app |
+| Steps | 1. Tap Resume. 2. Watch the blocks appear: they come in as diagonals, starting from the bottom-left cell. 3. Time it: the last block is in place within about 0.6 s. 4. Repeat, and press an arrow while the blocks are still appearing. |
+| Expected | Blocks appear one diagonal after another from the bottom-left, and every block is in place within 0.6 s on any board size. A move during the cascade finishes it at once: the move is made and no block is left half-grown. |
+| Automated | `PlayModeTests.CascadeTests.ResumingAFullBoard_CascadesFromTheBottomLeft_AndFinishesWithinTheCap` and `PlayModeTests.CascadeTests.AMoveDuringTheCascade_FinishesItAtOnce_AndLeavesEveryVisualAtRest` — editor, device |
+| Roadmap id | CC-018 (CC-018.5) |
 
 ### TP-SAVE-10 — A broken newest save resumes one move earlier
 
@@ -962,9 +1017,20 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 | Id | `TP-DROID-15` |
 | Preconditions | A development build on the phone (one with the state probe's board view, CC-049 or later) and a saved game with blocks on the board (the Resume button shows) |
 | Steps | 1. Tap Resume and wait 2 s for the blocks to appear. 2. Take a screenshot and read the state probe. 3. Tap Main Menu, Start Game, and swipe left. 4. Take a screenshot and read the state probe again. |
-| Expected | In both screenshots every cell that holds a block shows it, and every empty cell shows only the cell colour; the renderer holds one block visual per block. The script samples each cell's centre (the probe gives its screen position) and compares it with the empty-cell colour. Before CC-049 a resumed game on Android drew no blocks: they were drawn under the grid cells. |
+| Expected | In both screenshots every cell that holds a block shows it, and every empty cell shows the empty-cell colour; the renderer holds one block visual per block. The empty-cell colour is measured on the screen: the median of the cells the game says are empty, or the probe's grid colour if none is empty (the neon board's empty cells are drawn by shaders, not in one profile colour). The script samples each cell's centre (the probe gives its screen position) and compares it with the empty-cell colour. Before CC-049 a resumed game on Android drew no blocks: they were drawn under the grid cells. |
 | Automated | `tools/device-cases/TP-DROID-15.ps1` — device |
-| Roadmap id | CC-049 |
+| Roadmap id | CC-049, CC-018 (CC-018.3) |
+
+### TP-DROID-16 — Haptics and smooth motion on the phone
+
+| Field | Content |
+|---|---|
+| Id | `TP-DROID-16` |
+| Preconditions | A development build on the phone (with the VIBRATE permission, CC-018.6) and a new Standard game |
+| Steps | 1. Make a Small pair merge (Tier 1) and feel the vibration. 2. Make a Tier 3 merge (a Large pair) and feel it again. 3. Play a few moves and watch the slides and the tile landings. |
+| Expected | Each merge move gives one short vibration; the Tier 3 one is longer and stronger than the Tier 1 one. The first vibration comes at once, as the move is made, not after the animation. Slides look smooth on the phone, with no visible stutter (the phone runs at 60 fps; the target is set in code for phones). |
+| Automated | manual — the vibration and the smoothness are felt on the phone. The pulse logic is checked in the editor by `PlayModeTests.JuiceTests.AMove_VibratesOnce_StrongerForAHigherTier_AndNotWithTheSwitchOff` — editor, device |
+| Roadmap id | CC-018 (CC-018.6) |
 
 ## Editor and tooling (TOOL)
 
@@ -1014,14 +1080,14 @@ Pass setup: Unity Hub with editor **6000.6.9f1** installed, a clean checkout of 
 | Automated | manual — needs FMOD Studio installed and compares rebuilt banks with git |
 | Roadmap id | CC-003 |
 
-### TP-TOOL-05 — Play mode does not change the block material
+### TP-TOOL-05 — Play mode does not change the project's assets
 
 | Field | Content |
 |---|---|
 | Id | `TP-TOOL-05` |
 | Preconditions | Editor open on a clean working tree |
 | Steps | 1. Play a game of several moves in the editor and stop Play mode. 2. Run `git status`. |
-| Expected | `Assets/Materials/BlockMaterial.mat` is not modified (the jelly wobble writes to a runtime copy since CC-032). The Console shows no CS0414 warning after a recompile. |
+| Expected | No tracked asset is modified: the tile visuals are made in code at runtime, and the old `BlockMaterial.mat` (which the jelly wobble used to change, CC-032) was removed in CC-018.3. The Console shows no CS0414 warning after a recompile. |
 | Automated | manual — needs the editor open and git status after a play session |
 | Roadmap id | CC-032 |
 
