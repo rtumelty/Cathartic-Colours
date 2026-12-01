@@ -205,3 +205,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-01] implement | CC-018.6 | Extra juice: grid ripple along the lines (shader, four slots), tier-scaled feedback (ring, more particles, camera shake from Tier3), merge particles in the tile's shape, Android haptics, and the game-over dim and flicker before the panel; all with switches in BoardStyle; the driver's Move waits for the game-over sequence
 ## [2026-12-01] implement | CC-018.7 | Test plan: HUD, OVER and DROID cases updated for the neon board, motion and juice; feature cases folded in; index updated
 ## [2026-12-01] diverge | CC-018 | PR review: Small tiles drawn as the dark-glass outline and Medium tiles solid (swapped from size style D, Ronan); the ping core follows the Small style
+## [2026-12-01] approve | CC-018 | PR #136 squash-merged into develop as 87d4694, identical to the branch tip d659567; #30 and sub-issues #123-#129 closed; removed from the roadmap; CC-007 starts
+## [2026-12-01] plan | CC-060, CC-061 | New backlog items: faster test runs (#134), ignore moves that change nothing (#135)
