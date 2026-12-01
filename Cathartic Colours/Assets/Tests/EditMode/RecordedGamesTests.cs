@@ -19,13 +19,27 @@ namespace Simulation.Tests
 
         static string FilePath => Path.Combine(Application.dataPath, RecordedGames.RelativePath);
 
-        static string Key(GameMode mode, bool spawn, uint seed) => $"{mode} {(spawn ? "spawnOn" : "spawnOff")} {seed}";
+        static readonly RecordedSpawn[] Spawns =
+            { RecordedSpawn.WildcardOn, RecordedSpawn.WildcardOff, RecordedSpawn.PreviewedOn, RecordedSpawn.PreviewedOff };
+
+        static string Token(RecordedSpawn spawn)
+        {
+            switch (spawn)
+            {
+                case RecordedSpawn.WildcardOn: return "wildcardOn";
+                case RecordedSpawn.WildcardOff: return "wildcardOff";
+                case RecordedSpawn.PreviewedOn: return "previewedOn";
+                default: return "previewedOff";
+            }
+        }
+
+        static string Key(GameMode mode, RecordedSpawn spawn, uint seed) => $"{mode} {Token(spawn)} {seed}";
 
         static IEnumerable<TestCaseData> ModeAndSpawn()
         {
             foreach (var mode in Modes)
-            foreach (var spawn in new[] { true, false })
-                yield return new TestCaseData(mode, spawn).SetName($"Replay_{mode}_{(spawn ? "SpawnOn" : "SpawnOff")}");
+            foreach (var spawn in Spawns)
+                yield return new TestCaseData(mode, spawn).SetName($"Replay_{mode}_{spawn}");
         }
 
         static Dictionary<string, (int moves, ulong hash)> ReadFile()
@@ -45,7 +59,7 @@ namespace Simulation.Tests
         }
 
         [TestCaseSource(nameof(ModeAndSpawn))]
-        public void Replay_MatchesRecordedGames(GameMode mode, bool spawn)
+        public void Replay_MatchesRecordedGames(GameMode mode, RecordedSpawn spawn)
         {
             var recorded = ReadFile();
             var failures = new StringBuilder();
@@ -70,12 +84,12 @@ namespace Simulation.Tests
             var recorded = ReadFile();
             var expected = new HashSet<string>();
             foreach (var mode in Modes)
-            foreach (var spawn in new[] { true, false })
+            foreach (var spawn in Spawns)
             for (uint seed = 1; seed <= RecordedGames.SeedCount; seed++)
                 expected.Add(Key(mode, spawn, seed));
 
-            Assert.AreEqual(300, expected.Count);
-            Assert.AreEqual(300, recorded.Count, "number of recorded games");
+            Assert.AreEqual(600, expected.Count);
+            Assert.AreEqual(600, recorded.Count, "number of recorded games");
             foreach (var key in expected)
                 Assert.IsTrue(recorded.ContainsKey(key), "missing " + key);
         }
@@ -85,9 +99,10 @@ namespace Simulation.Tests
         {
             int games = 0, totalMoves = 0, endedEarly = 0;
             foreach (var mode in Modes)
+            foreach (var spawn in new[] { RecordedSpawn.WildcardOn, RecordedSpawn.PreviewedOn })
             for (uint seed = 1; seed <= RecordedGames.SeedCount; seed++)
             {
-                var g = RecordedGames.PlayGame(mode, true, seed);
+                var g = RecordedGames.PlayGame(mode, spawn, seed);
                 games++;
                 totalMoves += g.Moves;
                 if (g.Moves < RecordedGames.MaxMoves)
@@ -108,7 +123,7 @@ namespace Simulation.Tests
             {
                 board[4, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
                 board[5, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-                var result = RecordedGames.StepOnce(GameMode.Standard, ref board, new int2(1, 0), false, ref random, events);
+                var result = RecordedGames.StepOnce(GameMode.Standard, ref board, new int2(1, 0), RecordedSpawn.WildcardOff, ref random, events);
                 Assert.IsTrue(result.Accepted);
                 int merges = 0;
                 for (int i = 0; i < events.Length; i++)
@@ -127,9 +142,10 @@ namespace Simulation.Tests
         public void PlayGame_IsDeterministic()
         {
             foreach (var mode in Modes)
+            foreach (var spawn in Spawns)
             {
-                var a = RecordedGames.PlayGame(mode, true, 7u);
-                var b = RecordedGames.PlayGame(mode, true, 7u);
+                var a = RecordedGames.PlayGame(mode, spawn, 7u);
+                var b = RecordedGames.PlayGame(mode, spawn, 7u);
                 Assert.AreEqual(a.Moves, b.Moves);
                 Assert.AreEqual(a.Hash, b.Hash);
             }
@@ -145,12 +161,14 @@ namespace Simulation.Tests
 
             var sb = new StringBuilder();
             sb.Append("# Recorded games (CC-008.1): pins the simulation behaviour. Do not edit by hand.\n");
-            sb.Append("# Each line: <mode> <spawnOn|spawnOff> <seed> <moves played> <FNV-1a 64-bit hash of the whole game>.\n");
+            sb.Append("# Each line: <mode> <wildcardOn|wildcardOff|previewedOn|previewedOff> <seed> <moves played> <FNV-1a 64-bit hash of the whole game>.\n");
+            sb.Append("# wildcard games use the spawn rule from before CC-007 (their hashes are the ones recorded then, as spawnOn/spawnOff);\n");
+            sb.Append("# previewed games use the default since CC-007, which decides an indicator's colour when it is placed.\n");
             sb.Append("# The hash covers the start board and, every move, the result, board, random state and events.\n");
             sb.Append("# A mismatch means behaviour changed. If that is deliberate, re-record by running the explicit test\n");
             sb.Append("# Simulation.Tests.RecordedGamesTests.Record_WritesRecordedGamesFile by name with CC_RECORD_GAMES=1 (see docs/wiki/systems/merge-rules.md).\n");
             foreach (var mode in Modes)
-            foreach (var spawn in new[] { true, false })
+            foreach (var spawn in Spawns)
             for (uint seed = 1; seed <= RecordedGames.SeedCount; seed++)
             {
                 var g = RecordedGames.PlayGame(mode, spawn, seed);

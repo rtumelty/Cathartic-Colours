@@ -133,7 +133,7 @@ namespace ECS.Tests
             // The slider keeps its entity.
             Assert.AreEqual(slider, w.EntityAt(1, 0));
 
-            // The new indicator is a new entity, White and Small, on a cell that was free.
+            // The new indicator is a new entity, Small, its colour decided (CC-007), on a cell that was free.
             Assert.AreEqual(1, w.IndicatorCount);
             foreach (var (entity, block) in w.Blocks())
             {
@@ -141,11 +141,25 @@ namespace ECS.Tests
                     continue;
                 Assert.AreNotEqual(oldIndicator, entity, "the new indicator is a new entity");
                 Assert.AreNotEqual(slider, entity);
-                Assert.AreEqual(BlockColor.White, block.Color);
+                Assert.That(block.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Green).Or.EqualTo(BlockColor.Blue));
                 Assert.AreEqual(BlockSize.Small, block.Size);
                 Assert.AreNotEqual(new Unity.Mathematics.int2(0, 2), block.GridPosition);
                 Assert.AreNotEqual(new Unity.Mathematics.int2(1, 0), block.GridPosition);
             }
+        }
+
+        [Test]
+        public void DecidedIndicator_ResolvesIntoItsColour_KeepingItsEntity()
+        {
+            var w = Create(GameMode.Standard, "iG . . | . . . | . . .", spawnEnabled: false);
+            var indicator = w.InitialEntityAt(0, 2);
+
+            w.Move(BoardStepTestWorld.Right);
+
+            var resolved = w.BlockOf(indicator);
+            Assert.IsFalse(resolved.IsNextColorIndicator);
+            Assert.AreEqual(BlockColor.Green, resolved.Color, "the colour it showed (CC-007)");
+            Assert.AreEqual(BlockSize.Small, resolved.Size);
         }
 
         [Test]

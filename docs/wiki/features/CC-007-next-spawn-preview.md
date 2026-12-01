@@ -122,7 +122,8 @@ The indicator shows the player **what** will appear, not only where: the incomin
 - D2 — keep a wildcard spawn rule beside the previewed default (Ronan, 2026-12-01).
 
 ## Divergences
-_None yet._
+- **CC-007.1, implementation specific (D3): a wildcard is White, not None.** The wildcard rule must keep the recorded-game hashes from before CC-007, and those hash the board's colours and the spawn event's colour, which were White. So a wildcard stays `Block.Indicator` (White), and `Block.IsWildcardIndicator` also accepts `None`. Consequence: a save from before CC-007 already holds a White indicator, which loads as a wildcard as it is, so CC-007.2 needs no load-time mapping. Same behaviour as D3, no save change.
+- **CC-007.1, implementation specific: recorded-game variants.** The recorded file has four spawn variants per mode: `wildcardOn` and `wildcardOff` (the 300 games from before, renamed from `spawnOn` and `spawnOff`, hashes unchanged) and `previewedOn` and `previewedOff` (new). Previewed games start with a decided indicator drawn from the game's random state, as a new game does.
 
 ## Feature test plan
 1. New game: the centre indicator shows a coloured ghost; after one move a Small block of that colour and shape is there.

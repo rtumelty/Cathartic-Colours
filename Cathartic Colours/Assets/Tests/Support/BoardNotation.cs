@@ -3,9 +3,11 @@
 // Cells are separated by spaces and rows by '|'. The FIRST row listed is the TOP row (highest y), so x grows to the
 // right and y grows upwards, as in the test plan ("(column, row)" with row 0 at the bottom).
 //   "."   empty cell
-//   "i"   the white next-colour indicator
+//   "i"   a wildcard indicator: its colour is drawn when it resolves (White; every indicator before CC-007)
+//   "iR"  a decided indicator (CC-007): it becomes a Small block of that colour (iR, iG, iB)
 //   "Rs"  colour letter (R G B Y M C W) + size letter (s m l)
 //   "?"   (expected boards only) a freshly resolved indicator: a Small Red, Green or Blue block
+//   "i?"  (expected boards only) any indicator, decided or wildcard
 using System;
 using System.Text;
 using Simulation;
@@ -30,7 +32,11 @@ namespace TestSupport
 
         public static NotationCell Empty => new NotationCell(true, false, default, default);
         public static NotationCell Indicator => new NotationCell(false, true, BlockColor.White, BlockSize.Small);
+        public static NotationCell IndicatorOf(BlockColor color) => new NotationCell(false, true, color, BlockSize.Small);
         public static NotationCell Of(BlockColor color, BlockSize size) => new NotationCell(false, false, color, size);
+
+        /// <summary>An indicator whose colour isn't decided yet (White or None), written "i".</summary>
+        public bool IsWildcardIndicator => IsIndicator && (Color == BlockColor.White || Color == BlockColor.None);
     }
 
     public static class BoardNotation
@@ -87,20 +93,22 @@ namespace TestSupport
             }
         }
 
-        /// <summary>The token for one cell: ".", "i" or colour and size letters.</summary>
+        /// <summary>The token for one cell: ".", "i", "iR" or colour and size letters.</summary>
         public static string FormatCell(NotationCell cell)
         {
             if (cell.IsEmpty) return ".";
-            if (cell.IsIndicator) return "i";
+            if (cell.IsWildcardIndicator) return "i";
+            if (cell.IsIndicator) return "i" + ColorLetter(cell.Color);
             return "" + ColorLetter(cell.Color) + SizeLetter(cell.Size);
         }
 
-        /// <summary>Parses one token ("." , "i" or "Rs"); "?" is not a cell and throws.</summary>
+        /// <summary>Parses one token (".", "i", "iR" or "Rs"); "?" and "i?" are not cells and throw.</summary>
         public static NotationCell ParseCell(string token)
         {
             if (token == ".") return NotationCell.Empty;
             if (token == "i") return NotationCell.Indicator;
             if (token.Length != 2) throw new ArgumentException("Bad block token '" + token + "'");
+            if (token[0] == 'i') return NotationCell.IndicatorOf(ParseColor(token[1]));
             return NotationCell.Of(ParseColor(token[0]), ParseSize(token[1]));
         }
 
@@ -199,7 +207,19 @@ namespace TestSupport
             return sb.Append(row.Trim()).ToString();
         }
 
-        /// <summary>How many cells of a board hold the token ("i", "." or "Rs").</summary>
+        /// <summary>True for an indicator token: "i" (wildcard) or "iR", "iG", "iB" (decided).</summary>
+        public static bool IsIndicatorToken(string token) => token == "i" || (token.Length == 2 && token[0] == 'i');
+
+        /// <summary>How many cells of a board hold an indicator, decided or wildcard.</summary>
+        public static int CountIndicators(string board)
+        {
+            int count = 0;
+            foreach (var t in Tokens(board))
+                if (IsIndicatorToken(t)) count++;
+            return count;
+        }
+
+        /// <summary>How many cells of a board hold the token ("i", "iR", "." or "Rs").</summary>
         public static int Count(string board, string token)
         {
             int count = 0;
@@ -219,7 +239,7 @@ namespace TestSupport
         }
 
         /// <summary>
-        /// Compares a board with an expected board ("?" matches any resolved primary). Returns null when they match,
+        /// Compares a board with an expected board ("?" matches any resolved primary, "i?" any indicator). Returns null when they match,
         /// otherwise a message naming the first differing cell and both boards.
         /// </summary>
         public static string Compare(string expected, string actual)
@@ -232,7 +252,9 @@ namespace TestSupport
                 for (int x = 0; x < want.GetLength(0); x++)
                 {
                     string w = want[x, y], g = got[x, y];
-                    bool ok = w == "?" ? IsResolvedPrimary(ParseCell(g)) : w == g;
+                    bool ok = w == "?" ? IsResolvedPrimary(ParseCell(g))
+                        : w == "i?" ? IsIndicatorToken(g)
+                        : w == g;
                     if (!ok)
                         return $"cell ({x},{y}) is '{g}', expected '{w}'. Expected '{expected}', actual '{actual}'";
                 }

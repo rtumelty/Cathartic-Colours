@@ -59,7 +59,7 @@ namespace ECS.Tests
             Assert.AreEqual(expected, rules.Merge);
         }
 
-        [TestCase(true, SpawnRuleKind.UniformPrimary)]
+        [TestCase(true, SpawnRuleKind.PreviewedPrimary)]
         [TestCase(false, SpawnRuleKind.None)]
         public void From_MapsTheSpawnToggleToTheSpawnRule(bool spawn, SpawnRuleKind expected)
         {

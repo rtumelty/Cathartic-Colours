@@ -5,7 +5,7 @@
 // Board notation (shared with the PlayMode driver through TestSupport.BoardNotation; as in the wiki worked examples): cells separated by spaces, rows separated by '|',
 // the FIRST row listed is the TOP row (highest y), so x grows to the right and y grows upwards.
 //   "."  empty cell
-//   "i"  the white next-colour indicator (Block.Indicator)
+//   "i"  a wildcard indicator (Block.Indicator, White); "iR", "iG", "iB" a decided one (Block.IndicatorOf, CC-007)
 //   "Rs" colour letter (R G B Y M C W) + size letter (s m l)
 //   "?"  (expected boards only) a freshly resolved indicator: Small Red/Green/Blue, not an indicator
 using System.Collections.Generic;
@@ -20,6 +20,8 @@ namespace Simulation.Tests
     {
         public bool Found;
         public int2 Cell;
+        /// <summary>The colour drawn after the cell, when replaying a previewed spawn (CC-007); None otherwise.</summary>
+        public BlockColor Color;
         public uint FinalState;
     }
 
@@ -57,7 +59,8 @@ namespace Simulation.Tests
         static NotationCell ToCell(Block b)
         {
             if (b.IsEmpty) return NotationCell.Empty;
-            if (b.IsIndicator) return NotationCell.Indicator;
+            if (b.IsWildcardIndicator) return NotationCell.Indicator;
+            if (b.IsIndicator) return NotationCell.IndicatorOf(b.Color);
             return NotationCell.Of(b.Color, b.Size);
         }
 
@@ -67,7 +70,8 @@ namespace Simulation.Tests
         {
             var cell = BoardNotation.ParseCell(token);
             if (cell.IsEmpty) return Block.Empty;
-            if (cell.IsIndicator) return Block.Indicator;
+            if (cell.IsWildcardIndicator) return Block.Indicator;
+            if (cell.IsIndicator) return Block.IndicatorOf(cell.Color);
             return Block.Of(cell.Color, cell.Size);
         }
 
@@ -167,9 +171,11 @@ namespace Simulation.Tests
         /// <summary>
         /// Replays the spawn of the spec from a fresh <c>Random(seed)</c>: first <paramref name="colourDraws"/>
         /// colour rolls (NextInt(0, 3)), then one draw NextInt(0, emptyCount) picking among the free cells in
-        /// index order (x + y * width). Found is false when there is no free cell (and nothing is drawn).
+        /// index order (x + y * width), then, when <paramref name="previewed"/> (the default rule since CC-007), one
+        /// NextInt(0, 3) for the new indicator's colour. Found is false when there is no free cell (and nothing is drawn).
         /// </summary>
-        public static SpawnReplay ReplaySpawn(uint seed, int width, int height, System.Func<int2, bool> isFree, int colourDraws = 0)
+        public static SpawnReplay ReplaySpawn(uint seed, int width, int height, System.Func<int2, bool> isFree, int colourDraws = 0,
+            bool previewed = false)
         {
             var r = new Unity.Mathematics.Random(seed);
             for (int i = 0; i < colourDraws; i++)
@@ -185,6 +191,8 @@ namespace Simulation.Tests
             {
                 res.Found = true;
                 res.Cell = free[r.NextInt(0, free.Count)];
+                if (previewed)
+                    res.Color = ColorFromRoll(r.NextInt(0, 3));
             }
             res.FinalState = r.state;
             return res;

@@ -1,7 +1,7 @@
 // Test helper for the CC-002.2 ECS board-step tests: a fresh ECS World that contains only BoardStepSystem and
 // ClearMoveDirectionSystem, the singletons GameRenderer.InitializeGame creates, and block entities built from a
 // board written in the same notation as the Simulation tests (cells separated by spaces, rows by '|', the FIRST
-// row listed is the TOP row, "." empty, "i" the white indicator, "Rs" = colour letter R G B Y M C W + size
+// row listed is the TOP row, "." empty, "i" a wildcard indicator, "iR" a decided one (CC-007), "Rs" = colour letter R G B Y M C W + size
 // letter s m l).
 using System;
 using System.Collections.Generic;
@@ -260,6 +260,7 @@ namespace ECS.Tests
         {
             if (token == "i") return Simulation.Block.Indicator;
             if (token.Length != 2) throw new ArgumentException("Bad block token '" + token + "'");
+            if (token[0] == 'i') return Simulation.Block.IndicatorOf(ParseColor(token[1]));
             return Simulation.Block.Of(ParseColor(token[0]), ParseSize(token[1]));
         }
 
