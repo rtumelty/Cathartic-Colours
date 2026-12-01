@@ -4,7 +4,9 @@
 // drives _AnimTime (idle loop) and _Appear (0 to 1 over the reveal after a move).
 //   0 Brackets: corner brackets round the cell with a faint ghost of the tile; brackets snap in on reveal.
 //   1 Marching dashes: the tile's outline as dashes running round it; the outline draws itself on.
-//   2 Ping: a small solid tile sending out rings in its own shape; a large ring bursts out on reveal.
+//   2 Ping: a dim, flat copy of the incoming tile at its own size and style (_CoreSize, _CoreStyle), sending
+//     out rings in its shape that never stand still; a large ring bursts out on reveal. The rings are what
+//     no real tile has, so even a still frame can't be read as a tile (Ronan, 2026-12-01).
 //   3 Hazard stripes: the tile's shape filled with scrolling stripes and outlined; it wipes in.
 //   4 Hologram: a flickering, scanlined ghost of the tile; it scans in from the top.
 Shader "CatharticColours/NeonIndicator"
@@ -19,6 +21,9 @@ Shader "CatharticColours/NeonIndicator"
         _ShapeScale("Shape size (fraction of the cell)", Float) = 0.62
         _Width("Line width (fraction of the cell)", Float) = 0.025
         _VertCount("Outline point count", Float) = 4
+        _CoreSize("Ping: incoming tile size (fraction of the cell)", Float) = 0.52
+        _CoreStyle("Ping: incoming tile style (0 solid, 1 outline, 2 lit)", Float) = 0
+        _QuadScale("Quad size in cells (rings may spread past the cell)", Float) = 1
     }
 
     SubShader
@@ -48,6 +53,9 @@ Shader "CatharticColours/NeonIndicator"
                 float _ShapeScale;
                 float _Width;
                 float _VertCount;
+                float _CoreSize;
+                float _CoreStyle;
+                float _QuadScale;
             CBUFFER_END
             // The tile outline (TileOutlines, unit cell -0.5..0.5), set per indicator by a MaterialPropertyBlock.
             float4 _Verts[48];
@@ -140,11 +148,26 @@ Shader "CatharticColours/NeonIndicator"
 
             float Ping(float2 c, float t, float appear)
             {
-                float core = Fill(Shape(c, _ShapeScale * 0.45)) * Pulse(t);
-                float phase = frac(t * 0.8);
-                float ring = Line(abs(Shape(c, _ShapeScale * lerp(0.45, 1.25, phase))), _Width * 0.8) * (1.0 - phase) * appear;
-                float burst = Line(abs(Shape(c, _ShapeScale * lerp(0.45, 2.2, appear))), _Width * 1.4) * (1.0 - appear) * 1.5;
-                return core + ring + burst;
+                // The incoming tile, flat and dimmed, breathing at the indicator rate.
+                float d = Shape(c, _CoreSize);
+                int coreStyle = (int)round(_CoreStyle);
+                float core;
+                if (coreStyle == 0) core = Fill(d);                                              // Small: solid
+                else if (coreStyle == 1) core = Line(abs(d), _Width) + Fill(d) * 0.12;          // Medium: outline
+                else core = Fill(d) * 0.55 + Line(abs(d), _Width) * 0.9;                        // Large: lit, bright edge
+                core *= 0.45 + 0.2 * sin(t * 6.2832 * 0.9);
+
+                // Three rings in the tile's shape, always moving out past the cell and fading in and out.
+                float rings = 0.0;
+                [unroll] for (int k = 0; k < 3; k++)
+                {
+                    float phase = frac(t * 0.55 + k / 3.0);
+                    float size = lerp(_CoreSize, 1.45, phase);
+                    float envelope = smoothstep(0.0, 0.2, phase) * pow(1.0 - phase, 1.5);
+                    rings += Line(abs(Shape(c, size)), _Width * 0.55) * envelope;
+                }
+                float burst = Line(abs(Shape(c, lerp(_CoreSize, 2.2, appear))), _Width * 1.2) * (1.0 - appear) * 1.5;
+                return core + rings * 0.8 * appear + burst;
             }
 
             float Hazard(float2 c, float t, float appear)
@@ -170,7 +193,7 @@ Shader "CatharticColours/NeonIndicator"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float2 c = input.uv - 0.5;                     // cell units, -0.5..0.5
+                float2 c = (input.uv - 0.5) * _QuadScale;      // cell units; -0.5..0.5 is the indicator's own cell
                 gPixel = max(length(fwidth(c)), 1e-4);
                 float t = _AnimTime;
                 float appear = saturate(_Appear);

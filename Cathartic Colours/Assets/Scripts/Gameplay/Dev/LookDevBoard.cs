@@ -64,12 +64,20 @@ namespace Gameplay.Dev
 
         static readonly int VertsId = Shader.PropertyToID("_Verts");
         static readonly int VertCountId = Shader.PropertyToID("_VertCount");
+        static readonly int CoreSizeId = Shader.PropertyToID("_CoreSize");
+        static readonly int CoreStyleId = Shader.PropertyToID("_CoreStyle");
+        static readonly int QuadScaleId = Shader.PropertyToID("_QuadScale");
+        const int PingStyle = 2;
+        /// <summary>The ping's quad covers this many cells, so its rings can spread over the neighbours.</summary>
+        const float PingQuadCells = 1.6f;
 
         /// <summary>
         /// Candidate indicator approaches (NeonIndicator shader styles). Each shows the incoming tile's shape and
         /// colour (Ronan, 2026-12-01), so the showcase draws every approach for every colour: one row per approach.
         /// </summary>
         static readonly string[] IndicatorNames = { "Brackets + ghost", "Marching dashes", "Ping", "Hazard stripes", "Hologram" };
+        /// <summary>Showcase rows: the ping for each incoming size (Ronan, 2026-12-01: the indicator must work for any size).</summary>
+        static readonly BlockSize[] ShowcaseSizes = { BlockSize.Small, BlockSize.Medium, BlockSize.Large };
         const float IndicatorRevealSeconds = 0.35f, IndicatorReplaySeconds = 3f;
         /// <summary>Where the showcase grid sits, well clear of the main board.</summary>
         static readonly Vector3 ShowcaseOrigin = new Vector3(30f, 0f, 0f);
@@ -198,7 +206,7 @@ namespace Gameplay.Dev
         int contextStyle = -1;
         int contextStep;
         MeshRenderer contextQuad;
-        static readonly int[] ContextStyles = { 0, 2 }; // Ronan's two favourites: brackets + ghost, ping
+        static readonly int[] ContextStyles = { PingStyle }; // Ronan's choice so far: the size-aware ping
         float revealStart;
         Material indicatorMaterial, showcaseGridMaterial;
         readonly List<MeshRenderer> showcaseObjects = new List<MeshRenderer>();
@@ -236,7 +244,7 @@ namespace Gameplay.Dev
             foreach (int style in ContextStyles)
             {
                 ShowContext(style);
-                Debug.Log($"{LogTag} record context_{(style == 0 ? "brackets" : "ping")}");
+                Debug.Log($"{LogTag} record context_ping_sizes");
                 yield return new WaitForSecondsRealtime(ContextRecordSeconds);
             }
             Debug.Log($"{LogTag} done");
@@ -396,7 +404,7 @@ namespace Gameplay.Dev
         void BuildIndicators()
         {
             indicatorMaterial = NewMaterial(indicatorShader);
-            int columns = Colours.Length, rows = IndicatorNames.Length;
+            int columns = Colours.Length, rows = ShowcaseSizes.Length;
 
             var showcaseGrid = NewMaterial(gridShader);
             var grid = CreateQuad("Showcase Grid", showcaseGrid, 1f);
@@ -410,32 +418,41 @@ namespace Gameplay.Dev
             showcaseGridMaterial = showcaseGrid;
             showcaseObjects.Add(grid.GetComponent<MeshRenderer>());
 
-            var verts = new Vector4[48];
             for (int row = 0; row < rows; row++)
             {
                 for (int column = 0; column < columns; column++)
                 {
                     BlockColor colour = Colours[column];
-                    var quad = CreateQuad($"Indicator {IndicatorNames[row]} {colour}", indicatorMaterial, 1f);
+                    var quad = CreateQuad($"Ping {ShowcaseSizes[row]} {colour}", indicatorMaterial, PingQuadCells);
                     quad.transform.position = ShowcaseOrigin + new Vector3(column * Pitch, (rows - 1 - row) * Pitch, -0.01f);
-
-                    Vector2[] outline = TileOutlines.For(Shapes[colour]);
-                    System.Array.Clear(verts, 0, verts.Length);
-                    for (int i = 0; i < outline.Length && i < verts.Length; i++)
-                        verts[i] = outline[i];
-
                     var renderer = quad.GetComponent<MeshRenderer>();
-                    var properties = new MaterialPropertyBlock();
-                    properties.SetFloat(StyleId, row);
-                    properties.SetVectorArray(VertsId, verts);
-                    properties.SetFloat(VertCountId, Mathf.Min(outline.Length, verts.Length));
-                    properties.SetColor(BaseColorId, ColourFor(colour, true));
-                    renderer.SetPropertyBlock(properties);
+                    renderer.SetPropertyBlock(PingProperties(colour, ShowcaseSizes[row], PingQuadCells));
                     showcaseObjects.Add(renderer);
                 }
             }
             foreach (var renderer in showcaseObjects)
                 renderer.enabled = false;
+        }
+
+        /// <summary>The size-aware ping for an incoming tile of this colour and size, on a quad of quadCells cells.</summary>
+        MaterialPropertyBlock PingProperties(BlockColor colour, BlockSize size, float quadCells)
+        {
+            Vector2[] outline = TileOutlines.For(Shapes[colour]);
+            var verts = new Vector4[48];
+            for (int i = 0; i < outline.Length && i < verts.Length; i++)
+                verts[i] = outline[i];
+            float scale = 0.52f;
+            foreach (var entry in Sizes)
+                if (entry.size == size) scale = entry.scale;
+            var properties = new MaterialPropertyBlock();
+            properties.SetFloat(StyleId, PingStyle);
+            properties.SetVectorArray(VertsId, verts);
+            properties.SetFloat(VertCountId, Mathf.Min(outline.Length, verts.Length));
+            properties.SetColor(BaseColorId, ColourFor(colour, true));
+            properties.SetFloat(CoreSizeId, scale);
+            properties.SetFloat(CoreStyleId, size == BlockSize.Small ? 0f : size == BlockSize.Medium ? 1f : 2f);
+            properties.SetFloat(QuadScaleId, quadCells);
+            return properties;
         }
 
         /// <summary>Layouts the left third of the screen cycles through: tidy, busy, the indicator showcase.</summary>
@@ -480,18 +497,11 @@ namespace Gameplay.Dev
             BlockColor colour = Colours[(contextStep * 3 + 1) % Colours.Length];
             contextStep++;
 
+            BlockSize size = ShowcaseSizes[(contextStep - 1) % ShowcaseSizes.Length];
             int x = target % Columns, y = Rows - 1 - target / Columns;
             contextQuad.transform.position = new Vector3(x * Pitch, y * Pitch, -0.01f);
-            Vector2[] outline = TileOutlines.For(Shapes[colour]);
-            var verts = new Vector4[48];
-            for (int i = 0; i < outline.Length && i < verts.Length; i++)
-                verts[i] = outline[i];
-            var properties = new MaterialPropertyBlock();
-            properties.SetFloat(StyleId, contextStyle);
-            properties.SetVectorArray(VertsId, verts);
-            properties.SetFloat(VertCountId, Mathf.Min(outline.Length, verts.Length));
-            properties.SetColor(BaseColorId, ColourFor(colour, true));
-            contextQuad.SetPropertyBlock(properties);
+            contextQuad.transform.localScale = Vector3.one * PingQuadCells;
+            contextQuad.SetPropertyBlock(PingProperties(colour, size, PingQuadCells));
             revealStart = Time.time;
         }
 
@@ -502,7 +512,7 @@ namespace Gameplay.Dev
                 renderer.enabled = true;
             gridMaterial.SetFloat(IntensityId, 0f);
             // Frame the showcase grid, with room for the row and column labels.
-            int columns = Colours.Length, rows = IndicatorNames.Length;
+            int columns = Colours.Length, rows = ShowcaseSizes.Length;
             // One extra column on the left for the row numbers.
             cam.transform.position = ShowcaseOrigin + new Vector3((columns - 2) * Pitch / 2f, (rows - 1) * Pitch / 2f - Pitch, -10f);
             cam.orthographicSize = Mathf.Max(((columns + 1) * Pitch + 0.4f) / cam.aspect, rows * Pitch + 6f) / 2f;
@@ -798,7 +808,7 @@ namespace Gameplay.Dev
                 return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
             style.normal.textColor = Color.white;
-            string context = contextStyle < 0 ? "" : $" · indicator: {IndicatorNames[contextStyle]}";
+            string context = contextStyle < 0 ? "" : $" · indicator: {IndicatorNames[contextStyle]} (size changes each reveal)";
             string text = $"{Looks[lookIndex].Name}{context}{(busyLayout ? " · busy board" : "")} (tap left: layout)\nBloom {(bloomOn ? "on" : "off")} (tap top) · copies {(texturesOn ? "on" : "off")} (tap bottom)\n" +
                           $"{smoothedFps:F0} fps · GPU {smoothedGpu:F1} ms  {status}";
             GUI.Label(new Rect(20, 20, Screen.width - 40, Screen.height * 0.12f), text, style);
@@ -808,7 +818,7 @@ namespace Gameplay.Dev
         {
             var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.015f), alignment = TextAnchor.LowerLeft };
             style.normal.textColor = Color.white;
-            int columns = Colours.Length, rows = IndicatorNames.Length;
+            int columns = Colours.Length, rows = ShowcaseSizes.Length;
             var numberStyle = new GUIStyle(style) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(Screen.height * 0.022f) };
             for (int row = 0; row < rows; row++)
             {
@@ -819,7 +829,7 @@ namespace Gameplay.Dev
             var legendStyle = new GUIStyle(style) { alignment = TextAnchor.UpperLeft, fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
             var legend = new StringBuilder();
             for (int row = 0; row < rows; row++)
-                legend.Append(row + 1).Append("  ").AppendLine(IndicatorNames[row]);
+                legend.Append(row + 1).Append("  ").Append("Ping, incoming ").AppendLine(ShowcaseSizes[row].ToString());
             Vector3 below = cam.WorldToScreenPoint(ShowcaseOrigin + new Vector3(0f, -Pitch * 1.1f, 0f));
             GUI.Label(new Rect(Screen.width * 0.08f, Screen.height - below.y, Screen.width * 0.9f, Screen.height * 0.2f), legend.ToString(), legendStyle);
             var columnStyle = new GUIStyle(style) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(Screen.height * 0.012f) };
