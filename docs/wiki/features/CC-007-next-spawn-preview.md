@@ -134,6 +134,11 @@ The indicator shows the player **what** will appear, not only where: the incomin
 4. Resume a save made during this feature: the indicator keeps its colour.
 5. Resume a save made before CC-007: the indicator is neutral and resolves on the next move.
 
+Folded into the [test plan](../test-plan.md) (CC-007.4): 1 is TP-STD-01, TP-CM-01, TP-ACM-01 and TP-MENU-05; 2 is the extended-play cases of each mode (TP-STD, TP-CM and TP-ACM "check the indicator after every move"); 3 is TP-MENU-07; 4 is TP-SAVE-03 and TP-SAVE-07; 5 is the new TP-SAVE-14 (and TP-SAVE-12 with a build from before CC-007). All are automated in PlayMode (`CaseChecks.FirstMove`, `ExtendedPlay.CheckIndicator`, `MenuCases`, `SaveCases`).
+
+**Shortest path by hand:** start a Standard 6x6 game, note the centre indicator's colour and shape, press once: the block there is that colour and the new indicator shows its own. Play ten moves checking the same. Return to the menu and Resume: the indicator still shows its colour.
+
 ## Status log
 - 2026-12-01: Planned (requested by Ronan from the CC-018 session, to start when CC-018's PR merges)
 - 2026-12-01: Approved by Ronan, with D2 (keep a wildcard spawn rule beside the previewed default); sub-issues #130-#133; starts when CC-018 merges
+- 2026-12-01: CC-007.1 to CC-007.3 committed (b1698ea, b2d04a4, 4057138, ab6e209); EditMode 686 passed, PlayMode 123 passed after fixes

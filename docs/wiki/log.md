@@ -209,3 +209,8 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-01] plan | CC-060, CC-061 | New backlog items: faster test runs (#134), ignore moves that change nothing (#135)
 ## [2026-12-01] plan | CC-007 | Next-spawn preview planned, requested by Ronan from the CC-018 look-dev: decide the colour at spawn, store it on the indicator, show it on the CC-018 ghost
 ## [2026-12-01] approve | CC-007 | Approved with D2 (a wildcard spawn rule kept beside the previewed default); sub-issues #130-#133; the session starts when CC-018 merges
+## [2026-12-01] implement | CC-007.1 | PreviewedPrimarySpawn (cell, then colour) is the default in all modes; UniformPrimarySpawn kept as WildcardPrimarySpawn with its 300 recorded-game hashes unchanged; 300 new recorded games for the previewed rule; notation iR/iG/iB
+## [2026-12-01] diverge | CC-007 | Implementation specifics: a wildcard stays White (not None) so the wildcard hashes hold, so old saves need no mapping; the first indicator's draw moves to Core as NewGameSetup.PlaceFirstIndicator, called from GameRenderer, since new-game setup has no Core system
+## [2026-12-01] implement | CC-007.2 | New game's first indicator decided from the game seed in Core; decided indicators survive save and resume; old White indicators resume as wildcards; probe tokens; TP-SAVE-14
+## [2026-12-01] implement | CC-007.3 | The ping indicator shows the incoming tile's shape, colour, size and style; wildcard stays neutral; per-ping property blocks; test plan wording updated
+## [2026-12-01] implement | CC-007.4 | Feature test plan folded into the test plan; index and log
