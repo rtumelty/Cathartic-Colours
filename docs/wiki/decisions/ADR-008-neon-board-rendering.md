@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed (look chosen 2026-12-01; size styles wait for Ronan, CC-018.1) |
+| Status | Accepted (2026-12-01) |
 | Date | 2026-12-01 |
 | Roadmap id | [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30) |
 | Supersedes | — |
@@ -51,7 +51,7 @@ The first run (before the changes) gave the same picture: 2.07 / 3.22 / 2.75 / 1
 `Gameplay.Board.TileMeshBuilder` extrudes a 2D outline (`TileOutlines`, one per `TileShape`) into a slab with a 45° bevel round the front: front face inset by the bevel, bevel out to the full outline, straight sides, back face. Optional frame (hollow) for the indicator. Vertex colour red marks face (0), bevel (1) and sides (0.6) for the shader's edge glow. Corners sharper than 30° get hard edges; the circle's shade smoothly. Every outline is star-shaped round the centre, so faces are a fan. Meshes are built once per shape at start; size is the object's scale (width, and depth separately, so larger tiles are thicker). EditMode tests (`TileMeshBuilderTests`) check that each mesh is closed and wound outward, the bounds, corner counts and part marks.
 
 ### Shapes (D4)
-As proposed: Red circle, Green triangle, Blue square, Yellow star, Magenta plus, Cyan diamond, White hexagon, indicator a hollow square frame that pulses. **Ronan confirms at the stop.**
+Red circle, Green triangle, Blue square, Yellow star, Magenta plus, Cyan diamond, White hexagon (confirmed by Ronan, 2026-12-01). The indicator is not a hollow square any more: see [The indicator](#the-indicator-third-and-fourth-spikes).
 
 ### Looks
 | Look | Tile body | Glow | Grid | Screenshot |
@@ -84,11 +84,32 @@ The same board in three looks, all with Look A's grid and Bloom and the neon pal
 - D and E look almost the same; E (true hollow) lets the grid show through.
 - **The indicator now looks like a Medium outline** (a square frame). With D or E it needs its own look, for example a dashed or corner-bracket frame, or a soft glowing dot.
 
+### Ronan's size choice (2026-12-01)
+**D** reads best: Small solid, Medium dark glass with a bright outline, Large lit with a glowing edge.
+
+### The indicator (third and fourth spikes)
+The indicator is negative feedback: it shows where a block will appear, and that can force the player to change plans. Ronan's requirement: it must be **instantly readable**, and it must say **what the new block will be**, by shape, colour or ideally both.
+
+- **Third spike:** five approaches, each drawn procedurally by `NeonIndicator.shader` from the tile's own outline (a polygon signed distance): brackets with a ghost of the tile, marching dashes, ping, hazard stripes, hologram. Shown for every colour, then the two favourites (brackets + ghost, ping) on a busy board.
+- Both favourites had a flaw with sizes. The ping's resting outline looked like a Medium tile; the ghost looked like a Small tile but was sized like a Medium one. Only Small tiles spawn today, but that may change, so the indicator must work for any size.
+- **Fourth spike, chosen: the size-aware ping** (Ronan, 2026-12-01). The centre is a dim, flat copy of the incoming tile in its size's own style (Small solid, Medium outline, Large lit with a bright edge), breathing at 0.9 Hz. Three thin rings in the tile's shape keep spreading from the tile out to 1.45 cells and fading, so even a still frame can't be read as a real tile. On a reveal a bright ring bursts out and the whole indicator flashes. The quad is 1.6 cells wide so the rings can cross onto neighbouring cells.
+- **Before CC-007** the game picks a spawned block's colour only when it spawns, so the indicator can't know it yet. Until then the ping is **neutral**: pale grey, Small, with rings in a rounded outline that no tile uses. CC-007 ([#19](https://github.com/rtumelty/Cathartic-Colours/issues/19)) chooses the colour in advance; the ping then shows the colour and shape.
+
 ## Decision
 - Bloom (URP post-processing, one global volume) for the glow: measured at 2.9 ms GPU per frame on the S23 with the copies off.
 - Turn off the depth and opaque texture copies (CC-018.2).
 - Hand-written URP HLSL shaders (option B) and procedural tile meshes from `TileMeshBuilder`.
-- Look A with Bloom, the neon palette and the agreed shapes (Ronan, 2026-12-01). Size styles (D or E) and the indicator's new look: **Ronan's choice** (MANUAL 1, second round). The chosen numbers become `BoardStyle`'s defaults in CC-018.2 and CC-018.3: a style per size (body tint, face glow, edge glow, halo, solid or hollow), the slow pulse (rate, depth) and the indicator pulse.
+- Look A with Bloom, the neon palette and the agreed shapes (Ronan, 2026-12-01).
+- Size style D. These numbers become `BoardStyle`'s defaults in CC-018.3:
+
+  | Size | Body tint | Face glow | Edge glow | Halo |
+  |---|---|---|---|---|
+  | Small | 0.15 | 1.2 | 1.5 | 0.2 |
+  | Medium | 0.1 | 0.12 | 4.5 | 0.1 |
+  | Large | 0.6 | 0.3 | 2.2 | 0.12 |
+
+  All blocks breathe together: brightness ±12% at 0.2 Hz.
+- The size-aware ping indicator, neutral until CC-007. Its rate (0.9 Hz), ring speed (0.55 per second), reach (1.45 cells) and reveal (0.35 s) become `BoardStyle` values too.
 
 ## Consequences
 - Every tile, grid and glow value lives in a shader property, so `BoardStyle` can drive all of it with `MaterialPropertyBlock`s; one material per kind of object.
@@ -96,6 +117,7 @@ The same board in three looks, all with Look A's grid and Bloom and the neon pal
 - The game's frame rate goes from Android's default 30 to 60 in CC-018.4.
 - The look-dev scene and app stay as a dev tool for later look work (CC-055, CC-059).
 - Shader edits need a programmer; the shaders are short and commented.
+- The other indicator approaches stay in `NeonIndicator.shader` for the look-dev app only; CC-018.3 keeps just the ping in the game's shader.
 
 ## Status
-Proposed, 2026-12-01. Becomes Accepted when Ronan picks the look and agrees the HLSL shaders.
+Accepted by Ronan, 2026-12-01: Look A with Bloom and the neon palette, the shapes, HLSL shaders, size style D, the slow pulse and the size-aware ping.

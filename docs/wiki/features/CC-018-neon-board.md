@@ -51,7 +51,7 @@ Replace the prototype look with a dark, neon board that feels alive:
   | Magenta | plus / cross | |
   | Cyan | diamond (rotated square) | |
   | White | hexagon | |
-  | Indicator | hollow outline that pulses, no fill | distinct from a real White block for the first time |
+  | Indicator | size-aware ping (since CC-018.1): the incoming tile, dim, with rings spreading out; neutral until CC-007 | distinct from a real White block for the first time |
 
   - Engraving each secondary with its primaries' shapes was rejected as too busy on large grids (Ronan, 2026-12-01). Merge information comes instead from a tap popup, [CC-056](https://github.com/rtumelty/Cathartic-Colours/issues/119).
   - Size (Small, Medium, Large) stays as scale. Larger tiles also get a thicker body and a brighter glow, so size reads without comparing tiles.
@@ -128,7 +128,7 @@ Ronan's choices, 2026-12-01.
 **Risk:** Medium · **Worker:** Sonnet · **Review:** primary
 - `BoardStyle` (D3) with the chosen shapes.
 - Tile visuals from the pool (D9), using the chosen tile shader, with size shown by scale, thickness and glow.
-- The indicator's hollow, pulsing look.
+- The indicator's size-aware ping ([ADR-008](../decisions/ADR-008-neon-board-rendering.md#the-indicator-third-and-fourth-spikes)), neutral (pale grey, Small) until CC-007 picks the colour in advance.
 - `JellyManager`, `JellyShader`, `Block.controller` and its clips are removed, and the render-queue workaround is replaced (tiles write depth). `BlockRenderOrderTests` is updated to the new order.
 
 **Tests:**
@@ -200,9 +200,10 @@ Ronan's choices, 2026-12-01.
 
 
 ## Divergences
-- **CC-018.1 — shaders are hand-written URP HLSL, not Shader Graph** (D6 said "URP Lit Shader Graph"). Same lighting model (one directional light, no shadow maps, HDR emission); written as code so agents can write and review them. Needs Ronan's OK at the look stop. See [ADR-008](../decisions/ADR-008-neon-board-rendering.md).
+- **CC-018.1 — shaders are hand-written URP HLSL, not Shader Graph** (D6 said "URP Lit Shader Graph"). Same lighting model (one directional light, no shadow maps, HDR emission); written as code so agents can write and review them. Agreed by Ronan, 2026-12-01. See [ADR-008](../decisions/ADR-008-neon-board-rendering.md).
 - **CC-018.1 — the look-dev app is its own package** (`com.catharticcolours.game.lookdev`), built by `CatharticColours.Build.LookDevBuild`, so it installs beside the game without touching it or its save. Screenshots are taken over adb, because the project has no screen capture module.
-- **CC-018.1 — size by style, not only scale** (Ronan, 2026-12-01, changes D4's "size stays as scale"): Small solid, Medium outline, Large lit with a glowing edge, still scaled by size; every block pulses slowly. Look A with the neon palette. Spiked as looks D and E in [ADR-008](../decisions/ADR-008-neon-board-rendering.md); the indicator needs a look that differs from a Medium outline.
+- **CC-018.1 — size by style, not only scale** (Ronan, 2026-12-01, changes D4's "size stays as scale"): Small solid, Medium outline, Large lit with a glowing edge, still scaled by size; every block pulses slowly. Look A with the neon palette. Spiked as looks D and E in [ADR-008](../decisions/ADR-008-neon-board-rendering.md); Ronan chose D.
+- **CC-018.1 — the indicator is a size-aware ping, not a hollow outline** (Ronan, 2026-12-01). It must show what the new block will be and work for any size. It is neutral until CC-007, which picks the spawned colour in advance. See [ADR-008](../decisions/ADR-008-neon-board-rendering.md#the-indicator-third-and-fourth-spikes).
 - **CC-018.1 — found: the game runs at 30 fps on Android** (no `targetFrameRate`; Android's default is 30). CC-018.4 sets 60, since smooth slides need it. Recorded in ADR-008.
 
 ## Feature test plan
@@ -217,3 +218,4 @@ Ronan's choices, 2026-12-01.
 - 2026-11-30: Planned
 - 2026-12-01: Approved by Ronan (board only, no engravings, Bloom, 3D renderer); sub-issues #123-#129; follow-ups CC-055 to CC-059 (#118-#122)
 - 2026-12-01: CC-018.1 spike done; Bloom 2.9 ms GPU on the S23 at 60 fps; waiting for Ronan's look choice (MANUAL 1)
+- 2026-12-01: MANUAL 1 done: Look A with the neon palette, size style D, slow pulse, size-aware ping; ADR-008 Accepted

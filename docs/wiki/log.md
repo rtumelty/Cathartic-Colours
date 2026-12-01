@@ -197,3 +197,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-01] approve | CC-018 | Approved by Ronan; #30 Approved with sub-issues #123-#129; feature page committed on feature/CC-018-neon-board
 ## [2026-12-01] decision | ADR-008 | CC-018.1 look-dev spike: Bloom costs about 1.1 ms GPU on the S23 and holds 60 fps; texture copies 0.5 ms and unused; HLSL shaders instead of Shader Graph (divergence, for Ronan's OK); three looks and the shapes sent for Ronan's choice
 ## [2026-12-01] diverge | CC-018.1 | Ronan chose Look A with Bloom and the neon palette, agreed the shapes and HLSL shaders; asked for size shown by style (Small solid, Medium outline, Large lit) and a slow pulse on all blocks; spiked as looks D and E
+## [2026-12-01] decision | ADR-008 | Accepted: Ronan chose size style D (Small solid, Medium outline, Large lit) and the size-aware ping indicator (the incoming tile, dim, with rings spreading out), neutral until CC-007
