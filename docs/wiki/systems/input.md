@@ -75,7 +75,7 @@ There is none in the input code. `GameInputHandler` and `SwipeDetector` do not c
 
 ## Interactions with other systems
 - Command entity consumed by [ecs-frame-order.md](ecs-frame-order.md) systems; move rules in [merge-rules.md](merge-rules.md).
-- The jelly wobble starts when `GameRenderer` sees `MoveCount` increase, in `LastMoveDirection` ([presentation.md](presentation.md)); input code does not call presentation.
+- Input code does not call presentation; `GameRenderer` draws whatever the ECS state holds ([presentation.md](presentation.md)).
 - Panels that overlay the board: [ui-layout.md](ui-layout.md).
 - The handler lives on the `GameManager` prefab with `GameRenderer` ([configuration.md](configuration.md)).
 

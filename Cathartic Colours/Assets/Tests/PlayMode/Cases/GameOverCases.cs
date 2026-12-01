@@ -153,16 +153,16 @@ namespace PlayModeTests
         }
 
         [UnityTest, Category("TP_OVER_05")]
-        public IEnumerator TP_OVER_05_RestartDoesNotDuplicateGridCells()
+        public IEnumerator TP_OVER_05_RestartDoesNotDuplicateTheGrid()
         {
             yield return CaseChecks.ReachGameOver(Driver);
             yield return GameDriver.Frames(2);
-            Assert.AreEqual(16, CountCells(), "Before the restart there are 16 cells.");
+            Assert.AreEqual(1, CountGrids(), "Before the restart there is one grid.");
 
             yield return Driver.Click(GameOverPanel.Q<Button>("gameover-restart-button"));
             yield return GameDriver.Frames(5); // destroyed objects go at the end of the frame
 
-            Assert.AreEqual(16, CountCells(), "Exactly one Cell_<x>_<y> object per cell of the 4x4 board.");
+            Assert.AreEqual(1, CountGrids(), "Exactly one grid object after the restart (CC-029, CC-018.2: the grid is one quad).");
         }
 
         [UnityTest, Category("TP_OVER_06")]
@@ -180,7 +180,7 @@ namespace PlayModeTests
             yield return Driver.Screenshot("TP-OVER-06");
         }
 
-        static int CountCells() => Object.FindObjectsByType<GameObject>().Count(g => Regex.IsMatch(g.name, @"^Cell_\d+_\d+$"));
+        static int CountGrids() => Object.FindObjectsByType<GameObject>().Count(g => g.name == Gameplay.GameRenderer.GridObjectName);
 
         static bool Shown(VisualElement element) =>
             element != null && element.resolvedStyle.display != DisplayStyle.None && element.worldBound.width > 0 && element.worldBound.height > 0;

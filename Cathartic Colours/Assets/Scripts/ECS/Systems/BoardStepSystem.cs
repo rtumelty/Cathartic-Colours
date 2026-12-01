@@ -119,6 +119,7 @@ namespace ECS.Systems
                     ecb.AddComponent(mergeEvent, new MergeEventComponent
                     {
                         Position = e.Position,
+                        From = e.From,
                         Tier = e.Tier,
                         Color = e.Color,
                         Points = e.Points

@@ -233,7 +233,11 @@ namespace Gameplay
                 }
             }
 
-            if (gameState.GameOver && gameOverPanel != null)
+            // The panel waits for the renderer's game-over sequence (CC-018.6): the tiles dim and the grid flickers first.
+            // The status label above already says "Grid Full!" at once.
+            var renderer = PresentationRegistry.ActiveGameRenderer;
+            bool panelReady = renderer == null || renderer.GameOverPanelReady;
+            if (gameState.GameOver && panelReady && gameOverPanel != null)
             {
                 gameOverPanel.style.display = DisplayStyle.Flex;
             }

@@ -11,7 +11,7 @@ namespace ECS.Components
         public int MoveCount;
         public Unity.Mathematics.Random Random;
 
-        // Direction of the last accepted move, for presentation (jelly wobble). Not saved.
+        // Direction of the last accepted move, for presentation (unused since the jelly wobble went in CC-018.3; CC-018.4 slides use it). Not saved.
         public int2 LastMoveDirection;
     }
 }

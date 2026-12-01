@@ -27,6 +27,10 @@ namespace ECS.Systems
 
             foreach (var (mergeEvent, entity) in SystemAPI.Query<RefRO<MergeEventComponent>>().WithEntityAccess())
             {
+                // The renderer animates the merge (the mover slides into the target) on its next Update (CC-018.4).
+                if (gameRenderer != null)
+                    gameRenderer.QueueMerge(mergeEvent.ValueRO.From, mergeEvent.ValueRO.Position, mergeEvent.ValueRO.Tier, mergeEvent.ValueRO.Color);
+
                 if (particleSpawner != null && gameRenderer != null)
                 {
                     Vector3 worldPosition = GridToWorldPosition(mergeEvent.ValueRO.Position, gameRenderer) + new Vector3(0, 0, -5);
