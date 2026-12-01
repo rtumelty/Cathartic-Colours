@@ -13,9 +13,9 @@ This page lists only work still to do and the recommended order. An item drops o
 
 ## Phases and suggested order
 1. **Quick fixes:** [CC-053](https://github.com/rtumelty/Cathartic-Colours/issues/115) (device playthrough never exits) and [CC-054](https://github.com/rtumelty/Cathartic-Colours/issues/116) (TP-SAVE-02's unfitted camera on the phone), both found by CC-052. New small finds join this phase on the board until the next batch.
-2. **Gameplay:** [CC-026](https://github.com/rtumelty/Cathartic-Colours/issues/38) (rule gaps, now merge-rule changes on the rules framework), [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) (a new spawn rule) → [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) (spawn rubber-banding, a spawn rule per mode; after CC-007, since both change spawning) → [CC-009](https://github.com/rtumelty/Cathartic-Colours/issues/21) (with [CC-019](https://github.com/rtumelty/Cathartic-Colours/issues/31), the level-complete panel) → [CC-010](https://github.com/rtumelty/Cathartic-Colours/issues/22) / [CC-011](https://github.com/rtumelty/Cathartic-Colours/issues/23) / [CC-012](https://github.com/rtumelty/Cathartic-Colours/issues/24)
+2. **Gameplay:** [CC-026](https://github.com/rtumelty/Cathartic-Colours/issues/38) (rule gaps, now merge-rule changes on the rules framework), [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) (a new spawn rule) → [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) (spawn rubber-banding, a spawn rule per mode; after CC-007, since both change spawning) → [CC-009](https://github.com/rtumelty/Cathartic-Colours/issues/21) (with [CC-019](https://github.com/rtumelty/Cathartic-Colours/issues/31), the level-complete panel) → [CC-010](https://github.com/rtumelty/Cathartic-Colours/issues/22) / [CC-011](https://github.com/rtumelty/Cathartic-Colours/issues/23) / [CC-012](https://github.com/rtumelty/Cathartic-Colours/issues/24); [CC-056](https://github.com/rtumelty/Cathartic-Colours/issues/119) (merge info on a tapped tile) after [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30)
 3. **Platform and monetisation:** [CC-036](https://github.com/rtumelty/Cathartic-Colours/issues/57) (signing and Google Play) before [CC-015](https://github.com/rtumelty/Cathartic-Colours/issues/27) → [CC-016](https://github.com/rtumelty/Cathartic-Colours/issues/28), which need a store listing; [CC-013](https://github.com/rtumelty/Cathartic-Colours/issues/25) → [CC-014](https://github.com/rtumelty/Cathartic-Colours/issues/26)
-4. **Polish:** [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29) (profile on device), [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30) (can run in parallel any time; finalise after the new screens from 2–3 exist)
+4. **Polish:** [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29) (profile on device), [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30) (the neon board; can run in parallel with the other phases) → [CC-059](https://github.com/rtumelty/Cathartic-Colours/issues/122) (perspective camera), [CC-057](https://github.com/rtumelty/Cathartic-Colours/issues/120) (combo pitch); [CC-055](https://github.com/rtumelty/Cathartic-Colours/issues/118) (menus and HUD restyle, after the new screens from 2–3 exist) → [CC-058](https://github.com/rtumelty/Cathartic-Colours/issues/121) (reduce-motion setting)
 
 ## Id to issue
 
@@ -33,10 +33,15 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-015 | [#27](https://github.com/rtumelty/Cathartic-Colours/issues/27) | Ads, attribution and consent |
 | CC-016 | [#28](https://github.com/rtumelty/Cathartic-Colours/issues/28) | One-time IAP to remove ads |
 | CC-017 | [#29](https://github.com/rtumelty/Cathartic-Colours/issues/29) | Performance: profiling baseline, Adaptive Performance / ADPF |
-| CC-018 | [#30](https://github.com/rtumelty/Cathartic-Colours/issues/30) | Aesthetic rework of gameplay and UI |
+| CC-018 | [#30](https://github.com/rtumelty/Cathartic-Colours/issues/30) | Neon visual overhaul of the game board |
 | CC-019 | [#31](https://github.com/rtumelty/Cathartic-Colours/issues/31) | Level-complete panel is unreachable |
 | CC-026 | [#38](https://github.com/rtumelty/Cathartic-Colours/issues/38) | Review mode rule gaps (Advanced dead ends, Color Merge size) |
 | CC-035 | [#55](https://github.com/rtumelty/Cathartic-Colours/issues/55) | Rubber-band spawn colours against board imbalance |
 | CC-036 | [#57](https://github.com/rtumelty/Cathartic-Colours/issues/57) | Store release: signing, keystore and Google Play publishing |
 | CC-053 | [#115](https://github.com/rtumelty/Cathartic-Colours/issues/115) | Device playthrough never exits when it starts the adb server |
 | CC-054 | [#116](https://github.com/rtumelty/Cathartic-Colours/issues/116) | TP-SAVE-02's screenshot on the phone shows an unfitted camera |
+| CC-055 | [#118](https://github.com/rtumelty/Cathartic-Colours/issues/118) | Restyle the menus and HUD to match the neon board |
+| CC-056 | [#119](https://github.com/rtumelty/Cathartic-Colours/issues/119) | Show a tile's merge info in a popup when it is tapped |
+| CC-057 | [#120](https://github.com/rtumelty/Cathartic-Colours/issues/120) | Raise the merge sound's pitch for several merges in one move |
+| CC-058 | [#121](https://github.com/rtumelty/Cathartic-Colours/issues/121) | Add a reduce-motion setting |
+| CC-059 | [#122](https://github.com/rtumelty/Cathartic-Colours/issues/122) | Try a slight perspective camera to show tile depth |
