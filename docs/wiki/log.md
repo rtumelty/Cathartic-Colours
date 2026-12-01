@@ -193,3 +193,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-11-30] approve | CC-052 | PR #117 squash-merged into develop as 8fa5e39, identical to the branch tip 1d10ff4; #114 and sub-issues #111, #112, #110, #109, #79 closed; roadmap Quick fixes now CC-053 and CC-054
 ## [2026-11-30] schema | CLAUDE.md §4 | Hard time limits on every batchmode, build, playthrough and device run (after the CC-047 and CC-052 hangs); the test command's -testResults path is absolute
 ## [2026-12-01] plan | CC-055 to CC-059 | New backlog items from CC-018 planning: menus and HUD restyle (#118), merge info popup on tap (#119), combo pitch (#120), reduce-motion setting (#121), perspective camera (#122); CC-018 narrowed to the game board and renamed
+## [2026-12-01] plan | CC-007 | Next-spawn preview planned, requested by Ronan from the CC-018 look-dev: decide the colour at spawn, store it on the indicator, show it on the CC-018 ghost
+## [2026-12-01] approve | CC-007 | Approved with D2 (a wildcard spawn rule kept beside the previewed default); sub-issues #130-#133; the session starts when CC-018 merges
