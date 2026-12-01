@@ -582,7 +582,7 @@ namespace Gameplay
                 bool moved = visual.Cell != cell;
                 bool wasIndicator = visual.IsIndicator;
                 bool lookChanged = wasIndicator != indicator ||
-                    (!indicator && (visual.Colour != block.Color || visual.Size != block.Size || visual.AppliedColour != colour));
+                    visual.Colour != block.Color || visual.Size != block.Size || visual.AppliedColour != colour;
                 // A merge target waiting for its mover already has its new look queued.
                 if (visual.Animating && visual.Motion.HasPendingLook)
                     lookChanged = false;

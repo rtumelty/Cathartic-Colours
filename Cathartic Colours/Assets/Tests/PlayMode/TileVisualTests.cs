@@ -50,7 +50,19 @@ namespace PlayModeTests
 
                 if (block.IsNextColorIndicator)
                 {
-                    Assert.IsNull(visual.Shape, $"{label}: the indicator has no tile shape.");
+                    // CC-007: the ping shows the incoming tile's shape and colour; a wildcard (White) stays neutral.
+                    bool neutral = block.Color == BlockColor.White || block.Color == BlockColor.None;
+                    Assert.AreEqual(block.Color, visual.Colour, $"{label}: the indicator's colour.");
+                    if (neutral)
+                    {
+                        Assert.IsNull(visual.Shape, $"{label}: a wildcard indicator shows no tile shape.");
+                        Assert.AreEqual(style.pingColor, visual.PingColour, $"{label}: a wildcard ping is neutral.");
+                    }
+                    else
+                    {
+                        Assert.AreEqual(style.ShapeFor(block.Color), visual.Shape, $"{label}: the ping shows the tile's shape.");
+                        Assert.AreNotEqual(style.pingColor, visual.PingColour, $"{label}: the ping shows the tile's colour.");
+                    }
                     continue;
                 }
 

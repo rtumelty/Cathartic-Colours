@@ -86,18 +86,10 @@ namespace Gameplay.Board
             pingMaterial.SetFloat(ReachId, style.pingReach);
             pingMaterial.SetFloat(RevealSecondsId, style.pingRevealSeconds);
             pingMaterial.SetFloat(QuadScaleId, style.pingQuadCells);
-            // The ping is a copy of a Small tile (the incoming size is always Small until CC-007), drawn in the Small
-            // style: an outline (shader style 1; 0 is solid, 2 lit).
+            // Defaults for a Small tile in the Small style (an outline: shader style 1; 0 is solid, 2 lit). Each ping
+            // sets its own size, style, outline and colour in ApplyPingLook (CC-007).
             pingMaterial.SetFloat(CoreSizeId, style.smallTile.scale);
             pingMaterial.SetFloat(CoreStyleId, 1f);
-
-            // The neutral indicator's outline is the same for every ping, so it is set once on the shared block.
-            Vector2[] outline = TileOutlines.IndicatorOutline();
-            var verts = new Vector4[PingVertexCapacity];
-            for (int i = 0; i < outline.Length && i < verts.Length; i++)
-                verts[i] = outline[i];
-            pingBlock.SetVectorArray(VertsId, verts);
-            pingBlock.SetFloat(VertCountId, Mathf.Min(outline.Length, verts.Length));
 
             quad = CreateUnitQuad();
         }
@@ -185,12 +177,14 @@ namespace Gameplay.Board
                 bool modeChanged = !visual.Applied || !visual.IsIndicator;
                 if (modeChanged)
                     ShowAsPing(visual);
+                if (modeChanged || visual.Colour != color || visual.Size != size || visual.AppliedColour != renderColour)
+                    ApplyPingLook(visual, color, size, renderColour);
                 if (modeChanged || restartReveal)
                     StartReveal(visual);
                 visual.IsIndicator = true;
                 visual.Colour = color;
                 visual.Size = size;
-                visual.Shape = null;
+                visual.AppliedColour = renderColour;
                 visual.Applied = true;
                 return;
             }
@@ -245,9 +239,51 @@ namespace Gameplay.Board
             visual.PingTransform.localScale = Vector3.one * (style.pingQuadCells * cellSize);
         }
 
+        /// <summary>
+        /// True when an indicator of this colour is a wildcard whose colour isn't known yet (White or None): it's drawn
+        /// as the neutral ping. Any other colour was decided when the indicator was placed (CC-007).
+        /// </summary>
+        public static bool IsNeutralPing(BlockColor color) => color == BlockColor.White || color == BlockColor.None;
+
+        /// <summary>
+        /// The shader's core style for a tile size, matching how real tiles are drawn (ADR-008, as amended at the
+        /// CC-018 review): Small an outline (1), Medium solid (0), Large lit with a bright edge (2).
+        /// </summary>
+        public static float PingCoreStyle(BlockSize size) => size switch
+        {
+            BlockSize.Medium => 0f,
+            BlockSize.Large => 2f,
+            _ => 1f,
+        };
+
+        /// <summary>
+        /// The ping shows the incoming tile (CC-007, D6): its colour's shape and render colour, at its size and in its
+        /// size's style. A wildcard keeps CC-018's neutral look: the pale ping colour and an outline no tile uses.
+        /// </summary>
+        void ApplyPingLook(TileVisual visual, BlockColor color, BlockSize size, Color renderColour)
+        {
+            bool neutral = IsNeutralPing(color);
+            TileShape? shape = neutral ? (TileShape?)null : style.ShapeFor(color);
+            Vector2[] outline = shape.HasValue ? TileOutlines.For(shape.Value) : TileOutlines.IndicatorOutline();
+            var verts = new Vector4[PingVertexCapacity];
+            for (int i = 0; i < outline.Length && i < verts.Length; i++)
+                verts[i] = outline[i];
+
+            visual.PingRenderer.GetPropertyBlock(pingBlock);
+            pingBlock.SetVectorArray(VertsId, verts);
+            pingBlock.SetFloat(VertCountId, Mathf.Min(outline.Length, verts.Length));
+            pingBlock.SetColor(BaseColorId, neutral ? style.pingColor : renderColour);
+            pingBlock.SetFloat(CoreSizeId, style.StyleFor(size).scale);
+            pingBlock.SetFloat(CoreStyleId, PingCoreStyle(size));
+            visual.PingRenderer.SetPropertyBlock(pingBlock);
+            visual.Shape = shape;
+            visual.PingColour = neutral ? style.pingColor : renderColour;
+        }
+
         // Sets when the burst started, once per reveal; the shader works out the rest from the global time.
         public void StartReveal(TileVisual visual)
         {
+            visual.PingRenderer.GetPropertyBlock(pingBlock); // keep this ping's own look (ApplyPingLook)
             pingBlock.SetFloat(RevealStartId, now);
             pingBlock.SetFloat(IntensityId, style.pingIntensity); // the shared block may still hold another ping's dimmed value
             visual.PingRenderer.SetPropertyBlock(pingBlock);
