@@ -18,7 +18,7 @@ All paths below are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Scripts/ECS/Systems/EndFrameSystem.cs` | Sets `WaitingForInput` back to true |
 | `Assets/Scripts/ECS/Components/*.cs` | Component definitions (see tables below) |
 | `Assets/Scripts/Simulation/OccupantTracking.cs` | Keeps each block's entity through a step (pure, unit-tested) |
-| `Assets/Scripts/Gameplay/GameRenderer.cs` | Creates and destroys the singletons (`InitializeGame`, `CleanUp`); triggers the jelly wobble |
+| `Assets/Scripts/Gameplay/GameRenderer.cs` | Creates and destroys the singletons (`InitializeGame`, `CleanUp`); draws the tiles |
 | `Assets/Scripts/Gameplay/GameInputHandler.cs` | Creates the move command entity |
 
 ## How it works
@@ -31,7 +31,7 @@ All six systems are `partial struct ... : ISystem`, auto-created in the default 
 | `BoardStepSystem` | Simulation | none (first of the project's Simulation systems through the others' attributes) | `GameStateComponent`, `GridConfigComponent`, `GameRulesComponent`, `ScoreComponent` | yes |
 | `ClearMoveDirectionSystem` | Simulation | `[UpdateAfter(BoardStepSystem)]` | none | yes |
 | `AudioSystem` | Simulation | `[UpdateAfter(BoardStepSystem)]` | none | no: FMOD `RuntimeManager` |
-| `MergeEffectsSystem` | Presentation | `[UpdateBefore(SaveGameSystem)]` | `MergeEventComponent` | no: calls the `PointsParticleSpawner` MonoBehaviour |
+| `MergeEffectsSystem` | Presentation | `[UpdateBefore(SaveGameSystem)]` | `MergeEventComponent` | no: calls the `PointsParticleSpawner` MonoBehaviour and `GameRenderer.QueueMerge` |
 | `SaveGameSystem` | Presentation | none (ordered by `MergeEffectsSystem`'s attribute) | `GameStateComponent` | no: file I/O and `JsonUtility` |
 | `EndFrameSystem` | Presentation | `[UpdateAfter(SaveGameSystem)]` | `GameStateComponent` | yes |
 
@@ -62,7 +62,7 @@ Because `EndFrameSystem` is last, the `WaitingForInput = false` set by `BoardSte
 |---|---|---|
 | `MoveDirectionComponent` (`Direction`) | `GameInputHandler.SendMoveCommand` (only if no such entity exists) | read by `BoardStepSystem`; destroyed by `ClearMoveDirectionSystem` every frame it exists, whether or not the move was accepted |
 | `AudioEventComponent` (`EventPath`) | `BoardStepSystem`, only for an accepted move: one `Block_Move`, one merge sound per merge (`Block_Merge_Large` when both blocks are destroyed, otherwise by size: Small if mover or result is Small, else Medium if either is Medium, else Large), and `GameOver` when the move ends the game | `AudioSystem`: `RuntimeManager.PlayOneShot`, then `ecb.DestroyEntity` |
-| `MergeEventComponent` (`Position`, `Tier`, `Color`, `Points`) | `BoardStepSystem`, one per merge in an accepted move (including merges that destroy both blocks) | `MergeEffectsSystem`: emits particles if the spawner and renderer exist, and always destroys the event. Score is already applied, so a missing spawner only loses the effect |
+| `MergeEventComponent` (`Position` = the target's cell, `From` = the mover's cell since CC-018.4, `Tier`, `Color`, `Points`) | `BoardStepSystem`, one per merge in an accepted move (including merges that destroy both blocks) | `MergeEffectsSystem`: hands the mover and target cells to `GameRenderer.QueueMerge` for the merge animation (since CC-018.4), emits particles if the spawner and renderer exist, and always destroys the event. Score is already applied, so a missing spawner only loses the effect |
 
 ### Structural changes
 
@@ -82,7 +82,7 @@ Because `EndFrameSystem` is last, the `WaitingForInput = false` set by `BoardSte
 | Component | Created by | Written by | Read by |
 |---|---|---|---|
 | `GridConfigComponent` (`Width`, `Height`) | `GameRenderer.InitializeGame` | not changed after creation | `BoardStepSystem` |
-| `GameStateComponent` (`WaitingForInput`, `GameOver`, `LevelComplete`, `MoveCount`, `Random`, `LastMoveDirection`) | `GameRenderer.InitializeGame` (`WaitingForInput = true`, `Random` seeded from `DateTime.Now.Ticks`); fields overwritten on resume by `SaveGameManager.RestoreWorldState` (`LastMoveDirection` is not saved) | `BoardStepSystem` (all but `LevelComplete`); `EndFrameSystem` (`WaitingForInput`) | `BoardStepSystem`, `SaveGameSystem`, `GameRenderer.UpdateUI` (UI and wobble) |
+| `GameStateComponent` (`WaitingForInput`, `GameOver`, `LevelComplete`, `MoveCount`, `Random`, `LastMoveDirection`) | `GameRenderer.InitializeGame` (`WaitingForInput = true`, `Random` seeded from `DateTime.Now.Ticks`); fields overwritten on resume by `SaveGameManager.RestoreWorldState` (`LastMoveDirection` is not saved) | `BoardStepSystem` (all but `LevelComplete`); `EndFrameSystem` (`WaitingForInput`) | `BoardStepSystem`, `SaveGameSystem`, `GameRenderer.UpdateUI` (UI) |
 | `ScoreComponent` (`TotalScore`, `CurrentFrameScore`) | `GameRenderer.InitializeGame` (zeros); overwritten on resume | `BoardStepSystem`: adds the step's score delta; `CurrentFrameScore` is this frame's points and is reset to 0 on every other frame | `SaveGameSystem`, `GameUIManager` |
 | `GameModeComponent` (`Mode`) | `GameRenderer.InitializeGame` from `config.gameMode` | not changed | UI and saves (`BoardStepSystem` no longer reads it since CC-008.3) |
 | `GameRulesComponent` (`Rules`: a `GameRules` naming one rule per family, plus tier points; CC-008.3, replacing `ScoringConfigComponent`) | `GameRenderer.InitializeGame` through `GameRulesComponent.From(config)` (mode, `spawnNextColourSystem`, `tier1Points`..`tier4Points`); a resume goes through the same call after the configuration is rebuilt from the save. Never saved | not changed | `BoardStepSystem` |
@@ -103,7 +103,7 @@ A move takes one ECS frame, starting from `WaitingForInput == true`, `GameOver =
 5. **`SaveGameSystem`** saves the game if `WaitingForInput` is false and the game is not over. When `GameOver` (or `LevelComplete`) first becomes true it deletes the save file, once.
 6. **`EndFrameSystem`** sets `WaitingForInput = true`.
 
-`GameRenderer.Update` (a MonoBehaviour) reads the entity data for display. When it sees `MoveCount` increase it starts the jelly wobble in `LastMoveDirection` (`GameRenderer.WobbleOnNewMove`), so no simulation code calls presentation. Because MonoBehaviour `Update` and the ECS groups run at different points in the player loop, the wobble can start one frame after the move.
+`GameRenderer.Update` (a MonoBehaviour) reads the entity data for display. No simulation code calls presentation. Because MonoBehaviour `Update` and the ECS groups run at different points in the player loop, a change can show one frame after the move. (Until CC-018.3 it also started the jelly wobble when `MoveCount` rose.)
 
 New game: `GameRenderer.InitializeGame` creates the singletons and one white indicator block at `(gridWidth / 2, gridHeight / 2)`. The first move moves nothing (indicators never move), turns that indicator into a coloured block and spawns the next indicator.
 

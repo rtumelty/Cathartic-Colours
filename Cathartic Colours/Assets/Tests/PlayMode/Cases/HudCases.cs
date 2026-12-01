@@ -101,43 +101,33 @@ namespace PlayModeTests
         }
 
         [UnityTest, Category("TP_HUD_07")]
-        public IEnumerator TP_HUD_07_GridCellsUseTheProfilesGridColour()
+        public IEnumerator TP_HUD_07_GridUsesTheBoardStylesColours()
         {
+            // CC-018.2: the grid is one quad drawn by the NeonGrid shader, coloured from the BoardStyle (it used to be a
+            // cube per cell tinted by the colour profile's grid colour).
             yield return Driver.StartFromMenu(GameMode.Standard, 4, 4, true);
             yield return Driver.Screenshot("TP-HUD-07");
 
-            Color expected = GameManager.ActiveColorProfile.GridBackgroundColor;
-            Assert.AreEqual(0.66f, expected.r, 0.01f, "The default profile's grid colour is about 0.66 grey.");
-            Assert.AreEqual(expected.r, expected.g, 0.001f);
-            Assert.AreEqual(expected.r, expected.b, 0.001f);
+            var renderer = PresentationRegistry.ActiveGameRenderer;
+            Assert.IsNotNull(renderer, "The gameplay scene has a GameRenderer.");
+            var style = renderer.Style;
+            Assert.IsNotNull(style, "The GameRenderer has a BoardStyle.");
+            Assert.IsNotNull(renderer.GridRenderer, "The grid quad exists.");
 
-            int cells = 0;
-            var propertyBlock = new MaterialPropertyBlock();
-            foreach (var cell in Object.FindObjectsByType<GameObject>())
-            {
-                if (!cell.name.StartsWith("Cell_"))
-                    continue;
-                cells++;
-                Color actual;
-                var mesh = cell.GetComponent<MeshRenderer>();
-                var sprite = cell.GetComponent<SpriteRenderer>();
-                if (mesh != null)
-                {
-                    mesh.GetPropertyBlock(propertyBlock);
-                    actual = propertyBlock.GetColor("_BaseColor");
-                }
-                else if (sprite != null)
-                    actual = sprite.color;
-                else
-                {
-                    Assert.Fail($"{cell.name} has neither a MeshRenderer nor a SpriteRenderer.");
-                    yield break;
-                }
-                Assert.AreEqual(expected.r, actual.r, 0.005f, $"{cell.name} red");
-                Assert.AreEqual(expected.g, actual.g, 0.005f, $"{cell.name} green");
-                Assert.AreEqual(expected.b, actual.b, 0.005f, $"{cell.name} blue");
-            }
-            Assert.AreEqual(16, cells, "Every cell of the 4x4 board was checked, and all look the same.");
+            var material = renderer.GridRenderer.sharedMaterial;
+            AssertColour(style.gridLineColor, material.GetColor("_LineColor"), "line colour");
+            AssertColour(style.cellFill, material.GetColor("_CellFill"), "cell fill");
+            Assert.AreEqual(style.gridLineWidth, material.GetFloat("_LineWidth"), 0.0001f, "line width");
+            Assert.AreEqual(style.gridGlowIntensity, material.GetFloat("_GlowStrength"), 0.0001f, "glow strength");
+            Assert.AreEqual(4f, material.GetVector("_Cells").x, "The grid is 4 cells wide.");
+            Assert.AreEqual(4f, material.GetVector("_Cells").y, "The grid is 4 cells high.");
+        }
+
+        static void AssertColour(Color expected, Color actual, string what)
+        {
+            Assert.AreEqual(expected.r, actual.r, 0.005f, $"{what} red");
+            Assert.AreEqual(expected.g, actual.g, 0.005f, $"{what} green");
+            Assert.AreEqual(expected.b, actual.b, 0.005f, $"{what} blue");
         }
     }
 }

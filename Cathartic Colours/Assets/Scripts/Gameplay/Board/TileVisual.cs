@@ -1,0 +1,70 @@
+using Data;
+using Simulation;
+using UnityEngine;
+
+namespace Gameplay.Board
+{
+    /// <summary>
+    /// The objects that draw one block (CC-018.3): a tile mesh with a halo quad behind it, or, for the next-spawn
+    /// indicator, a ping quad. They belong to a <see cref="TileVisualPool"/>, which creates them once and hands
+    /// them out again, so a move never allocates. The fields are the state last applied, which the pool uses to
+    /// skip work that wouldn't change anything and tests read to check what is on screen.
+    /// </summary>
+    public sealed class TileVisual
+    {
+        internal GameObject Root;
+        internal Transform MeshTransform;
+        internal Transform HaloTransform;
+        internal Transform PingTransform;
+        internal MeshFilter MeshFilter;
+        internal MeshRenderer MeshRenderer;
+        internal MeshRenderer HaloRenderer;
+        internal MeshRenderer PingRenderer;
+
+        internal bool Applied;
+        internal bool InUse;
+        internal Color AppliedColour;
+        internal float AppliedFlash;
+        internal float AppliedBrightness = 1f;
+
+        /// <summary>What the visual is animating (CC-018.4); owned by <see cref="BoardAnimator"/>.</summary>
+        internal readonly TileMotion Motion = new TileMotion();
+        internal bool Animating;
+
+        /// <summary>The board cell the visual stands for (where it rests once its motion ends).</summary>
+        public Vector2Int Cell { get; internal set; }
+
+        /// <summary>Whether a slide, pop, appear or disappear is still running on this visual.</summary>
+        public bool IsAnimating => Animating;
+
+        /// <summary>The visual's animation scale (1 at rest, 0 when grown from nothing or shrunk away).</summary>
+        public Vector3 AnimationScale => Root.transform.localScale;
+
+        /// <summary>Whether this visual is the next-spawn indicator's ping rather than a tile.</summary>
+        public bool IsIndicator { get; internal set; }
+
+        /// <summary>The block colour last drawn (meaningless for the indicator).</summary>
+        public BlockColor Colour { get; internal set; }
+
+        /// <summary>The block size last drawn.</summary>
+        public BlockSize Size { get; internal set; }
+
+        /// <summary>The shape of the tile mesh; null for the indicator, which has no tile shape.</summary>
+        public TileShape? Shape { get; internal set; }
+
+        /// <summary>The mesh the tile is drawn with (null for the indicator).</summary>
+        public Mesh Mesh => IsIndicator || MeshFilter == null ? null : MeshFilter.sharedMesh;
+
+        /// <summary>World position of the cell the visual sits in.</summary>
+        public Vector3 Position => Root.transform.position;
+
+        /// <summary>Width of the tile in world units (its mesh's scale); 0 for the indicator.</summary>
+        public float Width => IsIndicator ? 0f : MeshTransform.localScale.x;
+
+        /// <summary>The brightness the visual is drawn at (1 = full; the game-over dim lowers it, CC-018.6).</summary>
+        public float Brightness => AppliedBrightness;
+
+        /// <summary>Whether the visual is handed out (drawn) rather than waiting in the pool.</summary>
+        public bool IsActive => InUse;
+    }
+}

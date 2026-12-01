@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fc8be782c864a9dadc4df4ab10fa2eb, type: 3}
+  m_Name: DefaultBoardStyle
+  m_EditorClassIdentifier: Assembly-CSharp::Data.BoardStyle
+  gridShader: {fileID: 4800000, guid: 5d4f10856eb386d469f4b36a76b08103, type: 3}
+  backgroundShader: {fileID: 4800000, guid: ad47652f00f856a4084a33612745b672, type: 3}
+  tileShader: {fileID: 4800000, guid: 5aa9a0f544028754fa426b15e0addb9c, type: 3}
+  haloShader: {fileID: 4800000, guid: 08c07a7b286817a4ebd36a43e525f0a5, type: 3}
+  pingShader: {fileID: 4800000, guid: 7e2d94a3c1b84f6d8a5b0c9e3f7a1d24, type: 3}
+  particleShader: {fileID: 4800000, guid: c4e7a1b95d2f4836a0b1d7e93f25c860, type: 3}
+  gridLineColor: {r: 0.25, g: 0.55, b: 1.6, a: 1}
+  gridLineWidth: 0.03
+  gridGlowWidth: 0.07
+  gridGlowIntensity: 0.25
+  cellFill: {r: 0.012, g: 0.016, b: 0.035, a: 1}
+  backgroundTopColor: {r: 0.03, g: 0.02, b: 0.08, a: 1}
+  backgroundBottomColor: {r: 0, g: 0.01, b: 0.03, a: 1}
+  backgroundVignette: 0.5
+  bloomIntensity: 0.8
+  bloomThreshold: 1
+  bloomScatter: 0.65
+  redShape: 0
+  greenShape: 1
+  blueShape: 2
+  yellowShape: 3
+  magentaShape: 4
+  cyanShape: 5
+  whiteShape: 6
+  tileDepth: 0.2
+  tileBevel: 0.075
+  tileSpecular: 0.9
+  haloSize: 1.9
+  smallTile:
+    scale: 0.52
+    depthMultiplier: 0.7
+    bodyTint: 0.1
+    faceGlow: 0.12
+    edgeGlow: 4.5
+    haloStrength: 0.1
+    glowMultiplier: 0.8
+  mediumTile:
+    scale: 0.7
+    depthMultiplier: 1
+    bodyTint: 0.15
+    faceGlow: 1.2
+    edgeGlow: 1.5
+    haloStrength: 0.2
+    glowMultiplier: 1
+  largeTile:
+    scale: 0.88
+    depthMultiplier: 1.35
+    bodyTint: 0.6
+    faceGlow: 0.3
+    edgeGlow: 2.2
+    haloStrength: 0.12
+    glowMultiplier: 1.3
+  tilePulseHz: 0.2
+  tilePulseDepth: 0.12
+  pingColor: {r: 0.7, g: 0.75, b: 0.8, a: 1}
+  pingIntensity: 2.5
+  pingPulseHz: 0.9
+  pingRingSpeed: 0.55
+  pingReach: 1.45
+  pingQuadCells: 1.6
+  pingRevealSeconds: 0.35
+  keyLightEuler: {x: 48, y: 38, z: 0}
+  keyLightColor: {r: 1, g: 0.97, b: 0.93, a: 1}
+  keyLightIntensity: 1.3
+  slideSeconds: 0.12
+  squashSeconds: 0.12
+  squashAmount: 0.12
+  mergePopSeconds: 0.2
+  flashStrength: 1.5
+  appearSeconds: 0.25
+  appearFlipDegrees: 90
+  disappearSeconds: 0.15
+  shockwaveSeconds: 0.35
+  shockwaveCells: 2.6
+  shockwaveStrength: 1.6
+  cascadeStepSeconds: 0.025
+  cascadeCapSeconds: 0.6
+  rippleEnabled: 1
+  rippleReachCells: 8
+  rippleSeconds: 0.8
+  rippleWidthCells: 0.8
+  rippleStrength: 3
+  tierFeedbackEnabled: 1
+  juiceHeavyFromTier: 3
+  shakeEnabled: 1
+  shakeAmplitudeCells: 0.07
+  shakeSeconds: 0.22
+  shakeFrequencyHz: 22
+  shapedParticlesEnabled: 1
+  particleCount: 5
+  heavyParticleCount: 14
+  particleSizeCells: 0.24
+  particleSpeedCells: 2.6
+  particleSeconds: 0.55
+  particleIntensity: 2.5
+  hapticsEnabled: 1
+  hapticLightMilliseconds: 12
+  hapticStrongMilliseconds: 40
+  hapticLightAmplitude: 60
+  hapticStrongAmplitude: 255
+  gameOverSequenceEnabled: 1
+  gameOverDimSpreadSeconds: 0.35
+  gameOverDimSeconds: 0.25
+  gameOverTileLevel: 0.2
+  gameOverFlickerStartSeconds: 0.25
+  gameOverFlickerSeconds: 0.4
+  gameOverGridLevel: 0.15
+  gameOverPanelDelaySeconds: 0.8

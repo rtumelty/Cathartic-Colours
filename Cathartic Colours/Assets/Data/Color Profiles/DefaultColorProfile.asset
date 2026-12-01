@@ -19,15 +19,15 @@ MonoBehaviour:
   - blockColor: 0
     renderColor: {r: 0, g: 0, b: 0, a: 0}
   - blockColor: 1
-    renderColor: {r: 1, g: 0, b: 0, a: 1}
+    renderColor: {r: 1, g: 0.15, b: 0.2, a: 1}
   - blockColor: 2
-    renderColor: {r: 0, g: 1, b: 0, a: 1}
+    renderColor: {r: 0.2, g: 1, b: 0.35, a: 1}
   - blockColor: 4
-    renderColor: {r: 0, g: 0, b: 1, a: 1}
+    renderColor: {r: 0.15, g: 0.35, b: 1, a: 1}
   - blockColor: 3
     renderColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   - blockColor: 5
-    renderColor: {r: 1, g: 0, b: 1, a: 1}
+    renderColor: {r: 1, g: 0.2, b: 0.95, a: 1}
   - blockColor: 6
     renderColor: {r: 0, g: 1, b: 1, a: 1}
   - blockColor: 7

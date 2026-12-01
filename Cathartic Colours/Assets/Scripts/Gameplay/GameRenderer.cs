@@ -2,63 +2,123 @@ using Simulation;
 using System.Collections.Generic;
 using Data;
 using ECS.Components;
+using Gameplay.Board;
 using SaveSystem;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Gameplay
 {
     public class GameRenderer : MonoBehaviour
     {
-        private static readonly int MainColor = Shader.PropertyToID("_MainColor");
-        // The Cell prefab uses URP/Unlit (CellMaterial), whose colour property is _BaseColor.
-        private static readonly int CellBaseColor = Shader.PropertyToID("_BaseColor");
+        // NeonGrid shader properties (CC-018.2).
+        private static readonly int GridCellsId = Shader.PropertyToID("_Cells");
+        private static readonly int GridOriginId = Shader.PropertyToID("_Origin");
+        private static readonly int GridPitchId = Shader.PropertyToID("_Pitch");
+        private static readonly int GridLineColorId = Shader.PropertyToID("_LineColor");
+        private static readonly int GridLineWidthId = Shader.PropertyToID("_LineWidth");
+        private static readonly int GridGlowWidthId = Shader.PropertyToID("_GlowWidth");
+        private static readonly int GridGlowStrengthId = Shader.PropertyToID("_GlowStrength");
+        private static readonly int GridCellFillId = Shader.PropertyToID("_CellFill");
+        private static readonly int GridIntensityId = Shader.PropertyToID("_Intensity");
+        private static readonly int RippleAId = Shader.PropertyToID("_RippleA");
+        private static readonly int RippleBId = Shader.PropertyToID("_RippleB");
+        // NeonBackground shader properties.
+        private static readonly int BackgroundTopId = Shader.PropertyToID("_TopColor");
+        private static readonly int BackgroundBottomId = Shader.PropertyToID("_BottomColor");
+        private static readonly int BackgroundVignetteId = Shader.PropertyToID("_Vignette");
 
-        // Structure to cache all visual components
-        private struct BlockVisual
-        {
-            public GameObject GameObject;
-            public Block Block;
-            public Renderer Renderer;
+        /// <summary>Name of the grid quad's GameObject; there is exactly one while a game runs.</summary>
+        public const string GridObjectName = "NeonGrid";
+        // World units of glow room around the grid's outer lines; the glow has faded to nothing by then.
+        private const float GridGlowMargin = 1.5f;
 
-            public BlockVisual(GameObject gameObject, Block block, Renderer renderer)
-            {
-                GameObject = gameObject;
-                Block = block;
-                Renderer = renderer;
-            }
-        }
-        
         [Header("Configuration")]
         [Tooltip("Fallback configurations - used if GameConfigurationManager is not initialized")]
         [SerializeField] private GameConfiguration fallbackConfiguration;
         [SerializeField] private ColorProfile fallbackColorProfile;
 
-        [Header("Prefabs")]
-        [SerializeField] private GameObject cellPrefab;
-        [SerializeField] private GameObject blockPrefab;
+        [Header("Board look")]
+        [Tooltip("Grid, background, Bloom, tile and light values (CC-018).")]
+        [SerializeField] private BoardStyle boardStyle;
 
         [Header("Grid Settings")]
         [SerializeField] public float cellSize = 1f;
         [SerializeField] public float cellSpacing = 0.1f;
 
-        private Dictionary<Entity, BlockVisual> blockVisuals = new Dictionary<Entity, BlockVisual>();
+        // One visual per block entity, taken from the pool and returned to it when the entity goes (CC-018.3).
+        private readonly Dictionary<Entity, TileVisual> blockVisuals = new Dictionary<Entity, TileVisual>();
+        private readonly HashSet<Entity> existingEntities = new HashSet<Entity>();
+        private readonly List<Entity> removedEntities = new List<Entity>();
+        private TileVisualPool tilePool;
+        // Runs the motion (CC-018.4). A new move finishes every running animation before the next one is planned.
+        private BoardAnimator animator;
+        // The move count drawn last; -1 until the first frame of a game, so a new or resumed board appears without
+        // counting as a move.
+        private int seenMoveCount = -1;
+        // Merges of the last move (mover's cell to target cell), queued by MergeEffectsSystem after the step and
+        // read on the renderer's next Update, together with the new block state.
+        private readonly List<MergeMove> pendingMerges = new List<MergeMove>();
+
+        private struct MergeMove
+        {
+            public Vector2Int From;
+            public Vector2Int To;
+            public ScoreTier Tier;
+            public BlockColor Colour;
+        }
+
+        // Particle bursts waiting for their merge to land (CC-018.6); the list is reused, so a merge allocates nothing.
+        private struct PendingBurst
+        {
+            public TileShape Shape;
+            public Color Colour;
+            public Vector3 Centre;
+            public int Count;
+            public float At;
+        }
+        private readonly List<PendingBurst> pendingBursts = new List<PendingBurst>();
+        // Cells where a clear already drew its shockwave this move, so a heavy merge doesn't draw a second ring.
+        private readonly List<Vector2Int> shockwaveCells = new List<Vector2Int>();
+
+        // CC-018.6 juice: grid ripples, camera shake, shaped particles and the game-over sequence.
+        private readonly GridRipples ripples = new GridRipples();
+        private readonly CameraShake shake = new CameraShake();
+        private MaterialPropertyBlock gridBlock;
+        private ShapedParticles shapedParticles;
+        private Vector3 cameraRest;       // where the camera sits without the shake
+        private bool cameraShaking;       // cameraRest is valid and the camera is (or is about to be) offset from it
+        private Vector2 cameraShakeOffset;
+        private bool gameOverStarted;     // the game over has been seen for this game
+        private bool gameOverRunning;     // its dim and flicker are still going
+        private float gameOverStart;
+        private float gameOverEnd;
+        private bool gameOverPanelReady = true;
+        private GameObject keyLightObject;
+        private bool createdKeyLight;
+        private Light keyLight;
         private int gridHeight;
         private int gridWidth;
-        private GameObject[,] gridCells;
-        private readonly List<GameObject> cellObjects = new List<GameObject>(); // destroyed in CleanUp so a restart doesn't stack grids (CC-029)
-        private MaterialPropertyBlock cellPropertyBlock;
+        // The grid is one quad, made once and reconfigured for each game, so a restart can't stack grids (CC-029).
+        private GameObject gridObject;
+        private MeshRenderer gridRenderer;
+        private Material gridMaterial;
+        private Mesh gridMesh;
+        private GameObject backgroundObject;
+        private Material backgroundMaterial;
+        private Mesh backgroundMesh;
+        private GameObject bloomVolumeObject;
+        private VolumeProfile bloomProfile;
         private EntityManager entityManager;
         private bool entitiesCreated; // set once InitializeGame has made the entities; CleanUp skips ECS work until then (CC-025)
         
         private Entity gameStateEntity;
         private Entity scoreEntity;
 
-        // Move count last seen by UpdateUI; -1 until the first read after a game starts or resumes.
-        private int lastSeenMoveCount = -1;
-        
         private Camera mainCamera;
 
         private void Awake()
@@ -72,11 +132,13 @@ namespace Gameplay
         private void Start()
         {
             SetupUI(); 
+            SetupLook();
             InitializeGame();
         }
 
         private void OnEnable()
         {
+            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
             StartCoroutine(SubscribeToUIEventsWhenReady());
         }
         
@@ -96,6 +158,8 @@ namespace Gameplay
 
         private void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+
             // Unsubscribe from UI manager events
             if (PresentationRegistry.ActiveGameUIManager != null)
             {
@@ -109,6 +173,7 @@ namespace Gameplay
         {
             PresentationRegistry.ActiveGameRenderer = null;
             CleanUp();
+            DestroyLook();
         }
 
         void LoadConfigs()
@@ -214,7 +279,6 @@ namespace Gameplay
             var rulesEntity = entityManager.CreateEntity();
             entityManager.AddComponentData(rulesEntity, GameRulesComponent.From(config));
             entitiesCreated = true;
-            lastSeenMoveCount = -1;
 
             // Update instruction text via UI manager
             if (PresentationRegistry.ActiveGameUIManager != null)
@@ -240,58 +304,202 @@ namespace Gameplay
             UpdateUI();
         }
 
-        private void CreateVisualGrid()
+        /// <summary>The grid quad's renderer (null before a game starts); its bounds cover every cell plus the glow margin.</summary>
+        public Renderer GridRenderer => gridRenderer;
+
+        /// <summary>The board style this renderer draws with (read by tests).</summary>
+        public BoardStyle Style => boardStyle;
+
+        // The neon look that lives for the whole scene: background, Bloom and the post-processing switch.
+        private void SetupLook()
         {
-            DestroyGridCells();
-            cellPropertyBlock ??= new MaterialPropertyBlock();
-            Color gridColor = GameManager.ActiveColorProfile.GridBackgroundColor;
-            gridCells = new GameObject[gridWidth, gridHeight];
-
-            for (int y = 0; y < gridHeight; y++)
+            if (boardStyle == null)
             {
-                for (int x = 0; x < gridWidth; x++)
-                {
-                    Vector3 position = new Vector3(
-                        x * (cellSize + cellSpacing),
-                        y * (cellSize + cellSpacing),
-                        0
-                    );
-
-                    GameObject cell = Instantiate(cellPrefab, position, Quaternion.identity, transform);
-                    cell.name = $"Cell_{x}_{y}";
-                    
-                    var spriteRenderer = cell.GetComponent<SpriteRenderer>();
-                    if (spriteRenderer != null)
-                    {
-                        spriteRenderer.color = gridColor;
-                    }
-
-                    var meshRenderer = cell.GetComponent<MeshRenderer>();
-                    if (meshRenderer != null)
-                    {
-                        // Property block, not renderer.material: avoids a material instance per cell.
-                        meshRenderer.GetPropertyBlock(cellPropertyBlock);
-                        cellPropertyBlock.SetColor(CellBaseColor, gridColor);
-                        meshRenderer.SetPropertyBlock(cellPropertyBlock);
-                    }
-
-                    gridCells[x, y] = cell;
-                    cellObjects.Add(cell);
-                }
+                Debug.LogError("GameRenderer has no BoardStyle assigned; the board keeps the plain camera background.");
+                return;
             }
+
+            BuildBackground();
+            BuildTilesAndLight();
+
+            bloomProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var bloom = bloomProfile.Add<Bloom>(true);
+            bloom.intensity.Override(boardStyle.bloomIntensity);
+            bloom.threshold.Override(boardStyle.bloomThreshold);
+            bloom.scatter.Override(boardStyle.bloomScatter);
+            bloomVolumeObject = new GameObject("Board Bloom Volume");
+            bloomVolumeObject.transform.SetParent(transform, false);
+            var volume = bloomVolumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = bloomProfile;
+
+            mainCamera.allowHDR = true;
+            mainCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         }
 
-        private void DestroyGridCells()
+        // The tile pool and the one directional light the tiles are lit by.
+        private void BuildTilesAndLight()
         {
-            foreach (var cell in cellObjects)
+            if (boardStyle.tileShader == null || boardStyle.haloShader == null || boardStyle.pingShader == null)
             {
-                if (cell != null)
-                {
-                    Destroy(cell);
-                }
+                Debug.LogError("The BoardStyle is missing a tile, halo or ping shader; no blocks will be drawn.");
+                return;
             }
-            cellObjects.Clear();
-            gridCells = null;
+            tilePool = new TileVisualPool(boardStyle, transform, cellSize);
+            animator = new BoardAnimator(tilePool, boardStyle, cellSize);
+            if (boardStyle.particleShader != null)
+                shapedParticles = new ShapedParticles(boardStyle, transform, cellSize);
+
+            // The scene's own directional light is reused (and restyled) so there is exactly one main light.
+            foreach (var candidate in FindObjectsByType<Light>())
+            {
+                if (candidate.type == LightType.Directional) { keyLight = candidate; break; }
+            }
+            if (keyLight == null)
+            {
+                keyLightObject = new GameObject("Board Key Light");
+                keyLightObject.transform.SetParent(transform, false);
+                keyLight = keyLightObject.AddComponent<Light>();
+                keyLight.type = LightType.Directional;
+                createdKeyLight = true;
+            }
+            keyLight.color = boardStyle.keyLightColor;
+            keyLight.intensity = boardStyle.keyLightIntensity;
+            keyLight.shadows = LightShadows.None;
+            keyLight.transform.rotation = Quaternion.Euler(boardStyle.keyLightEuler);
+        }
+
+        private void BuildBackground()
+        {
+            if (boardStyle.backgroundShader == null) return;
+            backgroundMaterial = new Material(boardStyle.backgroundShader) { name = "Board Background" };
+            backgroundMaterial.SetColor(BackgroundTopId, boardStyle.backgroundTopColor);
+            backgroundMaterial.SetColor(BackgroundBottomId, boardStyle.backgroundBottomColor);
+            backgroundMaterial.SetFloat(BackgroundVignetteId, boardStyle.backgroundVignette);
+
+            backgroundMesh = CreateUnitQuad("Board Background Quad");
+            backgroundObject = CreateQuadObject("Board Background", backgroundMesh, backgroundMaterial);
+            backgroundObject.transform.SetParent(mainCamera.transform, false);
+            // Far behind everything, inside the camera's clip range. The shader ignores depth.
+            backgroundObject.transform.localPosition = new Vector3(0f, 0f, mainCamera.farClipPlane * 0.9f);
+            FitBackground();
+        }
+
+        // Keeps the background covering the camera's view; called whenever the camera changes.
+        private void FitBackground()
+        {
+            if (backgroundObject == null || mainCamera == null) return;
+            float height = mainCamera.orthographicSize * 2f;
+            backgroundObject.transform.localScale = new Vector3(height * mainCamera.aspect, height, 1f);
+        }
+
+        // The camera can change shape without the UI recalculating its layout (window resize, the test screenshots
+        // that frame the board for a phone-sized panel), so the background is refitted just before each render.
+        private void OnBeginCameraRendering(ScriptableRenderContext context, Camera renderedCamera)
+        {
+            if (renderedCamera == mainCamera)
+                FitBackground();
+        }
+
+        private void DestroyLook()
+        {
+            animator?.FinishAll();
+            animator = null;
+            shapedParticles?.Dispose();
+            shapedParticles = null;
+            pendingBursts.Clear();
+            FinishShake();
+            tilePool?.Dispose();
+            tilePool = null;
+            if (createdKeyLight) DestroyIfSet(keyLightObject);
+            keyLightObject = null;
+            keyLight = null;
+            createdKeyLight = false;
+            DestroyIfSet(gridObject);
+            DestroyIfSet(gridMaterial);
+            DestroyIfSet(gridMesh);
+            DestroyIfSet(backgroundObject);
+            DestroyIfSet(backgroundMaterial);
+            DestroyIfSet(backgroundMesh);
+            DestroyIfSet(bloomVolumeObject);
+            DestroyIfSet(bloomProfile);
+            gridObject = null;
+            gridRenderer = null;
+            gridMaterial = null;
+            gridMesh = null;
+            backgroundObject = null;
+            backgroundMaterial = null;
+            backgroundMesh = null;
+            bloomVolumeObject = null;
+            bloomProfile = null;
+        }
+
+        private static void DestroyIfSet(Object target)
+        {
+            if (target != null) Destroy(target);
+        }
+
+        // A 1 x 1 quad centred on the origin, with UVs 0..1 (the background shader's gradient runs on them).
+        private static Mesh CreateUnitQuad(string meshName)
+        {
+            var mesh = new Mesh { name = meshName };
+            mesh.SetVertices(new[]
+            {
+                new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
+                new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f)
+            });
+            mesh.SetUVs(0, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) });
+            mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static GameObject CreateQuadObject(string objectName, Mesh mesh, Material material)
+        {
+            var quad = new GameObject(objectName);
+            quad.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var meshRenderer = quad.AddComponent<MeshRenderer>();
+            meshRenderer.sharedMaterial = material;
+            meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            meshRenderer.receiveShadows = false;
+            return quad;
+        }
+
+        // One quad draws every grid line (NeonGrid shader). It is made on the first game and reused after a
+        // restart, only resized for the new board.
+        private void CreateVisualGrid()
+        {
+            if (boardStyle == null || boardStyle.gridShader == null) return;
+
+            if (gridObject == null)
+            {
+                gridMaterial = new Material(boardStyle.gridShader) { name = "Board Grid" };
+                gridMesh = CreateUnitQuad("Board Grid Quad");
+                gridObject = CreateQuadObject(GridObjectName, gridMesh, gridMaterial);
+                gridObject.transform.SetParent(transform, false);
+                gridRenderer = gridObject.GetComponent<MeshRenderer>();
+            }
+
+            float pitch = cellSize + cellSpacing;
+            // The lines run along the edges of the cells; cell (0, 0) is centred on CellCentre(0, 0).
+            Vector3 firstCentre = CellCentre(0, 0);
+            var origin = new Vector2(firstCentre.x - pitch / 2f, firstCentre.y - pitch / 2f);
+            var size = new Vector2(gridWidth * pitch, gridHeight * pitch);
+
+            gridObject.transform.position = new Vector3(origin.x + size.x / 2f, origin.y + size.y / 2f, 0f);
+            gridObject.transform.localScale = new Vector3(size.x + GridGlowMargin * 2f, size.y + GridGlowMargin * 2f, 1f);
+
+            gridMaterial.SetVector(GridCellsId, new Vector4(gridWidth, gridHeight, 0f, 0f));
+            gridMaterial.SetVector(GridOriginId, new Vector4(origin.x, origin.y, 0f, 0f));
+            gridMaterial.SetFloat(GridPitchId, pitch);
+            gridMaterial.SetColor(GridLineColorId, boardStyle.gridLineColor);
+            gridMaterial.SetFloat(GridLineWidthId, boardStyle.gridLineWidth);
+            gridMaterial.SetFloat(GridGlowWidthId, boardStyle.gridGlowWidth);
+            gridMaterial.SetFloat(GridGlowStrengthId, boardStyle.gridGlowIntensity);
+            gridMaterial.SetColor(GridCellFillId, boardStyle.cellFill);
+            gridMaterial.SetFloat(GridIntensityId, 1f); // full brightness: a restart undoes the game-over flicker
+            ripples.Clear();
+            ApplyRipples(Time.time);
         }
 
         private void SpawnInitialBlock()
@@ -308,17 +516,52 @@ namespace Gameplay
 
         private void Update()
         {
+            gameOverPanelReady = true; // UpdateVisuals holds it back while the game-over sequence runs
             UpdateVisuals();
             UpdateUI();
         }
 
+        /// <summary>
+        /// Seconds a tile in this cell waits when many tiles appear with no move (a resumed, restarted or preset
+        /// board): a diagonal sweep from the bottom-left that ends within the style's cap on any board size (CC-018.5).
+        /// </summary>
+        private float CascadeDelay(Vector2Int cell) =>
+            CascadeTiming.Delay(cell.x, cell.y, gridWidth, gridHeight,
+                boardStyle.cascadeStepSeconds, boardStyle.cascadeCapSeconds, boardStyle.appearSeconds);
+
         private void UpdateVisuals()
         {
+            if (tilePool == null) return;
+            float now = Time.time;
+            tilePool.SetTime(now);
+
+            // A new move finishes everything still animating at once, then animates itself (D7): input is never
+            // blocked or delayed, and nothing is left part-way.
+            int moveCount = seenMoveCount;
+            bool gameOver = false;
+            if (gameStateEntity != Entity.Null && entityManager.Exists(gameStateEntity))
+            {
+                var gameState = entityManager.GetComponentData<GameStateComponent>(gameStateEntity);
+                moveCount = gameState.MoveCount;
+                gameOver = gameState.GameOver;
+            }
+            bool firstFrame = seenMoveCount < 0;
+            bool afterMove = !firstFrame && moveCount != seenMoveCount;
+            if (afterMove)
+            {
+                animator.FinishAll();
+                FlushBursts(true);
+                FinishShake();
+            }
+            seenMoveCount = moveCount;
+            shockwaveCells.Clear();
+            float landed = now + boardStyle.slideSeconds; // when this move's slides and merges arrive
+
             var query = entityManager.CreateEntityQuery(typeof(BlockComponent));
             var entities = query.ToEntityArray(Allocator.Temp);
             var blocks = query.ToComponentDataArray<BlockComponent>(Allocator.Temp);
 
-            HashSet<Entity> existingEntities = new HashSet<Entity>();
+            existingEntities.Clear();
 
             for (int i = 0; i < entities.Length; i++)
             {
@@ -326,94 +569,395 @@ namespace Gameplay
                 BlockComponent block = blocks[i];
                 existingEntities.Add(entity);
 
-                if (!blockVisuals.TryGetValue(entity, out BlockVisual visual))
+                var cell = new Vector2Int(block.GridPosition.x, block.GridPosition.y);
+                Vector3 centre = CellCentre(cell.x, cell.y);
+                Color colour = RenderColour(block.Color);
+                bool indicator = block.IsNextColorIndicator;
+
+                if (!blockVisuals.TryGetValue(entity, out TileVisual visual))
                 {
-                    // Create new visual and cache all components
-                    GameObject gameObject = Instantiate(blockPrefab, transform);
-                    Block blockComponent = gameObject.GetComponent<Block>();
-                    Renderer renderer = gameObject.GetComponent<Renderer>();
-                    
-                    if (blockComponent == null)
-                    {
-                        Debug.LogError("Block component not found on blockPrefab!");
-                        Destroy(gameObject);
-                        continue;
-                    }
-
-                    if (renderer == null)
-                    {
-                        Debug.LogError("Renderer component not found on blockPrefab!");
-                        Destroy(gameObject);
-                        continue;
-                    }
-                    
-                    // Use the jelly manager's runtime material copy so the wobble never writes to BlockMaterial.mat.
-                    var jellyMaterial = PresentationRegistry.JellyManager != null
-                        ? PresentationRegistry.JellyManager.RuntimeMaterial
-                        : null;
-                    if (jellyMaterial != null)
-                        renderer.sharedMaterial = jellyMaterial;
-
-                    visual = new BlockVisual(gameObject, blockComponent, renderer);
+                    // A new block grows in where it is (a spawn waits for the move's slides to land). The indicator
+                    // has its own reveal in its shader.
+                    visual = tilePool.Acquire();
                     blockVisuals[entity] = visual;
+                    visual.Root.transform.position = centre;
+                    visual.Cell = cell;
+                    tilePool.ApplyLook(visual, block.Color, block.Size, indicator, colour, true);
+                    if (!indicator)
+                        animator.Appear(visual, afterMove ? landed : now + CascadeDelay(cell));
+                    continue;
                 }
 
-                visual.GameObject.transform.position = CellCentre(block.GridPosition.x, block.GridPosition.y);
+                bool moved = visual.Cell != cell;
+                bool wasIndicator = visual.IsIndicator;
+                bool lookChanged = wasIndicator != indicator ||
+                    (!indicator && (visual.Colour != block.Color || visual.Size != block.Size || visual.AppliedColour != colour));
+                // A merge target waiting for its mover already has its new look queued.
+                if (visual.Animating && visual.Motion.HasPendingLook)
+                    lookChanged = false;
 
-                UpdateBlockVisual(visual, block);
+                if (moved)
+                {
+                    visual.Cell = cell;
+                    if (afterMove && !indicator)
+                        animator.Slide(visual, centre, now);
+                    else
+                        visual.Root.transform.position = centre;
+                }
+
+                if (lookChanged)
+                {
+                    if (wasIndicator && !indicator)
+                    {
+                        // The indicator became a real block: it flips in as a new tile.
+                        tilePool.ApplyLook(visual, block.Color, block.Size, false, colour, false);
+                        animator.Appear(visual, now);
+                    }
+                    else if (afterMove && !indicator && IsMergeTarget(cell))
+                    {
+                        // The target keeps its look until the mover arrives, then pops to the result.
+                        animator.Pop(visual, landed, block.Color, block.Size, colour);
+                    }
+                    else
+                    {
+                        tilePool.ApplyLook(visual, block.Color, block.Size, indicator, colour, moved);
+                    }
+                }
+                else if (moved && indicator)
+                {
+                    tilePool.StartReveal(visual);
+                }
             }
 
-            List<Entity> toRemove = new List<Entity>();
+            removedEntities.Clear();
             foreach (var kvp in blockVisuals)
             {
                 if (!existingEntities.Contains(kvp.Key))
+                    removedEntities.Add(kvp.Key);
+            }
+            foreach (var entity in removedEntities)
+            {
+                TileVisual visual = blockVisuals[entity];
+                blockVisuals.Remove(entity);
+                if (afterMove && TryMergeTarget(visual.Cell, out Vector2Int target))
                 {
-                    kvp.Value.Block.Disappear();
-                    toRemove.Add(kvp.Key);
+                    // The mover of a merge slides into the target and shrinks away there.
+                    animator.MergeInto(visual, CellCentre(target.x, target.y), now);
+                }
+                else if (afterMove && IsMergeTarget(visual.Cell))
+                {
+                    // A clear: the target goes too, once the mover arrives, with a shockwave.
+                    animator.Disappear(visual, landed);
+                    animator.Shockwave(visual.Root.transform.position, visual.AppliedColour, landed);
+                    shockwaveCells.Add(visual.Cell);
+                }
+                else
+                {
+                    animator.Disappear(visual, now);
                 }
             }
-            foreach (var entity in toRemove)
-            {
-                blockVisuals.Remove(entity);
-            }
+            if (afterMove)
+                PlayMergeJuice(now, landed);
+            pendingMerges.Clear();
+
+            animator.Update(now);
+            UpdateBursts(now);
+            ApplyRipples(now);
+            UpdateShake(now);
+            UpdateGameOver(now, gameOver, firstFrame, afterMove, landed);
 
             entities.Dispose();
             blocks.Dispose();
         }
 
-        /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
-        public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
-
-        /// <summary>How many block GameObjects the renderer holds (read by the development state probe, CC-049).</summary>
-        public int BlockVisualCount => blockVisuals.Count;
-
-        private void UpdateBlockVisual(BlockVisual visual, BlockComponent blockComponent)
+        /// <summary>
+        /// Records a merge of the move just made (CC-018.4): the mover's cell and the target's. Called by
+        /// <c>MergeEffectsSystem</c> after the step; the next <see cref="UpdateVisuals"/> animates it.
+        /// </summary>
+        public void QueueMerge(int2 from, int2 to, ScoreTier tier, BlockColor colour)
         {
-            var propertyBlock = new MaterialPropertyBlock();
-            visual.Renderer.GetPropertyBlock(propertyBlock);
-            if (GameManager.ActiveColorProfile != null)
+            pendingMerges.Add(new MergeMove
             {
-                propertyBlock.SetColor(MainColor, GameManager.ActiveColorProfile.GetColor(blockComponent.Color));
+                From = new Vector2Int(from.x, from.y),
+                To = new Vector2Int(to.x, to.y),
+                Tier = tier,
+                Colour = colour,
+            });
+        }
+
+        // ------------------------------------------------------------------ juice (CC-018.6)
+
+        // Everything a move's merges add to the plain pop. Tiers map to a strength (MergeJuice): the ripple's reach and
+        // brightness, the haptic and the particle count scale with it, and from the heavy tier up a merge also gets a
+        // shockwave ring, more particles and a short camera shake. With tier feedback off every merge counts as Tier1.
+        private void PlayMergeJuice(float now, float landed)
+        {
+            if (pendingMerges.Count == 0) return;
+            ScoreTier strongest = ScoreTier.None;
+            float shakeAmplitude = 0f;
+            for (int i = 0; i < pendingMerges.Count; i++)
+            {
+                MergeMove merge = pendingMerges[i];
+                ScoreTier tier = boardStyle.tierFeedbackEnabled ? merge.Tier : ScoreTier.Tier1;
+                if (tier > strongest) strongest = tier;
+                bool heavy = MergeJuice.IsHeavy(tier, boardStyle.juiceHeavyFromTier);
+                float strength = MergeJuice.Strength(tier);
+                Vector3 centre = CellCentre(merge.To.x, merge.To.y);
+                BlockColor blockColour = merge.Colour == BlockColor.None ? BlockColor.White : merge.Colour; // a clear has no result colour
+
+                if (boardStyle.rippleEnabled)
+                {
+                    ripples.Start(new Vector2(merge.To.x + 0.5f, merge.To.y + 0.5f), landed, MergeJuice.RippleReach(boardStyle, tier),
+                        MergeJuice.RippleStrength(boardStyle, tier), boardStyle.rippleSeconds, boardStyle.rippleWidthCells, now);
+                }
+
+                if (heavy && !shockwaveCells.Contains(merge.To))
+                    animator.Shockwave(centre, RenderColour(blockColour), landed);
+
+                if (boardStyle.shapedParticlesEnabled && shapedParticles != null)
+                {
+                    pendingBursts.Add(new PendingBurst
+                    {
+                        Shape = boardStyle.ShapeFor(blockColour),
+                        Colour = RenderColour(blockColour),
+                        Centre = new Vector3(centre.x, centre.y, -3f),
+                        Count = MergeJuice.ParticleCount(boardStyle, tier),
+                        At = landed,
+                    });
+                }
+
+                if (heavy && boardStyle.shakeEnabled)
+                    shakeAmplitude = Mathf.Max(shakeAmplitude, boardStyle.shakeAmplitudeCells * cellSize * strength);
+            }
+
+            if (shakeAmplitude > 0f)
+                StartShake(landed, shakeAmplitude);
+            if (boardStyle.hapticsEnabled && strongest != ScoreTier.None)
+                Haptics.Pulse(MergeJuice.HapticMilliseconds(boardStyle, strongest), MergeJuice.HapticAmplitude(boardStyle, strongest));
+        }
+
+        // Emits the bursts whose merge has landed.
+        private void UpdateBursts(float now)
+        {
+            for (int i = pendingBursts.Count - 1; i >= 0; i--)
+            {
+                if (now < pendingBursts[i].At) continue;
+                PendingBurst burst = pendingBursts[i];
+                pendingBursts.RemoveAt(i);
+                shapedParticles?.Burst(burst.Shape, burst.Colour, burst.Centre, burst.Count);
+            }
+        }
+
+        // Emits every waiting burst now (a new move arrived first) or throws them away (a new game).
+        private void FlushBursts(bool emit)
+        {
+            if (emit && shapedParticles != null)
+            {
+                for (int i = 0; i < pendingBursts.Count; i++)
+                    shapedParticles.Burst(pendingBursts[i].Shape, pendingBursts[i].Colour, pendingBursts[i].Centre, pendingBursts[i].Count);
+            }
+            pendingBursts.Clear();
+        }
+
+        // Hands the ripple arrays to the grid shader when they changed or a ripple has finished.
+        private void ApplyRipples(float now)
+        {
+            if (gridRenderer == null || !ripples.NeedsUpdate(now)) return;
+            ripples.Consume(now);
+            gridBlock ??= new MaterialPropertyBlock();
+            gridRenderer.GetPropertyBlock(gridBlock);
+            gridBlock.SetVectorArray(RippleAId, ripples.A);
+            gridBlock.SetVectorArray(RippleBId, ripples.B);
+            gridRenderer.SetPropertyBlock(gridBlock);
+        }
+
+        private void StartShake(float at, float amplitude)
+        {
+            if (mainCamera == null) return;
+            if (!cameraShaking)
+            {
+                cameraRest = mainCamera.transform.position;
+                cameraShakeOffset = Vector2.zero;
+                cameraShaking = true;
+            }
+            shake.Start(at, boardStyle.shakeSeconds, amplitude, boardStyle.shakeFrequencyHz);
+        }
+
+        // Moves the camera to rest + the shake's offset; when the shake ends the camera goes back to rest exactly.
+        private void UpdateShake(float now)
+        {
+            if (!cameraShaking) return;
+            if (shake.Tick(now))
+            {
+                cameraShakeOffset = shake.Offset(now);
+                mainCamera.transform.position = cameraRest + new Vector3(cameraShakeOffset.x, cameraShakeOffset.y, 0f);
             }
             else
             {
-                // Fallback colors if configuration is missing
-                var color = blockComponent.Color switch
-                {
-                    BlockColor.Red => Color.red,
-                    BlockColor.Green => Color.green,
-                    BlockColor.Blue => Color.blue,
-                    BlockColor.Yellow => Color.yellow,
-                    BlockColor.Cyan => Color.cyan,
-                    BlockColor.Magenta => Color.magenta,
-                    BlockColor.White => Color.white,
-                    _ => Color.white
-                };
-                propertyBlock.SetColor(MainColor, color);
+                FinishShake();
             }
-            visual.Renderer.SetPropertyBlock(propertyBlock);
+        }
 
-            visual.Block.Size = (int)blockComponent.Size;
+        private void FinishShake()
+        {
+            if (cameraShaking && mainCamera != null)
+                mainCamera.transform.position = cameraRest;
+            cameraShaking = false;
+            cameraShakeOffset = Vector2.zero;
+            shake.Cancel();
+        }
+
+        // The game-over sequence: from when the ending move has landed, the tiles dim along the diagonals and the grid
+        // flickers out; the panel waits for its delay. A game that is already over when it loads shows it all at once.
+        private void UpdateGameOver(float now, bool gameOver, bool firstFrame, bool afterMove, float landed)
+        {
+            if (!gameOver)
+            {
+                if (gameOverStarted) ResetGameOver();
+                return;
+            }
+
+            if (!gameOverStarted)
+            {
+                gameOverStarted = true;
+                bool instant = firstFrame || !boardStyle.gameOverSequenceEnabled;
+                gameOverStart = afterMove ? landed : now;
+                gameOverRunning = !instant;
+                gameOverEnd = instant ? now : gameOverStart + GameOverSequence.Duration(boardStyle.gameOverDimSpreadSeconds,
+                    boardStyle.gameOverDimSeconds, boardStyle.gameOverFlickerStartSeconds, boardStyle.gameOverFlickerSeconds,
+                    boardStyle.gameOverPanelDelaySeconds);
+                gameOverPanelAt = instant ? now : gameOverStart + boardStyle.gameOverPanelDelaySeconds;
+                if (instant && boardStyle.gameOverSequenceEnabled)
+                    ApplyGameOverLook(FinishedAge); // loaded already over: the final dim at once (switched off: no dim at all)
+            }
+
+            if (gameOverRunning)
+            {
+                if (now >= gameOverEnd)
+                {
+                    ApplyGameOverLook(FinishedAge);
+                    gameOverRunning = false;
+                }
+                else
+                {
+                    ApplyGameOverLook(now - gameOverStart);
+                }
+            }
+            gameOverPanelReady = now >= gameOverPanelAt;
+        }
+
+        private const float FinishedAge = 1000f;
+        private float gameOverPanelAt;
+
+        // Dims every tile and the grid to how they look this long into the sequence.
+        private void ApplyGameOverLook(float age)
+        {
+            foreach (var visual in blockVisuals.Values)
+            {
+                float delay = GameOverSequence.TileDelay(visual.Cell.x, visual.Cell.y, gridWidth, gridHeight, boardStyle.gameOverDimSpreadSeconds);
+                tilePool.SetBrightness(visual, GameOverSequence.TileBrightness(age, delay, boardStyle.gameOverDimSeconds, boardStyle.gameOverTileLevel));
+            }
+            if (gridMaterial != null)
+            {
+                gridMaterial.SetFloat(GridIntensityId, GameOverSequence.GridBrightness(age, boardStyle.gameOverFlickerStartSeconds,
+                    boardStyle.gameOverFlickerSeconds, boardStyle.gameOverGridLevel));
+            }
+        }
+
+        // Back to full brightness (a restart): tiles and grid.
+        private void ResetGameOver()
+        {
+            gameOverStarted = false;
+            gameOverRunning = false;
+            gameOverPanelReady = true;
+            if (tilePool != null)
+            {
+                foreach (var visual in blockVisuals.Values)
+                    tilePool.SetBrightness(visual, 1f);
+            }
+            if (gridMaterial != null)
+                gridMaterial.SetFloat(GridIntensityId, 1f);
+        }
+
+        private bool IsMergeTarget(Vector2Int cell)
+        {
+            for (int i = 0; i < pendingMerges.Count; i++)
+                if (pendingMerges[i].To == cell) return true;
+            return false;
+        }
+
+        private bool TryMergeTarget(Vector2Int moverCell, out Vector2Int target)
+        {
+            for (int i = 0; i < pendingMerges.Count; i++)
+            {
+                if (pendingMerges[i].From == moverCell)
+                {
+                    target = pendingMerges[i].To;
+                    return true;
+                }
+            }
+            target = default;
+            return false;
+        }
+
+        /// <summary>True when no slide, pop, appear, disappear or shockwave is running (CC-018.4; tests and the probe wait for it).</summary>
+        public bool VisualsIdle => (animator == null || animator.IsIdle) && !shake.Active && !gameOverRunning;
+
+        /// <summary>
+        /// False while the game-over sequence is still running, so <see cref="GameUIManager"/> keeps the game-over panel
+        /// hidden until the tiles have dimmed and the grid has flickered out (CC-018.6). True when the game is not over.
+        /// </summary>
+        public bool GameOverPanelReady => gameOverPanelReady;
+
+        /// <summary>True while the game-over dim and flicker are running.</summary>
+        public bool GameOverSequenceRunning => gameOverRunning;
+
+        /// <summary>Shockwave rings spreading or waiting to start (read by tests, CC-018.6).</summary>
+        public int AnimatorRingCount => animator?.RingCount ?? 0;
+
+        /// <summary>The grid's ripples (read by tests, CC-018.6).</summary>
+        public GridRipples Ripples => ripples;
+
+        /// <summary>The camera shake (read by tests, CC-018.6).</summary>
+        public CameraShake Shake => shake;
+
+        /// <summary>Where the camera sits without the shake: its current position while it is not shaking.</summary>
+        public Vector3 CameraRestPosition => cameraShaking ? cameraRest : (mainCamera != null ? mainCamera.transform.position : Vector3.zero);
+
+        /// <summary>The merge particles' systems; null if the style has no particle shader (read by tests, CC-018.6).</summary>
+        public ShapedParticles ShapedParticles => shapedParticles;
+
+        /// <summary>The grid's brightness (1 = full; the game-over flicker lowers it).</summary>
+        public float GridBrightness => gridMaterial != null ? gridMaterial.GetFloat(GridIntensityId) : 1f;
+
+        /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
+        public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
+
+        /// <summary>The visual drawing each block entity (read by tests).</summary>
+        public IReadOnlyDictionary<Entity, TileVisual> TileVisuals => blockVisuals;
+
+        /// <summary>The pool the visuals come from; null until the look is set up (read by tests).</summary>
+        public TileVisualPool TilePool => tilePool;
+
+        /// <summary>How many block visuals the renderer holds (read by the development state probe, CC-049).</summary>
+        public int BlockVisualCount => blockVisuals.Count;
+
+        // The colour a block is drawn in: the active profile's, or a plain fallback if there is no profile.
+        private static Color RenderColour(BlockColor blockColor)
+        {
+            if (GameManager.ActiveColorProfile != null)
+                return GameManager.ActiveColorProfile.GetColor(blockColor);
+
+            return blockColor switch
+            {
+                BlockColor.Red => Color.red,
+                BlockColor.Green => Color.green,
+                BlockColor.Blue => Color.blue,
+                BlockColor.Yellow => Color.yellow,
+                BlockColor.Cyan => Color.cyan,
+                BlockColor.Magenta => Color.magenta,
+                _ => Color.white
+            };
         }
 
         private void UpdateUI()
@@ -426,23 +970,11 @@ namespace Gameplay
             var gameState = entityManager.GetComponentData<GameStateComponent>(gameStateEntity);
             var score = entityManager.GetComponentData<ScoreComponent>(scoreEntity);
 
-            WobbleOnNewMove(gameState);
-
             // Delegate UI updates to UI manager
             if (PresentationRegistry.ActiveGameUIManager != null)
             {
                 PresentationRegistry.ActiveGameUIManager.UpdateGameState(gameState, score);
             }
-        }
-
-        // The jelly wobbles when the board reports a new accepted move; the simulation never calls presentation.
-        private void WobbleOnNewMove(GameStateComponent gameState)
-        {
-            if (lastSeenMoveCount >= 0 && gameState.MoveCount > lastSeenMoveCount && PresentationRegistry.JellyManager != null)
-            {
-                PresentationRegistry.JellyManager.StartWobble(new Vector2(gameState.LastMoveDirection.x, gameState.LastMoveDirection.y));
-            }
-            lastSeenMoveCount = gameState.MoveCount;
         }
 
         private void CleanUp()
@@ -482,17 +1014,22 @@ namespace Gameplay
             }
             entitiesCreated = false;
 
-            // Clean up visuals
-            foreach (var visual in blockVisuals.Values)
+            // Finish every animation (shrinking visuals go back to the pool), then hand the rest back for the next game.
+            animator?.FinishAll();
+            pendingMerges.Clear();
+            FlushBursts(false);
+            shapedParticles?.Clear();
+            ripples.Clear();
+            ApplyRipples(Time.time);
+            FinishShake();
+            ResetGameOver();
+            seenMoveCount = -1;
+            if (tilePool != null)
             {
-                if (visual.GameObject != null)
-                {
-                    Destroy(visual.GameObject);
-                }
+                foreach (var visual in blockVisuals.Values)
+                    tilePool.Release(visual);
             }
             blockVisuals.Clear();
-
-            DestroyGridCells();
         }
         
         public void RestartGame()
@@ -546,7 +1083,15 @@ namespace Gameplay
                 -10
             );
             
-            mainCamera.transform.position = gridCenter + new Vector3(0, -verticalShiftInWorldUnits, 0);
+            Vector3 rest = gridCenter + new Vector3(0, -verticalShiftInWorldUnits, 0);
+            if (cameraShaking)
+            {
+                // A shake is running: the layout moves where the camera rests, the shake stays on top of it.
+                cameraRest = rest;
+                rest += new Vector3(cameraShakeOffset.x, cameraShakeOffset.y, 0f);
+            }
+            mainCamera.transform.position = rest;
+            FitBackground();
         }
     }
 }

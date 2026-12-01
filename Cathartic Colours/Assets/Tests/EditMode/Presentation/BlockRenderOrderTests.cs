@@ -1,59 +1,63 @@
+using Data;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Gameplay.Tests
 {
     /// <summary>
-    /// CC-049: blocks must draw after the grid cells. The jelly shader is opaque but never writes depth (so the
-    /// wobbling spheres aren't clipped by the cell cubes they touch), which means nothing stops a cell drawn later
-    /// from covering a block. With both in the opaque queue the order was up to Unity's sort, and on Android a
-    /// resumed game drew every block under its cell. The block material's render queue puts blocks after cells.
+    /// The draw order of the board (CC-049, rewritten in CC-018.3). The old blocks (the jelly shader) were opaque
+    /// but never wrote depth, so the order against the grid was a render-queue trick (CC-049). Tiles are now real
+    /// opaque meshes that write depth, in the opaque queue. The grid, the halos and the indicator are additive
+    /// quads that come after them: the grid's own queue is "Transparent-10", and it tests depth, so a tile in front
+    /// hides the grid's glow instead of being covered by it. The merge particles (transparent) still draw over all.
     /// </summary>
     public class BlockRenderOrderTests
     {
-        private static Material PrefabMaterial(string path)
+        const string StylePath = "Assets/Data/Board Styles/DefaultBoardStyle.asset";
+
+        BoardStyle style;
+        Material tile, grid, halo, ping;
+
+        [SetUp]
+        public void SetUp()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            Assert.IsNotNull(prefab, $"{path} not found");
-            var renderer = prefab.GetComponent<Renderer>();
-            Assert.IsNotNull(renderer, $"{path} has no renderer");
-            Assert.IsNotNull(renderer.sharedMaterial, $"{path} has no material");
-            return renderer.sharedMaterial;
+            style = AssetDatabase.LoadAssetAtPath<BoardStyle>(StylePath);
+            Assert.IsNotNull(style, $"{StylePath} not found");
+            tile = new Material(style.tileShader);
+            grid = new Material(style.gridShader);
+            halo = new Material(style.haloShader);
+            ping = new Material(style.pingShader);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var material in new[] { tile, grid, halo, ping })
+                if (material != null) Object.DestroyImmediate(material);
         }
 
         [Test]
-        public void Blocks_DrawAfterGridCells()
+        public void Tiles_AreOpaqueAndDrawBeforeEverythingAdditive()
         {
-            var block = PrefabMaterial("Assets/Prefabs/Block.prefab");
-            var cell = PrefabMaterial("Assets/Prefabs/Cell.prefab");
-
-            Assert.Greater(block.renderQueue, cell.renderQueue,
-                $"{block.name} (queue {block.renderQueue}) must draw after {cell.name} (queue {cell.renderQueue})");
+            Assert.AreEqual("Opaque", tile.GetTag("RenderType", false), "the tile shader is opaque, so it writes depth");
+            Assert.LessOrEqual(tile.renderQueue, (int)RenderQueue.GeometryLast, $"tiles (queue {tile.renderQueue}) are in the opaque queue");
+            Assert.Greater(grid.renderQueue, tile.renderQueue, "the grid draws after the tiles, so they hide its glow");
         }
 
         [Test]
-        public void Blocks_DrawBeforeTransparentEffects()
+        public void GridHalosAndIndicator_DrawAfterTheOpaqueTiles()
         {
-            // The merge particles and other transparent effects (queue 3000 and up) still draw over the blocks.
-            var block = PrefabMaterial("Assets/Prefabs/Block.prefab");
-            Assert.Less(block.renderQueue, (int)UnityEngine.Rendering.RenderQueue.Transparent);
+            foreach (var material in new[] { grid, halo, ping })
+                Assert.Greater(material.renderQueue, (int)RenderQueue.GeometryLast, $"{material.shader.name} (queue {material.renderQueue}) draws after the opaque queue");
         }
 
         [Test]
-        public void JellyRuntimeCopy_KeepsTheRenderQueue()
+        public void Tiles_DrawBeforeTransparentEffects()
         {
-            // JellyManager draws blocks with a copy of the material, made with new Material(...).
-            var block = PrefabMaterial("Assets/Prefabs/Block.prefab");
-            var copy = new Material(block);
-            try
-            {
-                Assert.AreEqual(block.renderQueue, copy.renderQueue);
-            }
-            finally
-            {
-                Object.DestroyImmediate(copy);
-            }
+            // The merge particles and other transparent effects (queue 3000 and up) still draw over the tiles.
+            Assert.Less(tile.renderQueue, (int)RenderQueue.Transparent);
         }
     }
 }

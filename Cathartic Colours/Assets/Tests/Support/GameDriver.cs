@@ -490,7 +490,16 @@ namespace TestSupport
         /// </summary>
         public IEnumerator Move(Direction direction)
         {
-            yield return Press(ArrowKey(direction));
+            yield return Press(ArrowKey(direction), true);
+        }
+
+        /// <summary>
+        /// One arrow-key move that returns as soon as the board has handled it, without waiting for the game-over
+        /// sequence (CC-018.6) when the move ends the game. For tests that watch that sequence run.
+        /// </summary>
+        public IEnumerator MoveWithoutSettling(Direction direction)
+        {
+            yield return Press(ArrowKey(direction), false);
         }
 
         /// <summary>One move with a WASD key instead of the arrows.</summary>
@@ -580,13 +589,13 @@ namespace TestSupport
             }
         }
 
-        IEnumerator Press(ButtonControl button)
+        IEnumerator Press(ButtonControl button, bool settleGameOver = true)
         {
-            yield return Hold(() => input.Press(button), () => input.Release(button), 0);
+            yield return Hold(() => input.Press(button), () => input.Release(button), 0, settleGameOver);
         }
 
         /// <summary>The shared move step: apply the input, wait until the board has handled it, hold, release, settle.</summary>
-        IEnumerator Hold(Action apply, Action release, float holdSeconds)
+        IEnumerator Hold(Action apply, Action release, float holdSeconds, bool settleGameOver = true)
         {
             apply();
             yield return WaitForStep();
@@ -595,6 +604,13 @@ namespace TestSupport
             release();
             yield return null;
             yield return null;
+            // A move that ends the game starts the game-over sequence (CC-018.6): the tiles dim and the grid flickers
+            // before the panel shows. Wait for it, so the panel is up when the move returns, as it was before.
+            if (settleGameOver && PlayModeTestSupport.Count<GameStateComponent>() > 0 && IsGameOver)
+            {
+                yield return WaitForVisualsIdle();
+                yield return null;
+            }
         }
 
         /// <summary>Waits two frames: the input update that raises the move, then BoardStepSystem, ClearMoveDirectionSystem and EndFrameSystem.</summary>
@@ -671,6 +687,7 @@ namespace TestSupport
         /// </summary>
         public IEnumerator Screenshot(string name, float settleSeconds = 0.7f)
         {
+            yield return WaitForVisualsIdle();
             if (settleSeconds > 0)
                 yield return new WaitForSeconds(settleSeconds);
             Directory.CreateDirectory(ReportFolder);
@@ -785,6 +802,25 @@ namespace TestSupport
         public List<string> AudioEvents() => AudioEventRecorderSystem.Take();
 
         // ---------------------------------------------------------------- waiting
+
+        /// <summary>
+        /// Waits until the board's tiles have finished sliding, popping, appearing and shrinking away (CC-018.4), so
+        /// every visual rests at its block's cell at full size. Time-based (animations run on game time, and batchmode
+        /// frames are very short); fails after <paramref name="timeoutSeconds"/>. Returns at once outside a game.
+        /// </summary>
+        public static IEnumerator WaitForVisualsIdle(float timeoutSeconds = 5f)
+        {
+            float deadline = Time.realtimeSinceStartup + timeoutSeconds;
+            while (true)
+            {
+                var renderer = PresentationRegistry.ActiveGameRenderer;
+                if (renderer == null || renderer.VisualsIdle)
+                    yield break;
+                if (Time.realtimeSinceStartup > deadline)
+                    throw new TimeoutException($"Tiles were still animating after {timeoutSeconds} s.");
+                yield return null;
+            }
+        }
 
         /// <summary>Waits until the condition holds, or throws after <paramref name="timeoutFrames"/> frames naming what it waited for.</summary>
         public static IEnumerator WaitUntil(Func<bool> condition, string what, int timeoutFrames = TimeoutFrames)

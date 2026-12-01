@@ -11,7 +11,6 @@ public static class PresentationRegistry
     public static GameRenderer ActiveGameRenderer { get; set; }
     public static GameUIManager ActiveGameUIManager { get; set; }
     public static PointsParticleSpawner ActivePointsParticleSpawner { get; set; }
-    public static JellyManager JellyManager { get; set; }
 
     /// <summary>
     /// Reset static fields on play mode entry (handles Fast Enter Play Mode)
@@ -22,6 +21,5 @@ public static class PresentationRegistry
         ActiveGameRenderer = null;
         ActiveGameUIManager = null;
         ActivePointsParticleSpawner = null;
-        JellyManager = null;
     }
 }
