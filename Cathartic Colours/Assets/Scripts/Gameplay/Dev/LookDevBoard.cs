@@ -30,12 +30,14 @@ namespace Gameplay.Dev
         [SerializeField] private Shader gridShader;
         [SerializeField] private Shader haloShader;
         [SerializeField] private Shader backgroundShader;
+        [SerializeField] private Shader indicatorShader;
         [SerializeField] private ColorProfile colorProfile;
         [SerializeField] private bool runBenchmarkOnStart = true;
         [SerializeField] private float warmUpSeconds = 3f;
         [SerializeField] private float measureSeconds = 8f;
 
         const float ShowSeconds = 5f;
+        const float IndicatorShowSeconds = 16f;
         const float IndicatorPulseHz = 0.9f;
         const float BlockPulseHz = 0.2f, BlockPulseDepth = 0.12f;
         const int Columns = 5, Rows = 5;
@@ -54,6 +56,22 @@ namespace Gameplay.Dev
         static readonly int CellsId = Shader.PropertyToID("_Cells");
         static readonly int OriginId = Shader.PropertyToID("_Origin");
         static readonly int PitchId = Shader.PropertyToID("_Pitch");
+        static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        static readonly int StyleId = Shader.PropertyToID("_Style");
+        static readonly int AnimTimeId = Shader.PropertyToID("_AnimTime");
+        static readonly int AppearId = Shader.PropertyToID("_Appear");
+
+        static readonly int VertsId = Shader.PropertyToID("_Verts");
+        static readonly int VertCountId = Shader.PropertyToID("_VertCount");
+
+        /// <summary>
+        /// Candidate indicator approaches (NeonIndicator shader styles). Each shows the incoming tile's shape and
+        /// colour (Ronan, 2026-12-01), so the showcase draws every approach for every colour: one row per approach.
+        /// </summary>
+        static readonly string[] IndicatorNames = { "Brackets + ghost", "Marching dashes", "Ping", "Hazard stripes", "Hologram" };
+        const float IndicatorRevealSeconds = 0.35f, IndicatorReplaySeconds = 3f;
+        /// <summary>Where the showcase grid sits, well clear of the main board.</summary>
+        static readonly Vector3 ShowcaseOrigin = new Vector3(30f, 0f, 0f);
 
         /// <summary>The shape proposed for each colour (feature page D4).</summary>
         static readonly Dictionary<BlockColor, TileShape> Shapes = new Dictionary<BlockColor, TileShape>
@@ -173,7 +191,11 @@ namespace Gameplay.Dev
         Bloom bloom;
         int lookIndex;
         bool busyLayout;
-        bool bloomOn = true, texturesOn = true;
+        bool showingIndicators;
+        float revealStart;
+        Material indicatorMaterial, showcaseGridMaterial;
+        readonly List<MeshRenderer> showcaseObjects = new List<MeshRenderer>();
+        bool bloomOn = true, texturesOn = false; // copies off, as decided in ADR-008
         bool benchmarkRunning;
         bool hideOverlay;
         string status = "";
@@ -190,11 +212,15 @@ namespace Gameplay.Dev
             BuildBackground();
             BuildGrid();
             BuildTiles();
+            BuildIndicators();
+            lookIndex = 1; // look D, which Ronan chose (2026-12-01)
             ApplyLook();
             ApplyRenderToggles();
 
             if (runBenchmarkOnStart)
                 StartCoroutine(Benchmark());
+            else
+                ShowIndicators();
         }
 
         void OnDestroy()
@@ -222,10 +248,7 @@ namespace Gameplay.Dev
             cam.allowHDR = true;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 50f;
-            Vector3 centre = new Vector3((Columns - 1) * Pitch / 2f, (Rows - 1) * Pitch / 2f, -10f);
-            cameraObject.transform.position = centre;
-            float boardWidth = Columns * Pitch + 0.4f;
-            cam.orthographicSize = Mathf.Max(boardWidth / cam.aspect, Rows * Pitch + 0.4f) / 2f;
+            FrameBoard();
             cameraData = cam.GetUniversalAdditionalCameraData();
             cameraData.renderPostProcessing = true;
 
@@ -246,14 +269,31 @@ namespace Gameplay.Dev
             volume.sharedProfile = profile;
         }
 
+        void FrameBoard()
+        {
+            cam.transform.position = new Vector3((Columns - 1) * Pitch / 2f, (Rows - 1) * Pitch / 2f, -10f);
+            float boardWidth = Columns * Pitch + 0.4f;
+            cam.orthographicSize = Mathf.Max(boardWidth / cam.aspect, Rows * Pitch + 0.4f) / 2f;
+            FitBackground();
+        }
+
+        Transform background;
+
+        void FitBackground()
+        {
+            if (background == null) return;
+            float height = cam.orthographicSize * 2f;
+            background.localScale = new Vector3(height * cam.aspect, height, 1f);
+        }
+
         void BuildBackground()
         {
             backgroundMaterial = NewMaterial(backgroundShader);
             var quad = CreateQuad("Background", backgroundMaterial, 1f);
             quad.transform.SetParent(cam.transform, false);
             quad.transform.localPosition = new Vector3(0f, 0f, cam.farClipPlane * 0.9f);
-            float height = cam.orthographicSize * 2f;
-            quad.transform.localScale = new Vector3(height * cam.aspect, height, 1f);
+            background = quad.transform;
+            FitBackground();
         }
 
         void BuildGrid()
@@ -334,8 +374,87 @@ namespace Gameplay.Dev
         /// Tidy layout: every colour and size in order. Busy layout: the same tiles with colours and sizes drawn at
         /// random (fixed seed) and shuffled across the board, like a crowded game, to judge readability.
         /// </summary>
+        void BuildIndicators()
+        {
+            indicatorMaterial = NewMaterial(indicatorShader);
+            int columns = Colours.Length, rows = IndicatorNames.Length;
+
+            var showcaseGrid = NewMaterial(gridShader);
+            var grid = CreateQuad("Showcase Grid", showcaseGrid, 1f);
+            var origin = new Vector2(ShowcaseOrigin.x - Pitch / 2f, ShowcaseOrigin.y - Pitch / 2f);
+            var size = new Vector2(columns * Pitch, rows * Pitch);
+            grid.transform.position = new Vector3(origin.x + size.x / 2f, origin.y + size.y / 2f, 0f);
+            grid.transform.localScale = new Vector3(size.x + 3f, size.y + 3f, 1f);
+            showcaseGrid.SetVector(CellsId, new Vector4(columns, rows, 0f, 0f));
+            showcaseGrid.SetVector(OriginId, new Vector4(origin.x, origin.y, 0f, 0f));
+            showcaseGrid.SetFloat(PitchId, Pitch);
+            showcaseGridMaterial = showcaseGrid;
+            showcaseObjects.Add(grid.GetComponent<MeshRenderer>());
+
+            var verts = new Vector4[48];
+            for (int row = 0; row < rows; row++)
+            {
+                for (int column = 0; column < columns; column++)
+                {
+                    BlockColor colour = Colours[column];
+                    var quad = CreateQuad($"Indicator {IndicatorNames[row]} {colour}", indicatorMaterial, 1f);
+                    quad.transform.position = ShowcaseOrigin + new Vector3(column * Pitch, (rows - 1 - row) * Pitch, -0.01f);
+
+                    Vector2[] outline = TileOutlines.For(Shapes[colour]);
+                    System.Array.Clear(verts, 0, verts.Length);
+                    for (int i = 0; i < outline.Length && i < verts.Length; i++)
+                        verts[i] = outline[i];
+
+                    var renderer = quad.GetComponent<MeshRenderer>();
+                    var properties = new MaterialPropertyBlock();
+                    properties.SetFloat(StyleId, row);
+                    properties.SetVectorArray(VertsId, verts);
+                    properties.SetFloat(VertCountId, Mathf.Min(outline.Length, verts.Length));
+                    properties.SetColor(BaseColorId, ColourFor(colour, true));
+                    renderer.SetPropertyBlock(properties);
+                    showcaseObjects.Add(renderer);
+                }
+            }
+            foreach (var renderer in showcaseObjects)
+                renderer.enabled = false;
+        }
+
+        /// <summary>Layouts the left third of the screen cycles through: tidy, busy, the indicator showcase.</summary>
+        void NextLayout()
+        {
+            if (showingIndicators) ApplyLayout(false);
+            else if (busyLayout) ShowIndicators();
+            else ApplyLayout(true);
+        }
+
+        void ShowIndicators()
+        {
+            showingIndicators = true;
+            foreach (var renderer in showcaseObjects)
+                renderer.enabled = true;
+            gridMaterial.SetFloat(IntensityId, 0f);
+            // Frame the showcase grid, with room for the row and column labels.
+            int columns = Colours.Length, rows = IndicatorNames.Length;
+            // One extra column on the left for the row numbers.
+            cam.transform.position = ShowcaseOrigin + new Vector3((columns - 2) * Pitch / 2f, (rows - 1) * Pitch / 2f - Pitch, -10f);
+            cam.orthographicSize = Mathf.Max(((columns + 1) * Pitch + 0.4f) / cam.aspect, rows * Pitch + 6f) / 2f;
+            FitBackground();
+            revealStart = Time.time;
+        }
+
+        void HideIndicators()
+        {
+            showingIndicators = false;
+            foreach (var renderer in showcaseObjects)
+                renderer.enabled = false;
+            if (gridMaterial != null)
+                gridMaterial.SetFloat(IntensityId, 1f);
+            FrameBoard();
+        }
+
         void ApplyLayout(bool busy)
         {
+            HideIndicators();
             var random = new System.Random(18);
             var cells = new List<int>();
             for (int i = 0; i < Columns * Rows; i++) cells.Add(i);
@@ -461,6 +580,15 @@ namespace Gameplay.Dev
                 tile.Renderer.SetPropertyBlock(block);
             }
 
+            if (showingIndicators)
+            {
+                // Each candidate replays its reveal every few seconds, as if a move had just placed it.
+                if (Time.time - revealStart > IndicatorReplaySeconds)
+                    revealStart = Time.time;
+                indicatorMaterial.SetFloat(AnimTimeId, Time.time);
+                indicatorMaterial.SetFloat(AppearId, Mathf.Clamp01((Time.time - revealStart) / IndicatorRevealSeconds));
+            }
+
             FrameTimingManager.CaptureFrameTimings();
             if (FrameTimingManager.GetLatestTimings(1, timings) > 0 && timings[0].gpuFrameTime > 0)
                 smoothedGpu = Mathf.Lerp(smoothedGpu, (float)timings[0].gpuFrameTime, 0.05f);
@@ -479,7 +607,7 @@ namespace Gameplay.Dev
             float y = pointer.position.ReadValue().y / Screen.height;
             if (y > 0.8f) bloomOn = !bloomOn;
             else if (y < 0.2f) texturesOn = !texturesOn;
-            else if (pointer.position.ReadValue().x < Screen.width / 3f) ApplyLayout(!busyLayout);
+            else if (pointer.position.ReadValue().x < Screen.width / 3f) NextLayout();
             else { lookIndex = (lookIndex + 1) % Looks.Length; ApplyLook(); }
             ApplyRenderToggles();
             Debug.Log($"{LogTag} switched look={lookIndex} bloom={(bloomOn ? 1 : 0)} textures={(texturesOn ? 1 : 0)}");
@@ -522,8 +650,11 @@ namespace Gameplay.Dev
                     yield return Capture($"lookdev_{Looks[i].Name[0]}{(busy ? "_busy" : "")}");
                 }
             }
-            lookIndex = 0;
-            ApplyLayout(false);
+            // The indicator candidates, held long enough for a screen recording of several reveals.
+            lookIndex = 1;
+            ShowIndicators();
+            Debug.Log($"{LogTag} record indicators");
+            yield return new WaitForSecondsRealtime(IndicatorShowSeconds);
 
             bloomOn = true;
             ApplyRenderToggles();
@@ -582,6 +713,8 @@ namespace Gameplay.Dev
 
         void OnGUI()
         {
+            if (showingIndicators)
+                DrawIndicatorLabels();
             if (hideOverlay)
                 return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
@@ -589,6 +722,33 @@ namespace Gameplay.Dev
             string text = $"{Looks[lookIndex].Name}{(busyLayout ? " · busy board" : "")} (tap left: layout)\nBloom {(bloomOn ? "on" : "off")} (tap top) · copies {(texturesOn ? "on" : "off")} (tap bottom)\n" +
                           $"{smoothedFps:F0} fps · GPU {smoothedGpu:F1} ms  {status}";
             GUI.Label(new Rect(20, 20, Screen.width - 40, Screen.height * 0.12f), text, style);
+        }
+
+        void DrawIndicatorLabels()
+        {
+            var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.015f), alignment = TextAnchor.LowerLeft };
+            style.normal.textColor = Color.white;
+            int columns = Colours.Length, rows = IndicatorNames.Length;
+            var numberStyle = new GUIStyle(style) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(Screen.height * 0.022f) };
+            for (int row = 0; row < rows; row++)
+            {
+                Vector3 screen = cam.WorldToScreenPoint(ShowcaseOrigin + new Vector3(-Pitch, (rows - 1 - row) * Pitch, 0f));
+                float size = Screen.height * 0.04f;
+                GUI.Label(new Rect(screen.x - size / 2f, Screen.height - screen.y - size / 2f, size, size), (row + 1).ToString(), numberStyle);
+            }
+            var legendStyle = new GUIStyle(style) { alignment = TextAnchor.UpperLeft, fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
+            var legend = new StringBuilder();
+            for (int row = 0; row < rows; row++)
+                legend.Append(row + 1).Append("  ").AppendLine(IndicatorNames[row]);
+            Vector3 below = cam.WorldToScreenPoint(ShowcaseOrigin + new Vector3(0f, -Pitch * 1.1f, 0f));
+            GUI.Label(new Rect(Screen.width * 0.08f, Screen.height - below.y, Screen.width * 0.9f, Screen.height * 0.2f), legend.ToString(), legendStyle);
+            var columnStyle = new GUIStyle(style) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(Screen.height * 0.012f) };
+            for (int column = 0; column < columns; column++)
+            {
+                Vector3 screen = cam.WorldToScreenPoint(ShowcaseOrigin + new Vector3(column * Pitch, -Pitch / 2f, 0f));
+                float width = Screen.width / (float)columns;
+                GUI.Label(new Rect(screen.x - width / 2f, Screen.height - screen.y + 4f, width, Screen.height * 0.03f), Colours[column].ToString(), columnStyle);
+            }
         }
     }
 }

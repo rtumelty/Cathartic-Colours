@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1957797969
+--- !u!1 &1104127604
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1957797971}
-  - component: {fileID: 1957797970}
+  - component: {fileID: 1104127606}
+  - component: {fileID: 1104127605}
   m_Layer: 0
   m_Name: LookDev
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1957797970
+--- !u!114 &1104127605
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1957797969}
+  m_GameObject: {fileID: 1104127604}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64776d52471125e459c3a2e265011d77, type: 3}
@@ -152,17 +152,18 @@ MonoBehaviour:
   gridShader: {fileID: 4800000, guid: 5d4f10856eb386d469f4b36a76b08103, type: 3}
   haloShader: {fileID: 4800000, guid: 08c07a7b286817a4ebd36a43e525f0a5, type: 3}
   backgroundShader: {fileID: 4800000, guid: ad47652f00f856a4084a33612745b672, type: 3}
+  indicatorShader: {fileID: 4800000, guid: 03390b87817e63a48a64acfc7e6a92b5, type: 3}
   colorProfile: {fileID: 11400000, guid: 49a37da81e2534f7c985e516a6703ca0, type: 2}
-  runBenchmarkOnStart: 1
+  runBenchmarkOnStart: 0
   warmUpSeconds: 3
   measureSeconds: 8
---- !u!4 &1957797971
+--- !u!4 &1104127606
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1957797969}
+  m_GameObject: {fileID: 1104127604}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -175,4 +176,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1957797971}
+  - {fileID: 1104127606}

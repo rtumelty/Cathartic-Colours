@@ -16,7 +16,7 @@ namespace CatharticColours.Build
     ///   Unity.exe -batchmode -quit -projectPath "Cathartic Colours" -buildTarget Android
     ///     -executeMethod CatharticColours.Build.LookDevBuild.CommandLine -logFile &lt;log&gt;
     ///
-    /// The scene (<see cref="ScenePath"/>) is created if it is missing; it holds one object with the
+    /// The scene (<see cref="ScenePath"/>) is regenerated on every build; it holds one object with the
     /// <c>Gameplay.Dev.LookDevBoard</c> component, which builds everything else at run time. The build turns
     /// on frame timing stats (for the GPU times) for the look-dev app only and puts the project's settings back
     /// afterwards. Exit codes: 0 success, 1 failure.
@@ -36,7 +36,7 @@ namespace CatharticColours.Build
             int code = 1;
             try
             {
-                CreateScene(overwrite: false);
+                CreateScene(overwrite: true); // generated: rebuilt every time so new fields are always wired
                 code = Build();
             }
             catch (Exception e)
@@ -66,7 +66,11 @@ namespace CatharticColours.Build
                 Assign(serialized, "gridShader", Shader.Find("CatharticColours/NeonGrid"));
                 Assign(serialized, "haloShader", Shader.Find("CatharticColours/NeonHalo"));
                 Assign(serialized, "backgroundShader", Shader.Find("CatharticColours/NeonBackground"));
+                Assign(serialized, "indicatorShader", Shader.Find("CatharticColours/NeonIndicator"));
                 Assign(serialized, "colorProfile", AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/Color Profiles/DefaultColorProfile.asset"));
+                // Ronan reviews with the app in hand, so it opens on the indicator showcase; the benchmark is
+                // switched back on for measurements.
+                serialized.FindProperty("runBenchmarkOnStart").boolValue = false;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
