@@ -233,4 +233,5 @@ Ronan's choices, 2026-12-01.
 - 2026-12-01: CC-018.1 spike done; Bloom 2.9 ms GPU on the S23 at 60 fps; waiting for Ronan's look choice (MANUAL 1)
 - 2026-12-01: MANUAL 1 done: Look A with the neon palette, size style D, slow pulse, size-aware ping; ADR-008 Accepted
 - 2026-12-01: CC-018.2 and CC-018.3 done; TP-DROID-15 passes on the S23 (30 blocks of the owner's resumed game, and a new game), after it was changed to measure the empty-cell colour on screen
+- 2026-12-01: CC-018.5 done: resumed, restarted and preset boards cascade in diagonally from the bottom-left within 0.6 s
 - 2026-12-01: CC-018.4 done: slides, merges, clears with a shockwave, appears and disappears, finished at once by a new move; 60 fps on phones

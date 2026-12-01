@@ -169,6 +169,12 @@ namespace Data
         [Tooltip("Glow strength of the shockwave ring at its start.")]
         [Min(0f)] public float shockwaveStrength = 1.6f;
 
+        [Header("Cascades (CC-018.5): many tiles appearing at once, with no move, sweep in from the bottom-left")]
+        [Tooltip("Seconds between one diagonal of cells and the next in a cascade. Shortened on big boards to keep to the cap.")]
+        [Min(0f)] public float cascadeStepSeconds = 0.025f;
+        [Tooltip("The longest a whole cascade takes, from the first tile starting to the last one finishing its appear.")]
+        [Min(0f)] public float cascadeCapSeconds = 0.6f;
+
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch
         {

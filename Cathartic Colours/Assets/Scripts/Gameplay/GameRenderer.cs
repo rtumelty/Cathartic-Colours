@@ -479,6 +479,14 @@ namespace Gameplay
             UpdateUI();
         }
 
+        /// <summary>
+        /// Seconds a tile in this cell waits when many tiles appear with no move (a resumed, restarted or preset
+        /// board): a diagonal sweep from the bottom-left that ends within the style's cap on any board size (CC-018.5).
+        /// </summary>
+        private float CascadeDelay(Vector2Int cell) =>
+            CascadeTiming.Delay(cell.x, cell.y, gridWidth, gridHeight,
+                boardStyle.cascadeStepSeconds, boardStyle.cascadeCapSeconds, boardStyle.appearSeconds);
+
         private void UpdateVisuals()
         {
             if (tilePool == null) return;
@@ -523,7 +531,7 @@ namespace Gameplay
                     visual.Cell = cell;
                     tilePool.ApplyLook(visual, block.Color, block.Size, indicator, colour, true);
                     if (!indicator)
-                        animator.Appear(visual, afterMove ? landed : now);
+                        animator.Appear(visual, afterMove ? landed : now + CascadeDelay(cell));
                     continue;
                 }
 

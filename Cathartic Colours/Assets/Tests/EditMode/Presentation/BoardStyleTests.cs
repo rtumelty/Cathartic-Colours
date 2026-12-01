@@ -84,6 +84,8 @@ namespace Gameplay.Tests
                 Assert.AreEqual(defaults.pingReach, asset.pingReach);
                 Assert.AreEqual(defaults.pingQuadCells, asset.pingQuadCells);
                 Assert.AreEqual(defaults.pingRevealSeconds, asset.pingRevealSeconds);
+                Assert.AreEqual(defaults.cascadeStepSeconds, asset.cascadeStepSeconds);
+                Assert.AreEqual(defaults.cascadeCapSeconds, asset.cascadeCapSeconds);
                 Assert.AreEqual(defaults.keyLightEuler, asset.keyLightEuler);
                 Assert.AreEqual(defaults.keyLightIntensity, asset.keyLightIntensity);
             }

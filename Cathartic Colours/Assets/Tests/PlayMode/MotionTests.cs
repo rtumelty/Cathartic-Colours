@@ -17,7 +17,7 @@ namespace PlayModeTests
 {
     public class MotionTests : PlaythroughTest
     {
-        static void AssertEveryVisualRestsOnItsBlock(string when)
+        internal static void AssertEveryVisualRestsOnItsBlock(string when)
         {
             var renderer = PresentationRegistry.ActiveGameRenderer;
             Assert.IsTrue(renderer.VisualsIdle, $"{when}: nothing is animating.");
