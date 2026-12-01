@@ -38,6 +38,7 @@ namespace Gameplay.Dev
 
         const float ShowSeconds = 5f;
         const float IndicatorShowSeconds = 16f;
+        const float ContextRecordSeconds = 16f;
         const float IndicatorPulseHz = 0.9f;
         const float BlockPulseHz = 0.2f, BlockPulseDepth = 0.12f;
         const int Columns = 5, Rows = 5;
@@ -192,6 +193,12 @@ namespace Gameplay.Dev
         int lookIndex;
         bool busyLayout;
         bool showingIndicators;
+        // In context: one indicator on the busy board, moving to a new empty cell with a new colour on each
+        // reveal, as after a move. -1 when off; otherwise the NeonIndicator style.
+        int contextStyle = -1;
+        int contextStep;
+        MeshRenderer contextQuad;
+        static readonly int[] ContextStyles = { 0, 2 }; // Ronan's two favourites: brackets + ghost, ping
         float revealStart;
         Material indicatorMaterial, showcaseGridMaterial;
         readonly List<MeshRenderer> showcaseObjects = new List<MeshRenderer>();
@@ -220,7 +227,19 @@ namespace Gameplay.Dev
             if (runBenchmarkOnStart)
                 StartCoroutine(Benchmark());
             else
-                ShowIndicators();
+                StartCoroutine(ContextReel());
+        }
+
+        /// <summary>Shows each favourite indicator in context, logged so a script can screen-record each one.</summary>
+        IEnumerator ContextReel()
+        {
+            foreach (int style in ContextStyles)
+            {
+                ShowContext(style);
+                Debug.Log($"{LogTag} record context_{(style == 0 ? "brackets" : "ping")}");
+                yield return new WaitForSecondsRealtime(ContextRecordSeconds);
+            }
+            Debug.Log($"{LogTag} done");
         }
 
         void OnDestroy()
@@ -420,11 +439,60 @@ namespace Gameplay.Dev
         }
 
         /// <summary>Layouts the left third of the screen cycles through: tidy, busy, the indicator showcase.</summary>
+        /// <summary>Layouts the left third of the screen cycles through: tidy, busy, showcase, then each indicator in context.</summary>
         void NextLayout()
         {
-            if (showingIndicators) ApplyLayout(false);
+            if (contextStyle == ContextStyles[ContextStyles.Length - 1]) ApplyLayout(false);
+            else if (contextStyle >= 0) ShowContext(ContextStyles[System.Array.IndexOf(ContextStyles, contextStyle) + 1]);
+            else if (showingIndicators) ShowContext(ContextStyles[0]);
             else if (busyLayout) ShowIndicators();
             else ApplyLayout(true);
+        }
+
+        /// <summary>The busy board with one indicator of the given style, revealed in a new place every few seconds.</summary>
+        void ShowContext(int style)
+        {
+            ApplyLayout(true);
+            contextStyle = style;
+            contextStep = 0;
+            if (contextQuad == null)
+                contextQuad = CreateQuad("Context indicator", indicatorMaterial, 1f).GetComponent<MeshRenderer>();
+            foreach (var tile in tiles)
+            {
+                if (!tile.Indicator) continue;
+                tile.Renderer.enabled = false;
+                tile.Halo.enabled = false;
+            }
+            contextQuad.enabled = true;
+            NextContextReveal();
+        }
+
+        void NextContextReveal()
+        {
+            var occupied = new HashSet<int>();
+            foreach (var tile in tiles)
+                if (!tile.Indicator) occupied.Add(tile.Cell);
+            var free = new List<int>();
+            for (int cell = 0; cell < Columns * Rows; cell++)
+                if (!occupied.Contains(cell)) free.Add(cell);
+
+            int target = free[contextStep % free.Count];
+            BlockColor colour = Colours[(contextStep * 3 + 1) % Colours.Length];
+            contextStep++;
+
+            int x = target % Columns, y = Rows - 1 - target / Columns;
+            contextQuad.transform.position = new Vector3(x * Pitch, y * Pitch, -0.01f);
+            Vector2[] outline = TileOutlines.For(Shapes[colour]);
+            var verts = new Vector4[48];
+            for (int i = 0; i < outline.Length && i < verts.Length; i++)
+                verts[i] = outline[i];
+            var properties = new MaterialPropertyBlock();
+            properties.SetFloat(StyleId, contextStyle);
+            properties.SetVectorArray(VertsId, verts);
+            properties.SetFloat(VertCountId, Mathf.Min(outline.Length, verts.Length));
+            properties.SetColor(BaseColorId, ColourFor(colour, true));
+            contextQuad.SetPropertyBlock(properties);
+            revealStart = Time.time;
         }
 
         void ShowIndicators()
@@ -445,6 +513,14 @@ namespace Gameplay.Dev
         void HideIndicators()
         {
             showingIndicators = false;
+            contextStyle = -1;
+            if (contextQuad != null)
+                contextQuad.enabled = false;
+            foreach (var tile in tiles)
+            {
+                tile.Renderer.enabled = true;
+                tile.Halo.enabled = true;
+            }
             foreach (var renderer in showcaseObjects)
                 renderer.enabled = false;
             if (gridMaterial != null)
@@ -580,11 +656,14 @@ namespace Gameplay.Dev
                 tile.Renderer.SetPropertyBlock(block);
             }
 
-            if (showingIndicators)
+            if (showingIndicators || contextStyle >= 0)
             {
                 // Each candidate replays its reveal every few seconds, as if a move had just placed it.
                 if (Time.time - revealStart > IndicatorReplaySeconds)
-                    revealStart = Time.time;
+                {
+                    if (contextStyle >= 0) NextContextReveal();
+                    else revealStart = Time.time;
+                }
                 indicatorMaterial.SetFloat(AnimTimeId, Time.time);
                 indicatorMaterial.SetFloat(AppearId, Mathf.Clamp01((Time.time - revealStart) / IndicatorRevealSeconds));
             }
@@ -719,7 +798,8 @@ namespace Gameplay.Dev
                 return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
             style.normal.textColor = Color.white;
-            string text = $"{Looks[lookIndex].Name}{(busyLayout ? " · busy board" : "")} (tap left: layout)\nBloom {(bloomOn ? "on" : "off")} (tap top) · copies {(texturesOn ? "on" : "off")} (tap bottom)\n" +
+            string context = contextStyle < 0 ? "" : $" · indicator: {IndicatorNames[contextStyle]}";
+            string text = $"{Looks[lookIndex].Name}{context}{(busyLayout ? " · busy board" : "")} (tap left: layout)\nBloom {(bloomOn ? "on" : "off")} (tap top) · copies {(texturesOn ? "on" : "off")} (tap bottom)\n" +
                           $"{smoothedFps:F0} fps · GPU {smoothedGpu:F1} ms  {status}";
             GUI.Label(new Rect(20, 20, Screen.width - 40, Screen.height * 0.12f), text, style);
         }
