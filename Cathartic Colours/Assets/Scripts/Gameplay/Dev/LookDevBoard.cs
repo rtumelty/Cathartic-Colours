@@ -18,8 +18,8 @@ namespace Gameplay.Dev
     /// directional light, with a URP Bloom volume. On start it runs a benchmark (Bloom and the depth/opaque
     /// texture copies on and off) and logs frame times to logcat with the tag "LOOKDEV", then shows each look for
     /// a few seconds (logged as "LOOKDEV show <name>") so a script can take screenshots over adb.
-    /// After that: tap the middle of the screen to cycle the looks, the top fifth to toggle Bloom, the bottom
-    /// fifth to toggle the texture copies.
+    /// After that: tap the middle of the screen to cycle the looks (its left third switches between the tidy
+    /// and a busy board), the top fifth to toggle Bloom, the bottom fifth to toggle the texture copies.
     /// Everything is created in code so the scene file only holds this component (see ADR-008).
     /// </summary>
     public class LookDevBoard : MonoBehaviour
@@ -36,6 +36,8 @@ namespace Gameplay.Dev
         [SerializeField] private float measureSeconds = 8f;
 
         const float ShowSeconds = 5f;
+        const float IndicatorPulseHz = 0.9f;
+        const float BlockPulseHz = 0.2f, BlockPulseDepth = 0.12f;
         const int Columns = 5, Rows = 5;
         const float CellSize = 1f, CellSpacing = 0.1f, Pitch = CellSize + CellSpacing;
 
@@ -78,40 +80,62 @@ namespace Gameplay.Dev
             (BlockSize.Small, 0.52f, 0.7f, 0.8f),
         };
 
+        /// <summary>How a tile of one size is drawn (Ronan, 2026-12-01: try showing size by style, not only by scale).</summary>
+        struct SizeStyle
+        {
+            public float BodyTint, FaceGlow, EdgeGlow, HaloStrength;
+            public bool Frame;                // a hollow outline mesh instead of a solid tile
+
+            public SizeStyle(float bodyTint, float faceGlow, float edgeGlow, float haloStrength, bool frame = false)
+            {
+                BodyTint = bodyTint;
+                FaceGlow = faceGlow;
+                EdgeGlow = edgeGlow;
+                HaloStrength = haloStrength;
+                Frame = frame;
+            }
+        }
+
         struct Look
         {
             public string Name;
-            public float BodyTint, FaceGlow, EdgeGlow, Specular, HaloStrength;
+            public SizeStyle Large, Medium, Small;
+            public float Specular;
             public Color GridLine;            // HDR
             public float GridGlow;
             public Color CellFill;
             public float BloomIntensity, BloomThreshold, BloomScatter;
             public bool NeonPalette;          // lifts the darker primaries so they glow like the others
+
+            public SizeStyle For(BlockSize size) => size switch
+            {
+                BlockSize.Large => Large,
+                BlockSize.Medium => Medium,
+                _ => Small,
+            };
         }
+
+        // Look A's lit tile with a glowing edge, which Ronan chose (2026-12-01).
+        static readonly SizeStyle Lit = new SizeStyle(0.6f, 0.3f, 2.2f, 0.12f);
+        // Look A's grid and Bloom, with look C's colours, which Ronan found more readable.
+        static Look Base(string name, SizeStyle large, SizeStyle medium, SizeStyle small) => new Look
+        {
+            Name = name, Large = large, Medium = medium, Small = small, Specular = 0.9f,
+            GridLine = new Color(0.25f, 0.55f, 1.6f), GridGlow = 0.25f, CellFill = new Color(0.012f, 0.016f, 0.035f),
+            BloomIntensity = 0.8f, BloomThreshold = 1.0f, BloomScatter = 0.65f, NeonPalette = true,
+        };
 
         static readonly Look[] Looks =
         {
-            new Look
-            {
-                Name = "A  Lit body, glowing edge",
-                BodyTint = 0.6f, FaceGlow = 0.3f, EdgeGlow = 2.2f, Specular = 0.9f, HaloStrength = 0.12f,
-                GridLine = new Color(0.25f, 0.55f, 1.6f), GridGlow = 0.25f, CellFill = new Color(0.012f, 0.016f, 0.035f),
-                BloomIntensity = 0.8f, BloomThreshold = 1.0f, BloomScatter = 0.65f,
-            },
-            new Look
-            {
-                Name = "B  Hot neon",
-                BodyTint = 0.3f, FaceGlow = 1.1f, EdgeGlow = 3.2f, Specular = 0.6f, HaloStrength = 0.25f,
-                GridLine = new Color(0.5f, 0.3f, 2.2f), GridGlow = 0.4f, CellFill = new Color(0.015f, 0.01f, 0.04f),
-                BloomIntensity = 1.3f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
-            },
-            new Look
-            {
-                Name = "C  Dark glass, neon palette",
-                BodyTint = 0.12f, FaceGlow = 0.18f, EdgeGlow = 4.5f, Specular = 1.0f, HaloStrength = 0.18f,
-                GridLine = new Color(0.2f, 0.9f, 1.4f), GridGlow = 0.3f, CellFill = new Color(0.008f, 0.02f, 0.03f),
-                BloomIntensity = 1.0f, BloomThreshold = 1.0f, BloomScatter = 0.6f, NeonPalette = true,
-            },
+            Base("A  Look A, neon palette (size by scale only)", Lit, Lit, Lit),
+            Base("D  Small solid, Medium dark glass outline, Large lit",
+                Lit,
+                new SizeStyle(0.1f, 0.12f, 4.5f, 0.1f),
+                new SizeStyle(0.15f, 1.2f, 1.5f, 0.2f)),
+            Base("E  Small solid, Medium hollow outline, Large lit",
+                Lit,
+                new SizeStyle(0.1f, 0.6f, 3.5f, 0.06f, frame: true),
+                new SizeStyle(0.15f, 1.2f, 1.5f, 0.2f)),
         };
 
         /// <summary>A wider bevel than the default, so the slab's thickness reads through the camera looking straight on.</summary>
@@ -129,7 +153,11 @@ namespace Gameplay.Dev
         {
             public MeshRenderer Renderer;
             public MeshRenderer Halo;
+            public MeshFilter Filter;
+            public int Cell;
+            public float Scale, Depth;
             public BlockColor Colour;
+            public BlockSize Size;
             public float Glow;
             public bool Indicator;
         }
@@ -144,6 +172,7 @@ namespace Gameplay.Dev
         VolumeProfile profile;
         Bloom bloom;
         int lookIndex;
+        bool busyLayout;
         bool bloomOn = true, texturesOn = true;
         bool benchmarkRunning;
         bool hideOverlay;
@@ -241,16 +270,25 @@ namespace Gameplay.Dev
             gridMaterial.SetFloat(PitchId, Pitch);
         }
 
+        readonly Dictionary<TileShape, Mesh> solidMeshes = new Dictionary<TileShape, Mesh>();
+        readonly Dictionary<TileShape, Mesh> outlineMeshes = new Dictionary<TileShape, Mesh>();
+
         void BuildTiles()
         {
             tileMaterial = NewMaterial(tileShader);
             haloMaterial = NewMaterial(haloShader);
-            var solidMeshes = new Dictionary<TileShape, Mesh>();
+            // Hollow outlines need a narrow bevel: the frame's front face is its width less a bevel on each side.
+            var outlineSettings = TileSettings;
+            outlineSettings.Bevel = 0.03f;
+            outlineSettings.FrameWidth = 0.09f;
             foreach (var pair in Shapes)
             {
-                var mesh = TileMeshBuilder.Build(pair.Value, TileSettings);
-                meshes.Add(mesh);
-                solidMeshes[pair.Value] = mesh;
+                var solid = TileMeshBuilder.Build(pair.Value, TileSettings);
+                var outline = TileMeshBuilder.Build(pair.Value, outlineSettings);
+                meshes.Add(solid);
+                meshes.Add(outline);
+                solidMeshes[pair.Value] = solid;
+                outlineMeshes[pair.Value] = outline;
             }
             var frameSettings = TileSettings;
             frameSettings.FrameWidth = 0.1f;
@@ -264,13 +302,13 @@ namespace Gameplay.Dev
             {
                 foreach (var colour in Colours)
                 {
-                    AddTile(cell++, solidMeshes[Shapes[colour]], colour, scale, depth, glow, false, $"{colour} {size}");
+                    AddTile(cell++, solidMeshes[Shapes[colour]], colour, size, scale, depth, glow, false, $"{colour} {size}");
                 }
             }
-            AddTile(cell, frameMesh, BlockColor.White, 0.62f, 1f, 1f, true, "Indicator");
+            AddTile(cell, frameMesh, BlockColor.White, BlockSize.Small, 0.62f, 1f, 1f, true, "Indicator");
         }
 
-        void AddTile(int cell, Mesh mesh, BlockColor colour, float scale, float depth, float glow, bool indicator, string label)
+        void AddTile(int cell, Mesh mesh, BlockColor colour, BlockSize size, float scale, float depth, float glow, bool indicator, string label)
         {
             int x = cell % Columns, y = Rows - 1 - cell / Columns;
             var position = new Vector3(x * Pitch, y * Pitch, -0.01f);
@@ -278,7 +316,8 @@ namespace Gameplay.Dev
             var tileObject = new GameObject(label);
             tileObject.transform.position = position;
             tileObject.transform.localScale = new Vector3(scale, scale, scale * depth);
-            tileObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var filter = tileObject.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
             var renderer = tileObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = tileMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -288,7 +327,48 @@ namespace Gameplay.Dev
             halo.transform.position = new Vector3(position.x, position.y, -0.005f);
             halo.transform.localScale = Vector3.one * scale * 1.9f;
 
-            tiles.Add(new Tile { Renderer = renderer, Halo = halo.GetComponent<MeshRenderer>(), Colour = colour, Glow = glow, Indicator = indicator });
+            tiles.Add(new Tile { Renderer = renderer, Filter = filter, Cell = cell, Scale = scale, Depth = depth, Halo = halo.GetComponent<MeshRenderer>(), Colour = colour, Size = size, Glow = glow, Indicator = indicator });
+        }
+
+        /// <summary>
+        /// Tidy layout: every colour and size in order. Busy layout: the same tiles with colours and sizes drawn at
+        /// random (fixed seed) and shuffled across the board, like a crowded game, to judge readability.
+        /// </summary>
+        void ApplyLayout(bool busy)
+        {
+            var random = new System.Random(18);
+            var cells = new List<int>();
+            for (int i = 0; i < Columns * Rows; i++) cells.Add(i);
+            if (busy)
+            {
+                for (int i = cells.Count - 1; i > 0; i--)
+                {
+                    int j = random.Next(i + 1);
+                    (cells[i], cells[j]) = (cells[j], cells[i]);
+                }
+            }
+
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                Tile tile = tiles[i];
+                if (!tile.Indicator)
+                {
+                    int sizeIndex = busy ? random.Next(Sizes.Length) : i / Colours.Length;
+                    tile.Colour = busy ? Colours[random.Next(Colours.Length)] : Colours[i % Colours.Length];
+                    (tile.Size, tile.Scale, tile.Depth, tile.Glow) = Sizes[sizeIndex];
+                }
+                tile.Cell = busy ? cells[i] : i;
+                tiles[i] = tile;
+
+                int x = tile.Cell % Columns, y = Rows - 1 - tile.Cell / Columns;
+                var position = new Vector3(x * Pitch, y * Pitch, -0.01f);
+                tile.Renderer.transform.position = position;
+                tile.Renderer.transform.localScale = new Vector3(tile.Scale, tile.Scale, tile.Scale * tile.Depth);
+                tile.Halo.transform.position = new Vector3(position.x, position.y, -0.005f);
+                tile.Halo.transform.localScale = Vector3.one * tile.Scale * 1.9f;
+            }
+            busyLayout = busy;
+            ApplyLook();
         }
 
         GameObject CreateQuad(string name, Material material, float size)
@@ -333,18 +413,22 @@ namespace Gameplay.Dev
             foreach (var tile in tiles)
             {
                 Color colour = ColourFor(tile.Colour, look.NeonPalette);
+                SizeStyle style = look.For(tile.Size);
+                if (!tile.Indicator)
+                    tile.Filter.sharedMesh = (style.Frame ? outlineMeshes : solidMeshes)[Shapes[tile.Colour]];
+
                 block.Clear();
                 block.SetColor(BaseColorId, colour);
-                block.SetFloat(BodyTintId, tile.Indicator ? 0.1f : look.BodyTint);
-                block.SetFloat(FaceGlowId, look.FaceGlow * tile.Glow);
-                block.SetFloat(EdgeGlowId, look.EdgeGlow * tile.Glow);
+                block.SetFloat(BodyTintId, tile.Indicator ? 0.1f : style.BodyTint);
+                block.SetFloat(FaceGlowId, tile.Indicator ? Lit.FaceGlow : style.FaceGlow * tile.Glow);
+                block.SetFloat(EdgeGlowId, tile.Indicator ? Lit.EdgeGlow : style.EdgeGlow * tile.Glow);
                 block.SetFloat(SpecularId, look.Specular);
                 block.SetFloat(BrightnessId, 1f);
                 tile.Renderer.SetPropertyBlock(block);
 
                 block.Clear();
                 block.SetColor(BaseColorId, colour);
-                block.SetFloat(StrengthId, tile.Indicator ? 0f : look.HaloStrength * tile.Glow);
+                block.SetFloat(StrengthId, tile.Indicator ? 0f : style.HaloStrength * tile.Glow);
                 tile.Halo.SetPropertyBlock(block);
             }
 
@@ -367,13 +451,13 @@ namespace Gameplay.Dev
 
         void Update()
         {
-            // The indicator pulses.
-            float pulse = 0.75f + 0.35f * Mathf.Sin(Time.time * Mathf.PI * 2f * 0.9f);
+            // The indicator pulses at 0.9 Hz; every block breathes slowly, together (Ronan, 2026-12-01).
+            float indicatorPulse = 0.75f + 0.35f * Mathf.Sin(Time.time * Mathf.PI * 2f * IndicatorPulseHz);
+            float blockPulse = 1f + BlockPulseDepth * Mathf.Sin(Time.time * Mathf.PI * 2f * BlockPulseHz);
             foreach (var tile in tiles)
             {
-                if (!tile.Indicator) continue;
                 tile.Renderer.GetPropertyBlock(block);
-                block.SetFloat(BrightnessId, pulse);
+                block.SetFloat(BrightnessId, tile.Indicator ? indicatorPulse : blockPulse);
                 tile.Renderer.SetPropertyBlock(block);
             }
 
@@ -395,6 +479,7 @@ namespace Gameplay.Dev
             float y = pointer.position.ReadValue().y / Screen.height;
             if (y > 0.8f) bloomOn = !bloomOn;
             else if (y < 0.2f) texturesOn = !texturesOn;
+            else if (pointer.position.ReadValue().x < Screen.width / 3f) ApplyLayout(!busyLayout);
             else { lookIndex = (lookIndex + 1) % Looks.Length; ApplyLook(); }
             ApplyRenderToggles();
             Debug.Log($"{LogTag} switched look={lookIndex} bloom={(bloomOn ? 1 : 0)} textures={(texturesOn ? 1 : 0)}");
@@ -424,21 +509,21 @@ namespace Gameplay.Dev
             // A screenshot of each look with Bloom on and the copies off, and one without Bloom.
             hideOverlay = true;
             texturesOn = false;
-            for (int i = 0; i < Looks.Length; i++)
+            bloomOn = true;
+            ApplyRenderToggles();
+            foreach (bool busy in new[] { false, true })
             {
-                lookIndex = i;
-                ApplyLook();
-                bloomOn = true;
-                ApplyRenderToggles();
-                yield return new WaitForSecondsRealtime(1f);
-                yield return Capture($"lookdev_{(char)('A' + i)}");
+                ApplyLayout(busy);
+                for (int i = 0; i < Looks.Length; i++)
+                {
+                    lookIndex = i;
+                    ApplyLook();
+                    yield return new WaitForSecondsRealtime(1f);
+                    yield return Capture($"lookdev_{Looks[i].Name[0]}{(busy ? "_busy" : "")}");
+                }
             }
             lookIndex = 0;
-            ApplyLook();
-            bloomOn = false;
-            ApplyRenderToggles();
-            yield return new WaitForSecondsRealtime(1f);
-            yield return Capture("lookdev_A_nobloom");
+            ApplyLayout(false);
 
             bloomOn = true;
             ApplyRenderToggles();
@@ -501,7 +586,7 @@ namespace Gameplay.Dev
                 return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
             style.normal.textColor = Color.white;
-            string text = $"{Looks[lookIndex].Name}\nBloom {(bloomOn ? "on" : "off")} (tap top) · copies {(texturesOn ? "on" : "off")} (tap bottom)\n" +
+            string text = $"{Looks[lookIndex].Name}{(busyLayout ? " · busy board" : "")} (tap left: layout)\nBloom {(bloomOn ? "on" : "off")} (tap top) · copies {(texturesOn ? "on" : "off")} (tap bottom)\n" +
                           $"{smoothedFps:F0} fps · GPU {smoothedGpu:F1} ms  {status}";
             GUI.Label(new Rect(20, 20, Screen.width - 40, Screen.height * 0.12f), text, style);
         }

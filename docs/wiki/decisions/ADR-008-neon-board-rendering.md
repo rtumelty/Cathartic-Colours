@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed (look choice waits for Ronan, CC-018.1) |
+| Status | Proposed (look chosen 2026-12-01; size styles wait for Ronan, CC-018.1) |
 | Date | 2026-12-01 |
 | Roadmap id | [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30) |
 | Supersedes | — |
@@ -65,11 +65,30 @@ Look A with Bloom off, for comparison: ![Look A without Bloom](ADR-008/look-A_no
 - Look C also tries a **"neon palette"**: blue, red, magenta and green lifted with a little white, because pure blue (0, 0, 1) glows far darker than yellow or cyan (visible in A and B). That would be a change to `DefaultColorProfile`'s colours, not to the shapes.
 - **Thickness:** with the orthographic camera looking straight at the board, thickness reads only through the bevel's light and the glow on the sides. Tilts and flips in CC-018.4 will show it more; a slight perspective camera is CC-059.
 
+### Ronan's first choice (2026-12-01)
+- **Look A with Bloom**; B (hot neon) is too much. **C's colours** (the neon palette) read better, so they go into the colour profile.
+- **Shapes:** fine, but **size doesn't read on a busy board** by scale alone. Try a style per size: Small solid, Medium outline, Large lit with a glowing edge.
+- **HLSL shaders instead of Shader Graph:** agreed.
+- **Every block pulses very slowly**; the indicator keeps its pulse (0.9 Hz).
+
+### Size styles (second spike)
+The same board in three looks, all with Look A's grid and Bloom and the neon palette, plus a busy board (sizes and colours drawn at random, shuffled). All blocks breathe together: brightness ±12% at 0.2 Hz (one cycle in 5 s). Cost unchanged (2.89 ms GPU with Bloom, copies off).
+
+| Look | Small | Medium | Large | Tidy | Busy |
+|---|---|---|---|---|---|
+| **A** | Look A | Look A | Look A | ![A](ADR-008/size-A.jpg) | ![A busy](ADR-008/size-A_busy.jpg) |
+| **D** | solid, flat glow | dark glass with a bright outline (look C's tile) | Look A (lit, glowing edge) | ![D](ADR-008/size-D.jpg) | ![D busy](ADR-008/size-D_busy.jpg) |
+| **E** | solid, flat glow | hollow outline (a frame mesh, no face) | Look A | ![E](ADR-008/size-E.jpg) | ![E busy](ADR-008/size-E_busy.jpg) |
+
+- D and E make the three sizes readable at a glance on the busy board; in A, Medium and Large are easy to confuse.
+- D and E look almost the same; E (true hollow) lets the grid show through.
+- **The indicator now looks like a Medium outline** (a square frame). With D or E it needs its own look, for example a dashed or corner-bracket frame, or a soft glowing dot.
+
 ## Decision
 - Bloom (URP post-processing, one global volume) for the glow: measured at 2.9 ms GPU per frame on the S23 with the copies off.
 - Turn off the depth and opaque texture copies (CC-018.2).
 - Hand-written URP HLSL shaders (option B) and procedural tile meshes from `TileMeshBuilder`.
-- The look and the shapes: **Ronan's choice at the CC-018.1 stop** (MANUAL 1). The chosen look's numbers become `BoardStyle`'s defaults in CC-018.2 and CC-018.3.
+- Look A with Bloom, the neon palette and the agreed shapes (Ronan, 2026-12-01). Size styles (D or E) and the indicator's new look: **Ronan's choice** (MANUAL 1, second round). The chosen numbers become `BoardStyle`'s defaults in CC-018.2 and CC-018.3: a style per size (body tint, face glow, edge glow, halo, solid or hollow), the slow pulse (rate, depth) and the indicator pulse.
 
 ## Consequences
 - Every tile, grid and glow value lives in a shader property, so `BoardStyle` can drive all of it with `MaterialPropertyBlock`s; one material per kind of object.

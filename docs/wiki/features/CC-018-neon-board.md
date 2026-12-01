@@ -202,6 +202,7 @@ Ronan's choices, 2026-12-01.
 ## Divergences
 - **CC-018.1 — shaders are hand-written URP HLSL, not Shader Graph** (D6 said "URP Lit Shader Graph"). Same lighting model (one directional light, no shadow maps, HDR emission); written as code so agents can write and review them. Needs Ronan's OK at the look stop. See [ADR-008](../decisions/ADR-008-neon-board-rendering.md).
 - **CC-018.1 — the look-dev app is its own package** (`com.catharticcolours.game.lookdev`), built by `CatharticColours.Build.LookDevBuild`, so it installs beside the game without touching it or its save. Screenshots are taken over adb, because the project has no screen capture module.
+- **CC-018.1 — size by style, not only scale** (Ronan, 2026-12-01, changes D4's "size stays as scale"): Small solid, Medium outline, Large lit with a glowing edge, still scaled by size; every block pulses slowly. Look A with the neon palette. Spiked as looks D and E in [ADR-008](../decisions/ADR-008-neon-board-rendering.md); the indicator needs a look that differs from a Medium outline.
 - **CC-018.1 — found: the game runs at 30 fps on Android** (no `targetFrameRate`; Android's default is 30). CC-018.4 sets 60, since smooth slides need it. Recorded in ADR-008.
 
 ## Feature test plan

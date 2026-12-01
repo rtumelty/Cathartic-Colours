@@ -89,15 +89,18 @@ namespace Gameplay.Tests
             UnityEngine.Object.DestroyImmediate(mesh);
         }
 
-        [Test]
-        public void FrameTile_IsClosedAndHasAHole()
+        [TestCaseSource(nameof(AllShapes))]
+        public void FrameTile_IsClosedAndHasAHole(TileShape shape)
         {
+            // The outline style (a hollow tile) and the indicator use frames: a narrow bevel either side of the frame.
             var settings = TileMeshBuilder.Settings.Default;
-            settings.FrameWidth = 0.12f;
-            var mesh = TileMeshBuilder.Build(TileShape.Square, settings);
+            settings.Bevel = 0.03f;
+            settings.FrameWidth = 0.09f;
+            var mesh = TileMeshBuilder.Build(shape, settings);
+            string label = $"{shape} frame";
 
-            AssertClosed(mesh, "square frame");
-            AssertNormalsMatchWinding(mesh, "square frame");
+            AssertClosed(mesh, label);
+            AssertNormalsMatchWinding(mesh, label);
             // Nothing covers the centre: no front-face triangle contains the origin.
             var vertices = mesh.vertices;
             var triangles = mesh.triangles;
@@ -106,7 +109,7 @@ namespace Gameplay.Tests
                 Vector3 a = vertices[triangles[t]], b = vertices[triangles[t + 1]], c = vertices[triangles[t + 2]];
                 if (Mathf.Abs(a.z - b.z) > 1e-5f || Mathf.Abs(a.z - c.z) > 1e-5f)
                     continue;
-                Assert.IsFalse(Contains(a, b, c, Vector2.zero), "the frame covers its centre");
+                Assert.IsFalse(Contains(a, b, c, Vector2.zero), $"{label} covers its centre");
             }
             UnityEngine.Object.DestroyImmediate(mesh);
         }
