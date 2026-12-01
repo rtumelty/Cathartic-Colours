@@ -119,13 +119,22 @@ Source: `Assets/Scripts/Simulation/ScoringRules.cs` (`TierPointsScoring`, called
 | Advanced Color Merge | T1 Small to Medium, T2 Medium to secondary Large, T3 to White Large, T4 White clear |
 
 ### Spawning
-- **Initial block.** `GameRenderer.SpawnInitialBlock` creates one white indicator at `(gridWidth / 2, gridHeight / 2)` (integer division) when a new game starts, not when resuming (`Assets/Scripts/Gameplay/GameRenderer.cs`).
-- **Each move**, after sliding (the spawn rule `UniformPrimarySpawn` in `Assets/Scripts/Simulation/SpawnRules.cs`, since CC-008):
-  1. Every indicator block on the board becomes a Small block whose colour is Red, Green or Blue with equal probability (`random.NextInt(0, 3)`) and loses the indicator flag. Sliding is already done, so it does not move on the move that resolves it. The draw advances the stored random state, so the spawn below draws from the next state (since CC-006.4, [CC-020](https://github.com/rtumelty/Cathartic-Colours/issues/32)).
-  2. If spawning is enabled (`StepSettings.SpawnEnabled`, from `GameConfiguration.spawnNextColourSystem`; when it's off `GameRules.For` picks the `NoSpawn` rule instead), a new white Small indicator block is placed on a uniformly random empty cell: the empty cells are counted, one draw `random.NextInt(0, emptyCount)` picks among them in cell index order (`x + y * Width`), and the indicator goes there. Exactly one draw per spawn. Only a board with no empty cell fails: nothing is spawned, no draw is made and `StepResult.SpawnFailed` is true; the move is still saved (since CC-006.4, [CC-021](https://github.com/rtumelty/Cathartic-Colours/issues/33)).
-- The indicator is a real block on the board: it blocks movement, never merges, and counts as an occupied cell for game over. Its final colour is decided only when the next move resolves it.
+Since CC-007 ([#19](https://github.com/rtumelty/Cathartic-Colours/issues/19)) an indicator's colour is decided when it's placed, so the board shows the player what will appear. Source: `Assets/Scripts/Simulation/SpawnRules.cs`.
+
+- **Two kinds of indicator.** Both are Small blocks with `IsIndicator` set. A **decided** indicator holds the colour it will become in `Color` (Red, Green or Blue; `Block.IndicatorOf`, notation `iR`, `iG`, `iB`). A **wildcard** is White (`Block.Indicator`, notation `i`, `Block.IsWildcardIndicator`; `None` counts too) and draws its colour when it resolves. Every indicator was a wildcard before CC-007, so a save from then resumes with a wildcard and needs no conversion.
+- **Spawn rules.**
+  - `PreviewedPrimarySpawn` (`SpawnRuleKind.PreviewedPrimary`): the rule of all three modes. Places decided indicators.
+  - `WildcardPrimarySpawn` (`SpawnRuleKind.WildcardPrimary`, called `UniformPrimarySpawn` before CC-007): places wildcards. Kept for future modes and levels (Ronan, CC-007 D2); no mode uses it. Its behaviour and draw order are exactly as before CC-007, proven by the recorded games.
+  - `NoSpawn` (the spawn toggle off, `GameConfiguration.spawnNextColourSystem` false): resolves what is on the board and places nothing.
+- **Initial indicator.** A new game (not a resume) gets one indicator at `(gridWidth / 2, gridHeight / 2)` (integer division), placed by `ECS.Utilities.NewGameSetup.PlaceFirstIndicator` (Core), which `GameRenderer.InitializeGame` calls. Its colour comes from `SpawnRules.FirstIndicator`: one `DecideColor` draw from the game's random state (also with the spawn toggle off), or a wildcard with no draw under the wildcard rule.
+- **Each move**, after sliding:
+  1. **Resolve** (phase 2, `SpawnRules.ResolveEach`, the same for every rule): every indicator, in cell index order (`x + y * Width`), becomes a Small block and loses the indicator flag. A decided one becomes its own colour and draws nothing; a wildcard draws Red, Green or Blue with equal probability (`DecideColor`, one `random.NextInt(0, 3)`: 0 Red, 1 Green, 2 Blue). Sliding is already done, so it doesn't move on the move that resolves it. The draws advance the stored random state, so the spawn draws from the next state (since CC-006.4, [CC-020](https://github.com/rtumelty/Cathartic-Colours/issues/32)).
+  2. **Spawn** (phase 4), unless the spawn toggle is off: the empty cells are counted and one draw `random.NextInt(0, emptyCount)` picks the cell among them in cell index order. The previewed rule then makes one `DecideColor` draw for the new indicator's colour; the wildcard rule draws nothing more and places a White wildcard. Only a board with no empty cell fails: nothing is spawned, nothing is drawn and `StepResult.SpawnFailed` is true; the move is still saved (since CC-006.4, [CC-021](https://github.com/rtumelty/Cathartic-Colours/issues/33)).
+- **Draw order of a move under the default rule:** one colour per wildcard on the board (none in a game started since CC-007), then the new indicator's cell, then its colour.
+- **Events.** `IndicatorSpawned` carries the indicator's colour (the decided colour, or White for a wildcard); `IndicatorResolved` carries the colour it became.
+- The indicator is a real block on the board: it blocks movement, never merges, and counts as an occupied cell for game over.
 - **Randomness source:** `GameStateComponent.Random` (`Unity.Mathematics.Random`), seeded with `(uint)DateTime.Now.Ticks` at game start and on restart, or restored from the save's `randomState` on resume (`Assets/Scripts/Gameplay/GameRenderer.cs`, `Assets/Scripts/SaveSystem/SaveGameManager.cs`).
-- With `spawnNextColourSystem` false, nothing is spawned: the single initial indicator is resolved on the first move and nothing else is ever spawned.
+- With `spawnNextColourSystem` false, nothing is spawned: the single initial indicator (decided) is resolved on the first move and nothing else is ever spawned.
 
 ### End conditions
 Source: `Assets/Scripts/Simulation/EndConditions.cs` (`NoMovesLeftEnd`), `Assets/Scripts/Simulation/BoardSimulation.cs` (`IsGameOver`, `HasEmptyCell`, `HasMergeablePair`).
@@ -145,7 +154,7 @@ A game mode is a `GameRules` value: one rule from each family, plus the rules' s
 |---|---|---|---|---|
 | Merge | `IMergeRules` | `StandardMergeRules`, `ColorMergeRules`, `AdvancedColorMergeRules` | `MergeRuleKind`, `BoardSimulation.Step` | 1 |
 | Scoring | `IScoringRule` | `TierPointsScoring` (uses `GameRules.Points`) | `ScoringRuleKind`, `ScoringRules` | 1 (each merge) |
-| Spawn | `ISpawnRule` | `UniformPrimarySpawn`, `NoSpawn` | `SpawnRuleKind`, `SpawnRules` | 2 and 4 |
+| Spawn | `ISpawnRule` | `PreviewedPrimarySpawn`, `WildcardPrimarySpawn`, `NoSpawn` | `SpawnRuleKind`, `SpawnRules` | 2 and 4 |
 | Grid change | `IGridMutation` | `NoGridMutation` | `GridMutationKind`, `GridMutations` | 3 |
 | End condition | `IEndCondition` | `NoMovesLeftEnd` | `EndConditionKind`, `EndConditions` | before the move, and 5 |
 | Timer | `ITimerRule` | `NoTimer` | `TimerRuleKind`, `TimerRules` | `BoardSimulation.Advance` |
@@ -154,9 +163,9 @@ A game mode is a `GameRules` value: one rule from each family, plus the rules' s
 
 **Time.** `BoardSimulation.Advance(ref board, elapsedSeconds, in GameRules, ref random, events)` hands time passing to the timer rule. With `NoTimer` nothing changes, nothing is drawn and the result isn't accepted. Nothing calls it yet; time attack (CC-010) will.
 
-**The three original modes** share every rule except the merge rule: `UniformPrimarySpawn` (or `NoSpawn` when the spawn toggle is off), `TierPointsScoring`, `NoMovesLeftEnd`, `NoGridMutation`, `NoTimer`. `NoSpawn` still resolves indicators already on the board, exactly as before CC-008.
+**The three original modes** share every rule except the merge rule: `PreviewedPrimarySpawn` (since CC-007; `NoSpawn` when the spawn toggle is off), `TierPointsScoring`, `NoMovesLeftEnd`, `NoGridMutation`, `NoTimer`. `NoSpawn` still resolves indicators already on the board, exactly as before CC-008.
 
-**Random draws** belong to the rule that makes them, in its documented order (`UniformPrimarySpawn`: one colour draw per indicator in cell order, then one cell draw). A rule that changes the order changes replays and resumed games, so it needs new recorded-game hashes (below) and a deliberate decision.
+**Random draws** belong to the rule that makes them, in its documented order (`PreviewedPrimarySpawn`: one colour draw per wildcard in cell order, then one cell draw and one colour draw for the new indicator). A rule that changes the order changes replays and resumed games, so it needs new recorded-game hashes (below) and a deliberate decision.
 
 **Rules aren't saved.** They are rebuilt with `GameRules.For` from the saved `gameMode` and `spawnNextColourSystem`. A rule with state of its own (a timer) adds that state to the save in its own feature.
 
@@ -173,7 +182,8 @@ A game mode is a `GameRules` value: one rule from each family, plus the rules' s
 - Merge events drive particles and score display; audio events drive FMOD one-shots; the save system stores blocks, score and random state. See [save-system.md](save-system.md), [audio-fmod.md](audio-fmod.md) and [presentation.md](presentation.md).
 
 ## Recorded games (CC-008.1)
-- `Assets/Tests/EditMode/RecordedGames/recorded-games.txt` pins today's step behaviour: 3 modes x spawn on/off x 50 seeds = 300 seeded random games on a 6x6 board (up to 300 moves each). Each game's start board and, every move, the step result, the whole board, the random state and every event are folded into one 64-bit FNV-1a hash.
+- `Assets/Tests/EditMode/RecordedGames/recorded-games.txt` pins today's step behaviour: 3 modes x 4 spawn variants x 50 seeds = 600 seeded random games on a 6x6 board (up to 300 moves each). Each game's start board and, every move, the step result, the whole board, the random state and every event are folded into one 64-bit FNV-1a hash.
+- **Spawn variants (since CC-007):** `wildcardOn` and `wildcardOff` are the 300 games recorded before CC-007 (then `spawnOn` and `spawnOff`), now played with `WildcardPrimarySpawn` (or the toggle off) from a wildcard start; their hashes are unchanged. `previewedOn` and `previewedOff` use the default rule and start with a decided indicator, as a new game does. They were recorded in their own commit when CC-007 changed the draw order.
 - `RecordedGamesTests` replays the games and compares move counts and hashes. A changed hash means behaviour changed: that needs a deliberate decision, newly recorded hashes and a note on the feature page. Pure refactors must leave every hash as it is.
 - Code: `RecordedGames.cs` (all steps go through one seam method, `StepOnce`) and `RecordedGamesTests.cs`.
 - With spawning off, the one starting indicator resolves on the first move and nothing else appears, so those games always run the full 300 moves. They still pin sliding, merging and scoring.
