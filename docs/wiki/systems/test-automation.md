@@ -98,7 +98,8 @@ public class StandardCases : PlaythroughTest
 **Moves** (each waits until the board has handled the move)
 | Call | What it does |
 |---|---|
-| `Move(direction)` | Arrow key |
+| `Move(direction)` | Arrow key. A move that ends the game also waits for the game-over sequence (the tiles dim and the grid flickers, about 0.9 s, CC-018.6), so the game-over panel is up when it returns |
+| `MoveWithoutSettling(direction)` | The same arrow key, returning as soon as the board has handled the move even if it ended the game; for tests that watch the game-over sequence |
 | `MoveWasd(direction)` | W, A, S or D |
 | `Swipe(direction, distance)` | A touch from the screen centre. The game ignores swipes under 50 pixels, so `distance: 10` makes no move |
 | `GamepadDpad(direction)` | A d-pad press |

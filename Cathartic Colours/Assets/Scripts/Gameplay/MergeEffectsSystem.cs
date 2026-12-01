@@ -29,7 +29,7 @@ namespace ECS.Systems
             {
                 // The renderer animates the merge (the mover slides into the target) on its next Update (CC-018.4).
                 if (gameRenderer != null)
-                    gameRenderer.QueueMerge(mergeEvent.ValueRO.From, mergeEvent.ValueRO.Position);
+                    gameRenderer.QueueMerge(mergeEvent.ValueRO.From, mergeEvent.ValueRO.Position, mergeEvent.ValueRO.Tier, mergeEvent.ValueRO.Color);
 
                 if (particleSpawner != null && gameRenderer != null)
                 {

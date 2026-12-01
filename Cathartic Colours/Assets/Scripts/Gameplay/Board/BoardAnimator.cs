@@ -39,6 +39,9 @@ namespace Gameplay.Board
         /// <summary>True when nothing is animating: every visual rests at its cell, full size, and no ring shows.</summary>
         public bool IsIdle => active.Count == 0 && rings.Count == 0;
 
+        /// <summary>Shockwave rings spreading or waiting to start (read by tests, CC-018.6).</summary>
+        public int RingCount => rings.Count;
+
         /// <summary>Visuals with a motion still running (including ones shrinking away).</summary>
         public int AnimatingCount => active.Count;
 

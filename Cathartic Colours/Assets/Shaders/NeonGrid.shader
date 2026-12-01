@@ -46,6 +46,13 @@ Shader "CatharticColours/NeonGrid"
                 half _Intensity;
             CBUFFER_END
 
+            // CC-018.6: up to four ripples of light running along the lines, set from GameRenderer (no per-frame work in
+            // the shader beyond a short loop). A: centre in grid units, start time (_NeonTime), reach in cells.
+            // B: strength (multiple of the line brightness), seconds, width of the front in cells. Strength 0 = unused.
+            float4 _RippleA[4];
+            float4 _RippleB[4];
+            float _NeonTime; // set globally each frame by the tile pool
+
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings
             {
@@ -72,6 +79,23 @@ Shader "CatharticColours/NeonGrid"
                 return length(float2(dAcross, dAlong)) * _Pitch;
             }
 
+            // Extra brightness of the lines at grid position p from every running ripple: a bright front that travels
+            // outward at an even speed to its reach, dimming as it goes.
+            half RippleBoost(float2 p)
+            {
+                half boost = 0.0h;
+                [unroll] for (int i = 0; i < 4; i++)
+                {
+                    float t = (_NeonTime - _RippleA[i].z) / max(_RippleB[i].y, 1e-3);
+                    float live = (t >= 0.0 && t < 1.0) ? 1.0 : 0.0;
+                    float front = t * _RippleA[i].w;
+                    float offset = (length(p - _RippleA[i].xy) - front) / max(_RippleB[i].z, 1e-3);
+                    float fade = (1.0 - saturate(t)) * (1.0 - saturate(t));
+                    boost += (half)(exp(-offset * offset) * fade * live * _RippleB[i].x);
+                }
+                return boost;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 p = (input.positionWS - _Origin.xy) / _Pitch; // grid units; lines at whole numbers
@@ -87,7 +111,7 @@ Shader "CatharticColours/NeonGrid"
                 bool inside = all(p >= 0.0) && all(p <= _Cells.xy);
                 half3 fill = inside ? _CellFill.rgb : 0;
 
-                return half4(((line_ + glow) * _LineColor.rgb + fill) * _Intensity, 1.0h);
+                return half4(((line_ + glow) * (1.0h + RippleBoost(p)) * _LineColor.rgb + fill) * _Intensity, 1.0h);
             }
             ENDHLSL
         }

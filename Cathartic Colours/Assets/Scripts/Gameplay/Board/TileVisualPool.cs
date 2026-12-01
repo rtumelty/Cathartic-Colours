@@ -44,6 +44,7 @@ namespace Gameplay.Board
         static readonly int QuadScaleId = Shader.PropertyToID("_QuadScale");
         static readonly int FlashId = Shader.PropertyToID("_Flash");
         static readonly int RingId = Shader.PropertyToID("_Ring");
+        static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
         const int PingVertexCapacity = 48; // the shader's _Verts array length
 
         readonly BoardStyle style;
@@ -220,6 +221,7 @@ namespace Gameplay.Board
             tileBlock.SetFloat(EdgeGlowId, sizeStyle.edgeGlow * sizeStyle.glowMultiplier);
             visual.MeshRenderer.SetPropertyBlock(tileBlock);
             visual.AppliedFlash = 0f;
+            visual.AppliedBrightness = 1f;
 
             haloBlock.Clear();
             haloBlock.SetColor(BaseColorId, renderColour);
@@ -235,6 +237,7 @@ namespace Gameplay.Board
 
         void ShowAsPing(TileVisual visual)
         {
+            visual.AppliedBrightness = 1f;
             visual.MeshRenderer.enabled = false;
             visual.HaloRenderer.enabled = false;
             visual.PingRenderer.enabled = true;
@@ -245,7 +248,9 @@ namespace Gameplay.Board
         public void StartReveal(TileVisual visual)
         {
             pingBlock.SetFloat(RevealStartId, now);
+            pingBlock.SetFloat(IntensityId, style.pingIntensity); // the shared block may still hold another ping's dimmed value
             visual.PingRenderer.SetPropertyBlock(pingBlock);
+            visual.AppliedBrightness = 1f;
         }
 
         /// <summary>Adds white to a tile's glow (merge pops, appears and disappears, CC-018.4); 0 is none. Skips the indicator.</summary>
@@ -256,6 +261,31 @@ namespace Gameplay.Board
             tileBlock.SetFloat(FlashId, flash);
             visual.MeshRenderer.SetPropertyBlock(tileBlock);
             visual.AppliedFlash = flash;
+        }
+
+        /// <summary>
+        /// Sets how bright a visual is drawn (CC-018.6, the game-over dim): 1 is full. Tiles scale their whole colour
+        /// and their halo, the indicator its intensity. A new look (the visual is reused) goes back to full.
+        /// </summary>
+        public void SetBrightness(TileVisual visual, float brightness)
+        {
+            if (visual.AppliedBrightness == brightness) return;
+            if (visual.IsIndicator)
+            {
+                visual.PingRenderer.GetPropertyBlock(pingBlock);
+                pingBlock.SetFloat(IntensityId, style.pingIntensity * brightness);
+                visual.PingRenderer.SetPropertyBlock(pingBlock);
+            }
+            else
+            {
+                visual.MeshRenderer.GetPropertyBlock(tileBlock);
+                tileBlock.SetFloat(BrightnessId, brightness);
+                visual.MeshRenderer.SetPropertyBlock(tileBlock);
+                visual.HaloRenderer.GetPropertyBlock(haloBlock);
+                haloBlock.SetFloat(BrightnessId, brightness);
+                visual.HaloRenderer.SetPropertyBlock(haloBlock);
+            }
+            visual.AppliedBrightness = brightness;
         }
 
         /// <summary>A shockwave ring quad (a halo drawn as a thin ring) for a clear, from the pool; hidden again by <see cref="ReleaseRing"/>.</summary>

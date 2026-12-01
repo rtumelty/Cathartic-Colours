@@ -17,6 +17,7 @@ MonoBehaviour:
   tileShader: {fileID: 4800000, guid: 5aa9a0f544028754fa426b15e0addb9c, type: 3}
   haloShader: {fileID: 4800000, guid: 08c07a7b286817a4ebd36a43e525f0a5, type: 3}
   pingShader: {fileID: 4800000, guid: 7e2d94a3c1b84f6d8a5b0c9e3f7a1d24, type: 3}
+  particleShader: {fileID: 4800000, guid: c4e7a1b95d2f4836a0b1d7e93f25c860, type: 3}
   gridLineColor: {r: 0.25, g: 0.55, b: 1.6, a: 1}
   gridLineWidth: 0.03
   gridGlowWidth: 0.07
@@ -88,3 +89,34 @@ MonoBehaviour:
   shockwaveStrength: 1.6
   cascadeStepSeconds: 0.025
   cascadeCapSeconds: 0.6
+  rippleEnabled: 1
+  rippleReachCells: 8
+  rippleSeconds: 0.8
+  rippleWidthCells: 0.8
+  rippleStrength: 3
+  tierFeedbackEnabled: 1
+  juiceHeavyFromTier: 3
+  shakeEnabled: 1
+  shakeAmplitudeCells: 0.07
+  shakeSeconds: 0.22
+  shakeFrequencyHz: 22
+  shapedParticlesEnabled: 1
+  particleCount: 5
+  heavyParticleCount: 14
+  particleSizeCells: 0.24
+  particleSpeedCells: 2.6
+  particleSeconds: 0.55
+  particleIntensity: 2.5
+  hapticsEnabled: 1
+  hapticLightMilliseconds: 12
+  hapticStrongMilliseconds: 40
+  hapticLightAmplitude: 60
+  hapticStrongAmplitude: 255
+  gameOverSequenceEnabled: 1
+  gameOverDimSpreadSeconds: 0.35
+  gameOverDimSeconds: 0.25
+  gameOverTileLevel: 0.2
+  gameOverFlickerStartSeconds: 0.25
+  gameOverFlickerSeconds: 0.4
+  gameOverGridLevel: 0.15
+  gameOverPanelDelaySeconds: 0.8

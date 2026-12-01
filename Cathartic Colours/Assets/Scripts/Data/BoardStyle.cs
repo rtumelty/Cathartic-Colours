@@ -52,6 +52,7 @@ namespace Data
         public Shader tileShader;
         public Shader haloShader;
         public Shader pingShader;
+        public Shader particleShader;
 
         [Header("Grid")]
         [Tooltip("Colour of the grid lines. HDR: values above 1 make the lines glow through Bloom.")]
@@ -174,6 +175,75 @@ namespace Data
         [Min(0f)] public float cascadeStepSeconds = 0.025f;
         [Tooltip("The longest a whole cascade takes, from the first tile starting to the last one finishing its appear.")]
         [Min(0f)] public float cascadeCapSeconds = 0.6f;
+
+        [Header("Juice (CC-018.6)")]
+        [Tooltip("Grid ripple: a merge sends a pulse of light along the grid lines out from the merged cell.")]
+        public bool rippleEnabled = true;
+        [Tooltip("How far, in cells, the ripple of the highest tier travels. Lower tiers go a fraction of this (Tier1 35%, Tier2 55%, Tier3 80%, Tier4 100%).")]
+        [Min(0f)] public float rippleReachCells = 8f;
+        [Tooltip("Seconds a ripple takes to travel its whole reach and fade out.")]
+        [Min(0.01f)] public float rippleSeconds = 0.8f;
+        [Tooltip("Width of the ripple's bright front, in cells.")]
+        [Min(0.01f)] public float rippleWidthCells = 0.8f;
+        [Tooltip("Brightness the highest tier's ripple adds to the lines, as a multiple of their normal brightness.")]
+        [Min(0f)] public float rippleStrength = 3f;
+
+        [Tooltip("Tier-scaled feedback: from the heavy tier up, a merge also gets the shockwave ring and more particles. Off = every merge is treated as Tier1: a small ripple and a light buzz, no ring, no extra particles, no shake.")]
+        public bool tierFeedbackEnabled = true;
+        [Tooltip("The first merge tier that gets the heavy feedback (ring, more particles, camera shake). 3 = Tier3 and Tier4. In Standard mode Tier3 is Large + Large, which clears both tiles.")]
+        [Range(1, 4)] public int juiceHeavyFromTier = 3;
+
+        [Tooltip("Camera shake on a heavy merge. Off = no shake.")]
+        public bool shakeEnabled = true;
+        [Tooltip("How far the camera moves at the start of a Tier4 shake, in cells. Lower heavy tiers shake a fraction of this.")]
+        [Min(0f)] public float shakeAmplitudeCells = 0.07f;
+        [Tooltip("Seconds the shake lasts, from when the merging tile lands.")]
+        [Min(0.01f)] public float shakeSeconds = 0.22f;
+        [Tooltip("Wobbles per second.")]
+        [Min(0.1f)] public float shakeFrequencyHz = 22f;
+
+        [Tooltip("Merge particles are drawn in the merged tile's shape. Off = no merge particles (the points digits are unaffected).")]
+        public bool shapedParticlesEnabled = true;
+        [Tooltip("Particles a merge bursts into, below the heavy tier.")]
+        [Min(0)] public int particleCount = 5;
+        [Tooltip("Particles a merge bursts into at the heavy tier or above.")]
+        [Min(0)] public int heavyParticleCount = 14;
+        [Tooltip("Width of a particle, in cells.")]
+        [Min(0.01f)] public float particleSizeCells = 0.24f;
+        [Tooltip("How fast particles fly out, in cells per second.")]
+        [Min(0f)] public float particleSpeedCells = 2.6f;
+        [Tooltip("Seconds a particle lives (it fades and shrinks as it goes).")]
+        [Min(0.05f)] public float particleSeconds = 0.55f;
+        [Tooltip("Brightness of the particles. Above 1 glows through Bloom.")]
+        [Min(0f)] public float particleIntensity = 2.5f;
+
+        [Tooltip("Haptics (Android only): a short vibration on a merge, stronger for higher tiers; at most one per move.")]
+        public bool hapticsEnabled = true;
+        [Tooltip("Vibration length for a Tier1 merge, in milliseconds.")]
+        [Min(1)] public int hapticLightMilliseconds = 12;
+        [Tooltip("Vibration length for a Tier4 merge, in milliseconds.")]
+        [Min(1)] public int hapticStrongMilliseconds = 40;
+        [Tooltip("Vibration strength for a Tier1 merge (1 to 255; phones without amplitude control ignore it).")]
+        [Range(1, 255)] public int hapticLightAmplitude = 60;
+        [Tooltip("Vibration strength for a Tier4 merge (1 to 255).")]
+        [Range(1, 255)] public int hapticStrongAmplitude = 255;
+
+        [Tooltip("Game over: the tiles dim one by one and the grid flickers out, then the game-over panel shows. Off = nothing dims and the panel shows at once.")]
+        public bool gameOverSequenceEnabled = true;
+        [Tooltip("Seconds over which the tiles start dimming, one diagonal after another from the bottom-left.")]
+        [Min(0f)] public float gameOverDimSpreadSeconds = 0.35f;
+        [Tooltip("Seconds one tile takes to dim.")]
+        [Min(0f)] public float gameOverDimSeconds = 0.25f;
+        [Tooltip("How bright a dimmed tile stays (0 = black, 1 = no dimming).")]
+        [Range(0f, 1f)] public float gameOverTileLevel = 0.2f;
+        [Tooltip("Seconds after the sequence starts that the grid begins to flicker.")]
+        [Min(0f)] public float gameOverFlickerStartSeconds = 0.25f;
+        [Tooltip("Seconds the grid takes to flicker out.")]
+        [Min(0f)] public float gameOverFlickerSeconds = 0.4f;
+        [Tooltip("How bright the grid stays once it has flickered out (0 = off, 1 = unchanged).")]
+        [Range(0f, 1f)] public float gameOverGridLevel = 0.15f;
+        [Tooltip("Seconds after the sequence starts that the game-over panel shows. Keep the whole sequence well under 1.2 s.")]
+        [Min(0f)] public float gameOverPanelDelaySeconds = 0.8f;
 
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch

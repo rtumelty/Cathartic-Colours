@@ -10,6 +10,7 @@ Shader "CatharticColours/NeonHalo"
         _Inner("Radius of the solid core (0..1 of the quad)", Range(0, 1)) = 0.45
         _Falloff("Falloff power", Float) = 2.5
         _Ring("Ring (0 filled, 1 thin ring)", Range(0, 1)) = 0
+        _Brightness("Overall brightness (the game-over dim)", Float) = 1
     }
 
     SubShader
@@ -36,6 +37,7 @@ Shader "CatharticColours/NeonHalo"
                 half _Inner;
                 half _Falloff;
                 half _Ring;
+                half _Brightness;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
@@ -57,7 +59,7 @@ Shader "CatharticColours/NeonHalo"
                 // Ring: brightest at the core's edge, fading both ways.
                 half ring = pow(saturate(1.0 - abs(r - _Inner) / max(1.0 - _Inner, 1e-3)), _Falloff * 2.0);
                 half a = lerp(filled, ring, _Ring);
-                return half4(_BaseColor.rgb * a * _Strength, 1.0h);
+                return half4(_BaseColor.rgb * a * _Strength * _Brightness, 1.0h);
             }
             ENDHLSL
         }

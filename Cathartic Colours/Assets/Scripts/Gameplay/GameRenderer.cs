@@ -24,6 +24,9 @@ namespace Gameplay
         private static readonly int GridGlowWidthId = Shader.PropertyToID("_GlowWidth");
         private static readonly int GridGlowStrengthId = Shader.PropertyToID("_GlowStrength");
         private static readonly int GridCellFillId = Shader.PropertyToID("_CellFill");
+        private static readonly int GridIntensityId = Shader.PropertyToID("_Intensity");
+        private static readonly int RippleAId = Shader.PropertyToID("_RippleA");
+        private static readonly int RippleBId = Shader.PropertyToID("_RippleB");
         // NeonBackground shader properties.
         private static readonly int BackgroundTopId = Shader.PropertyToID("_TopColor");
         private static readonly int BackgroundBottomId = Shader.PropertyToID("_BottomColor");
@@ -65,7 +68,36 @@ namespace Gameplay
         {
             public Vector2Int From;
             public Vector2Int To;
+            public ScoreTier Tier;
+            public BlockColor Colour;
         }
+
+        // Particle bursts waiting for their merge to land (CC-018.6); the list is reused, so a merge allocates nothing.
+        private struct PendingBurst
+        {
+            public TileShape Shape;
+            public Color Colour;
+            public Vector3 Centre;
+            public int Count;
+            public float At;
+        }
+        private readonly List<PendingBurst> pendingBursts = new List<PendingBurst>();
+        // Cells where a clear already drew its shockwave this move, so a heavy merge doesn't draw a second ring.
+        private readonly List<Vector2Int> shockwaveCells = new List<Vector2Int>();
+
+        // CC-018.6 juice: grid ripples, camera shake, shaped particles and the game-over sequence.
+        private readonly GridRipples ripples = new GridRipples();
+        private readonly CameraShake shake = new CameraShake();
+        private MaterialPropertyBlock gridBlock;
+        private ShapedParticles shapedParticles;
+        private Vector3 cameraRest;       // where the camera sits without the shake
+        private bool cameraShaking;       // cameraRest is valid and the camera is (or is about to be) offset from it
+        private Vector2 cameraShakeOffset;
+        private bool gameOverStarted;     // the game over has been seen for this game
+        private bool gameOverRunning;     // its dim and flicker are still going
+        private float gameOverStart;
+        private float gameOverEnd;
+        private bool gameOverPanelReady = true;
         private GameObject keyLightObject;
         private bool createdKeyLight;
         private Light keyLight;
@@ -315,6 +347,8 @@ namespace Gameplay
             }
             tilePool = new TileVisualPool(boardStyle, transform, cellSize);
             animator = new BoardAnimator(tilePool, boardStyle, cellSize);
+            if (boardStyle.particleShader != null)
+                shapedParticles = new ShapedParticles(boardStyle, transform, cellSize);
 
             // The scene's own directional light is reused (and restyled) so there is exactly one main light.
             foreach (var candidate in FindObjectsByType<Light>())
@@ -371,6 +405,10 @@ namespace Gameplay
         {
             animator?.FinishAll();
             animator = null;
+            shapedParticles?.Dispose();
+            shapedParticles = null;
+            pendingBursts.Clear();
+            FinishShake();
             tilePool?.Dispose();
             tilePool = null;
             if (createdKeyLight) DestroyIfSet(keyLightObject);
@@ -459,6 +497,9 @@ namespace Gameplay
             gridMaterial.SetFloat(GridGlowWidthId, boardStyle.gridGlowWidth);
             gridMaterial.SetFloat(GridGlowStrengthId, boardStyle.gridGlowIntensity);
             gridMaterial.SetColor(GridCellFillId, boardStyle.cellFill);
+            gridMaterial.SetFloat(GridIntensityId, 1f); // full brightness: a restart undoes the game-over flicker
+            ripples.Clear();
+            ApplyRipples(Time.time);
         }
 
         private void SpawnInitialBlock()
@@ -475,6 +516,7 @@ namespace Gameplay
 
         private void Update()
         {
+            gameOverPanelReady = true; // UpdateVisuals holds it back while the game-over sequence runs
             UpdateVisuals();
             UpdateUI();
         }
@@ -496,12 +538,23 @@ namespace Gameplay
             // A new move finishes everything still animating at once, then animates itself (D7): input is never
             // blocked or delayed, and nothing is left part-way.
             int moveCount = seenMoveCount;
+            bool gameOver = false;
             if (gameStateEntity != Entity.Null && entityManager.Exists(gameStateEntity))
-                moveCount = entityManager.GetComponentData<GameStateComponent>(gameStateEntity).MoveCount;
-            bool afterMove = seenMoveCount >= 0 && moveCount != seenMoveCount;
+            {
+                var gameState = entityManager.GetComponentData<GameStateComponent>(gameStateEntity);
+                moveCount = gameState.MoveCount;
+                gameOver = gameState.GameOver;
+            }
+            bool firstFrame = seenMoveCount < 0;
+            bool afterMove = !firstFrame && moveCount != seenMoveCount;
             if (afterMove)
+            {
                 animator.FinishAll();
+                FlushBursts(true);
+                FinishShake();
+            }
             seenMoveCount = moveCount;
+            shockwaveCells.Clear();
             float landed = now + boardStyle.slideSeconds; // when this move's slides and merges arrive
 
             var query = entityManager.CreateEntityQuery(typeof(BlockComponent));
@@ -596,15 +649,22 @@ namespace Gameplay
                     // A clear: the target goes too, once the mover arrives, with a shockwave.
                     animator.Disappear(visual, landed);
                     animator.Shockwave(visual.Root.transform.position, visual.AppliedColour, landed);
+                    shockwaveCells.Add(visual.Cell);
                 }
                 else
                 {
                     animator.Disappear(visual, now);
                 }
             }
+            if (afterMove)
+                PlayMergeJuice(now, landed);
             pendingMerges.Clear();
 
             animator.Update(now);
+            UpdateBursts(now);
+            ApplyRipples(now);
+            UpdateShake(now);
+            UpdateGameOver(now, gameOver, firstFrame, afterMove, landed);
 
             entities.Dispose();
             blocks.Dispose();
@@ -614,9 +674,209 @@ namespace Gameplay
         /// Records a merge of the move just made (CC-018.4): the mover's cell and the target's. Called by
         /// <c>MergeEffectsSystem</c> after the step; the next <see cref="UpdateVisuals"/> animates it.
         /// </summary>
-        public void QueueMerge(int2 from, int2 to)
+        public void QueueMerge(int2 from, int2 to, ScoreTier tier, BlockColor colour)
         {
-            pendingMerges.Add(new MergeMove { From = new Vector2Int(from.x, from.y), To = new Vector2Int(to.x, to.y) });
+            pendingMerges.Add(new MergeMove
+            {
+                From = new Vector2Int(from.x, from.y),
+                To = new Vector2Int(to.x, to.y),
+                Tier = tier,
+                Colour = colour,
+            });
+        }
+
+        // ------------------------------------------------------------------ juice (CC-018.6)
+
+        // Everything a move's merges add to the plain pop. Tiers map to a strength (MergeJuice): the ripple's reach and
+        // brightness, the haptic and the particle count scale with it, and from the heavy tier up a merge also gets a
+        // shockwave ring, more particles and a short camera shake. With tier feedback off every merge counts as Tier1.
+        private void PlayMergeJuice(float now, float landed)
+        {
+            if (pendingMerges.Count == 0) return;
+            ScoreTier strongest = ScoreTier.None;
+            float shakeAmplitude = 0f;
+            for (int i = 0; i < pendingMerges.Count; i++)
+            {
+                MergeMove merge = pendingMerges[i];
+                ScoreTier tier = boardStyle.tierFeedbackEnabled ? merge.Tier : ScoreTier.Tier1;
+                if (tier > strongest) strongest = tier;
+                bool heavy = MergeJuice.IsHeavy(tier, boardStyle.juiceHeavyFromTier);
+                float strength = MergeJuice.Strength(tier);
+                Vector3 centre = CellCentre(merge.To.x, merge.To.y);
+                BlockColor blockColour = merge.Colour == BlockColor.None ? BlockColor.White : merge.Colour; // a clear has no result colour
+
+                if (boardStyle.rippleEnabled)
+                {
+                    ripples.Start(new Vector2(merge.To.x + 0.5f, merge.To.y + 0.5f), landed, MergeJuice.RippleReach(boardStyle, tier),
+                        MergeJuice.RippleStrength(boardStyle, tier), boardStyle.rippleSeconds, boardStyle.rippleWidthCells, now);
+                }
+
+                if (heavy && !shockwaveCells.Contains(merge.To))
+                    animator.Shockwave(centre, RenderColour(blockColour), landed);
+
+                if (boardStyle.shapedParticlesEnabled && shapedParticles != null)
+                {
+                    pendingBursts.Add(new PendingBurst
+                    {
+                        Shape = boardStyle.ShapeFor(blockColour),
+                        Colour = RenderColour(blockColour),
+                        Centre = new Vector3(centre.x, centre.y, -3f),
+                        Count = MergeJuice.ParticleCount(boardStyle, tier),
+                        At = landed,
+                    });
+                }
+
+                if (heavy && boardStyle.shakeEnabled)
+                    shakeAmplitude = Mathf.Max(shakeAmplitude, boardStyle.shakeAmplitudeCells * cellSize * strength);
+            }
+
+            if (shakeAmplitude > 0f)
+                StartShake(landed, shakeAmplitude);
+            if (boardStyle.hapticsEnabled && strongest != ScoreTier.None)
+                Haptics.Pulse(MergeJuice.HapticMilliseconds(boardStyle, strongest), MergeJuice.HapticAmplitude(boardStyle, strongest));
+        }
+
+        // Emits the bursts whose merge has landed.
+        private void UpdateBursts(float now)
+        {
+            for (int i = pendingBursts.Count - 1; i >= 0; i--)
+            {
+                if (now < pendingBursts[i].At) continue;
+                PendingBurst burst = pendingBursts[i];
+                pendingBursts.RemoveAt(i);
+                shapedParticles?.Burst(burst.Shape, burst.Colour, burst.Centre, burst.Count);
+            }
+        }
+
+        // Emits every waiting burst now (a new move arrived first) or throws them away (a new game).
+        private void FlushBursts(bool emit)
+        {
+            if (emit && shapedParticles != null)
+            {
+                for (int i = 0; i < pendingBursts.Count; i++)
+                    shapedParticles.Burst(pendingBursts[i].Shape, pendingBursts[i].Colour, pendingBursts[i].Centre, pendingBursts[i].Count);
+            }
+            pendingBursts.Clear();
+        }
+
+        // Hands the ripple arrays to the grid shader when they changed or a ripple has finished.
+        private void ApplyRipples(float now)
+        {
+            if (gridRenderer == null || !ripples.NeedsUpdate(now)) return;
+            ripples.Consume(now);
+            gridBlock ??= new MaterialPropertyBlock();
+            gridRenderer.GetPropertyBlock(gridBlock);
+            gridBlock.SetVectorArray(RippleAId, ripples.A);
+            gridBlock.SetVectorArray(RippleBId, ripples.B);
+            gridRenderer.SetPropertyBlock(gridBlock);
+        }
+
+        private void StartShake(float at, float amplitude)
+        {
+            if (mainCamera == null) return;
+            if (!cameraShaking)
+            {
+                cameraRest = mainCamera.transform.position;
+                cameraShakeOffset = Vector2.zero;
+                cameraShaking = true;
+            }
+            shake.Start(at, boardStyle.shakeSeconds, amplitude, boardStyle.shakeFrequencyHz);
+        }
+
+        // Moves the camera to rest + the shake's offset; when the shake ends the camera goes back to rest exactly.
+        private void UpdateShake(float now)
+        {
+            if (!cameraShaking) return;
+            if (shake.Tick(now))
+            {
+                cameraShakeOffset = shake.Offset(now);
+                mainCamera.transform.position = cameraRest + new Vector3(cameraShakeOffset.x, cameraShakeOffset.y, 0f);
+            }
+            else
+            {
+                FinishShake();
+            }
+        }
+
+        private void FinishShake()
+        {
+            if (cameraShaking && mainCamera != null)
+                mainCamera.transform.position = cameraRest;
+            cameraShaking = false;
+            cameraShakeOffset = Vector2.zero;
+            shake.Cancel();
+        }
+
+        // The game-over sequence: from when the ending move has landed, the tiles dim along the diagonals and the grid
+        // flickers out; the panel waits for its delay. A game that is already over when it loads shows it all at once.
+        private void UpdateGameOver(float now, bool gameOver, bool firstFrame, bool afterMove, float landed)
+        {
+            if (!gameOver)
+            {
+                if (gameOverStarted) ResetGameOver();
+                return;
+            }
+
+            if (!gameOverStarted)
+            {
+                gameOverStarted = true;
+                bool instant = firstFrame || !boardStyle.gameOverSequenceEnabled;
+                gameOverStart = afterMove ? landed : now;
+                gameOverRunning = !instant;
+                gameOverEnd = instant ? now : gameOverStart + GameOverSequence.Duration(boardStyle.gameOverDimSpreadSeconds,
+                    boardStyle.gameOverDimSeconds, boardStyle.gameOverFlickerStartSeconds, boardStyle.gameOverFlickerSeconds,
+                    boardStyle.gameOverPanelDelaySeconds);
+                gameOverPanelAt = instant ? now : gameOverStart + boardStyle.gameOverPanelDelaySeconds;
+                if (instant && boardStyle.gameOverSequenceEnabled)
+                    ApplyGameOverLook(FinishedAge); // loaded already over: the final dim at once (switched off: no dim at all)
+            }
+
+            if (gameOverRunning)
+            {
+                if (now >= gameOverEnd)
+                {
+                    ApplyGameOverLook(FinishedAge);
+                    gameOverRunning = false;
+                }
+                else
+                {
+                    ApplyGameOverLook(now - gameOverStart);
+                }
+            }
+            gameOverPanelReady = now >= gameOverPanelAt;
+        }
+
+        private const float FinishedAge = 1000f;
+        private float gameOverPanelAt;
+
+        // Dims every tile and the grid to how they look this long into the sequence.
+        private void ApplyGameOverLook(float age)
+        {
+            foreach (var visual in blockVisuals.Values)
+            {
+                float delay = GameOverSequence.TileDelay(visual.Cell.x, visual.Cell.y, gridWidth, gridHeight, boardStyle.gameOverDimSpreadSeconds);
+                tilePool.SetBrightness(visual, GameOverSequence.TileBrightness(age, delay, boardStyle.gameOverDimSeconds, boardStyle.gameOverTileLevel));
+            }
+            if (gridMaterial != null)
+            {
+                gridMaterial.SetFloat(GridIntensityId, GameOverSequence.GridBrightness(age, boardStyle.gameOverFlickerStartSeconds,
+                    boardStyle.gameOverFlickerSeconds, boardStyle.gameOverGridLevel));
+            }
+        }
+
+        // Back to full brightness (a restart): tiles and grid.
+        private void ResetGameOver()
+        {
+            gameOverStarted = false;
+            gameOverRunning = false;
+            gameOverPanelReady = true;
+            if (tilePool != null)
+            {
+                foreach (var visual in blockVisuals.Values)
+                    tilePool.SetBrightness(visual, 1f);
+            }
+            if (gridMaterial != null)
+                gridMaterial.SetFloat(GridIntensityId, 1f);
         }
 
         private bool IsMergeTarget(Vector2Int cell)
@@ -641,7 +901,34 @@ namespace Gameplay
         }
 
         /// <summary>True when no slide, pop, appear, disappear or shockwave is running (CC-018.4; tests and the probe wait for it).</summary>
-        public bool VisualsIdle => animator == null || animator.IsIdle;
+        public bool VisualsIdle => (animator == null || animator.IsIdle) && !shake.Active && !gameOverRunning;
+
+        /// <summary>
+        /// False while the game-over sequence is still running, so <see cref="GameUIManager"/> keeps the game-over panel
+        /// hidden until the tiles have dimmed and the grid has flickered out (CC-018.6). True when the game is not over.
+        /// </summary>
+        public bool GameOverPanelReady => gameOverPanelReady;
+
+        /// <summary>True while the game-over dim and flicker are running.</summary>
+        public bool GameOverSequenceRunning => gameOverRunning;
+
+        /// <summary>Shockwave rings spreading or waiting to start (read by tests, CC-018.6).</summary>
+        public int AnimatorRingCount => animator?.RingCount ?? 0;
+
+        /// <summary>The grid's ripples (read by tests, CC-018.6).</summary>
+        public GridRipples Ripples => ripples;
+
+        /// <summary>The camera shake (read by tests, CC-018.6).</summary>
+        public CameraShake Shake => shake;
+
+        /// <summary>Where the camera sits without the shake: its current position while it is not shaking.</summary>
+        public Vector3 CameraRestPosition => cameraShaking ? cameraRest : (mainCamera != null ? mainCamera.transform.position : Vector3.zero);
+
+        /// <summary>The merge particles' systems; null if the style has no particle shader (read by tests, CC-018.6).</summary>
+        public ShapedParticles ShapedParticles => shapedParticles;
+
+        /// <summary>The grid's brightness (1 = full; the game-over flicker lowers it).</summary>
+        public float GridBrightness => gridMaterial != null ? gridMaterial.GetFloat(GridIntensityId) : 1f;
 
         /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
         public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
@@ -730,6 +1017,12 @@ namespace Gameplay
             // Finish every animation (shrinking visuals go back to the pool), then hand the rest back for the next game.
             animator?.FinishAll();
             pendingMerges.Clear();
+            FlushBursts(false);
+            shapedParticles?.Clear();
+            ripples.Clear();
+            ApplyRipples(Time.time);
+            FinishShake();
+            ResetGameOver();
             seenMoveCount = -1;
             if (tilePool != null)
             {
@@ -790,7 +1083,14 @@ namespace Gameplay
                 -10
             );
             
-            mainCamera.transform.position = gridCenter + new Vector3(0, -verticalShiftInWorldUnits, 0);
+            Vector3 rest = gridCenter + new Vector3(0, -verticalShiftInWorldUnits, 0);
+            if (cameraShaking)
+            {
+                // A shake is running: the layout moves where the camera rests, the shake stays on top of it.
+                cameraRest = rest;
+                rest += new Vector3(cameraShakeOffset.x, cameraShakeOffset.y, 0f);
+            }
+            mainCamera.transform.position = rest;
             FitBackground();
         }
     }
