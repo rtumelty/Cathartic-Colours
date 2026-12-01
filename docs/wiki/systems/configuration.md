@@ -10,6 +10,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 |---|---|
 | `Assets/Scripts/Data/GameConfiguration.cs` | Game rules/size/scoring settings (ScriptableObject) |
 | `Assets/Scripts/Data/ColorProfile.cs` | Colours and the in-game UI tree (ScriptableObject) |
+| `Assets/Scripts/Data/BoardStyle.cs` | The neon board's look: grid, background and Bloom values and their shaders (ScriptableObject, since CC-018.2; menu `CatharticColors/Board Style`; asset `Assets/Data/Board Styles/DefaultBoardStyle.asset`, referenced by `GameRenderer` in `GameManager.prefab`). Tile values follow in CC-018.3 |
 | `Assets/Scripts/Core/GameManager.cs` | Static holder of the runtime configuration copies (Core assembly) |
 | `Assets/Scripts/Gameplay/PresentationRegistry.cs` | Static holder of the scene's presentation objects (Presentation assembly, since CC-002) |
 | `Assets/Scripts/Gameplay/MainMenuController.cs` | Menu UI, edits the runtime configuration, starts or resumes |
@@ -42,7 +43,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `backgroundColor` | `Color` | light gray | Camera background (`GameRenderer.SetupUI`) |
-| `gridBackgroundColor` | `Color` | light grey (0.66) in `DefaultColorProfile` | Tint of the grid cells, applied by `GameRenderer.CreateVisualGrid` to each cell's `MeshRenderer` through a `MaterialPropertyBlock` (`_BaseColor`, since CC-029) |
+| `gridBackgroundColor` | `Color` | light grey (0.66) in `DefaultColorProfile` | Unused since CC-018.2: the grid's colours come from `BoardStyle` |
 | `uiTreeAsset` | `VisualTreeAsset` | none | In-game UI document assigned by `GameUIManager.SetupUI` |
 | `colorMappings` | `BlockColorMapping[]` (`blockColor`, `renderColor`) | one entry per `BlockColor`: None clear, Red, Green, Blue, Yellow, Magenta, Cyan, White (Unity named colours) | `GetColor(BlockColor)`; logs a warning and returns white if a colour has no mapping. `OnValidate` warns about missing entries |
 

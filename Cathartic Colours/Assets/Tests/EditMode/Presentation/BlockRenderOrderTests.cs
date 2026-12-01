@@ -5,10 +5,11 @@ using UnityEngine;
 namespace Gameplay.Tests
 {
     /// <summary>
-    /// CC-049: blocks must draw after the grid cells. The jelly shader is opaque but never writes depth (so the
-    /// wobbling spheres aren't clipped by the cell cubes they touch), which means nothing stops a cell drawn later
+    /// CC-049: blocks must draw after the grid. The jelly shader is opaque but never writes depth (so the
+    /// wobbling spheres aren't clipped by what they touch), which means nothing stops a grid drawn later
     /// from covering a block. With both in the opaque queue the order was up to Unity's sort, and on Android a
-    /// resumed game drew every block under its cell. The block material's render queue puts blocks after cells.
+    /// resumed game drew every block under its cell. The block material's render queue puts blocks after the grid
+    /// (CC-018.2: the grid is one additive quad, set to GameRenderer.GridRenderQueue).
     /// </summary>
     public class BlockRenderOrderTests
     {
@@ -23,13 +24,12 @@ namespace Gameplay.Tests
         }
 
         [Test]
-        public void Blocks_DrawAfterGridCells()
+        public void Blocks_DrawAfterTheGrid()
         {
             var block = PrefabMaterial("Assets/Prefabs/Block.prefab");
-            var cell = PrefabMaterial("Assets/Prefabs/Cell.prefab");
 
-            Assert.Greater(block.renderQueue, cell.renderQueue,
-                $"{block.name} (queue {block.renderQueue}) must draw after {cell.name} (queue {cell.renderQueue})");
+            Assert.Greater(block.renderQueue, GameRenderer.GridRenderQueue,
+                $"{block.name} (queue {block.renderQueue}) must draw after the grid (queue {GameRenderer.GridRenderQueue})");
         }
 
         [Test]

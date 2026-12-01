@@ -7,14 +7,37 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Gameplay
 {
     public class GameRenderer : MonoBehaviour
     {
         private static readonly int MainColor = Shader.PropertyToID("_MainColor");
-        // The Cell prefab uses URP/Unlit (CellMaterial), whose colour property is _BaseColor.
-        private static readonly int CellBaseColor = Shader.PropertyToID("_BaseColor");
+        // NeonGrid shader properties (CC-018.2).
+        private static readonly int GridCellsId = Shader.PropertyToID("_Cells");
+        private static readonly int GridOriginId = Shader.PropertyToID("_Origin");
+        private static readonly int GridPitchId = Shader.PropertyToID("_Pitch");
+        private static readonly int GridLineColorId = Shader.PropertyToID("_LineColor");
+        private static readonly int GridLineWidthId = Shader.PropertyToID("_LineWidth");
+        private static readonly int GridGlowWidthId = Shader.PropertyToID("_GlowWidth");
+        private static readonly int GridGlowStrengthId = Shader.PropertyToID("_GlowStrength");
+        private static readonly int GridCellFillId = Shader.PropertyToID("_CellFill");
+        // NeonBackground shader properties.
+        private static readonly int BackgroundTopId = Shader.PropertyToID("_TopColor");
+        private static readonly int BackgroundBottomId = Shader.PropertyToID("_BottomColor");
+        private static readonly int BackgroundVignetteId = Shader.PropertyToID("_Vignette");
+
+        /// <summary>Name of the grid quad's GameObject; there is exactly one while a game runs.</summary>
+        public const string GridObjectName = "NeonGrid";
+        /// <summary>
+        /// The grid draws at the start of the opaque queue, so the blocks (queue 2450) draw over it. Its additive
+        /// glow would otherwise show through blocks that don't write depth (the jelly shader).
+        /// </summary>
+        public const int GridRenderQueue = 2000;
+        // World units of glow room around the grid's outer lines; the glow has faded to nothing by then.
+        private const float GridGlowMargin = 1.5f;
 
         // Structure to cache all visual components
         private struct BlockVisual
@@ -36,8 +59,11 @@ namespace Gameplay
         [SerializeField] private GameConfiguration fallbackConfiguration;
         [SerializeField] private ColorProfile fallbackColorProfile;
 
+        [Header("Board look")]
+        [Tooltip("Grid, background and Bloom values (CC-018).")]
+        [SerializeField] private BoardStyle boardStyle;
+
         [Header("Prefabs")]
-        [SerializeField] private GameObject cellPrefab;
         [SerializeField] private GameObject blockPrefab;
 
         [Header("Grid Settings")]
@@ -47,9 +73,16 @@ namespace Gameplay
         private Dictionary<Entity, BlockVisual> blockVisuals = new Dictionary<Entity, BlockVisual>();
         private int gridHeight;
         private int gridWidth;
-        private GameObject[,] gridCells;
-        private readonly List<GameObject> cellObjects = new List<GameObject>(); // destroyed in CleanUp so a restart doesn't stack grids (CC-029)
-        private MaterialPropertyBlock cellPropertyBlock;
+        // The grid is one quad, made once and reconfigured for each game, so a restart can't stack grids (CC-029).
+        private GameObject gridObject;
+        private MeshRenderer gridRenderer;
+        private Material gridMaterial;
+        private Mesh gridMesh;
+        private GameObject backgroundObject;
+        private Material backgroundMaterial;
+        private Mesh backgroundMesh;
+        private GameObject bloomVolumeObject;
+        private VolumeProfile bloomProfile;
         private EntityManager entityManager;
         private bool entitiesCreated; // set once InitializeGame has made the entities; CleanUp skips ECS work until then (CC-025)
         
@@ -72,11 +105,13 @@ namespace Gameplay
         private void Start()
         {
             SetupUI(); 
+            SetupLook();
             InitializeGame();
         }
 
         private void OnEnable()
         {
+            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
             StartCoroutine(SubscribeToUIEventsWhenReady());
         }
         
@@ -96,6 +131,8 @@ namespace Gameplay
 
         private void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+
             // Unsubscribe from UI manager events
             if (PresentationRegistry.ActiveGameUIManager != null)
             {
@@ -109,6 +146,7 @@ namespace Gameplay
         {
             PresentationRegistry.ActiveGameRenderer = null;
             CleanUp();
+            DestroyLook();
         }
 
         void LoadConfigs()
@@ -240,58 +278,154 @@ namespace Gameplay
             UpdateUI();
         }
 
-        private void CreateVisualGrid()
+        /// <summary>The grid quad's renderer (null before a game starts); its bounds cover every cell plus the glow margin.</summary>
+        public Renderer GridRenderer => gridRenderer;
+
+        /// <summary>The board style this renderer draws with (read by tests).</summary>
+        public BoardStyle Style => boardStyle;
+
+        // The neon look that lives for the whole scene: background, Bloom and the post-processing switch.
+        private void SetupLook()
         {
-            DestroyGridCells();
-            cellPropertyBlock ??= new MaterialPropertyBlock();
-            Color gridColor = GameManager.ActiveColorProfile.GridBackgroundColor;
-            gridCells = new GameObject[gridWidth, gridHeight];
-
-            for (int y = 0; y < gridHeight; y++)
+            if (boardStyle == null)
             {
-                for (int x = 0; x < gridWidth; x++)
-                {
-                    Vector3 position = new Vector3(
-                        x * (cellSize + cellSpacing),
-                        y * (cellSize + cellSpacing),
-                        0
-                    );
-
-                    GameObject cell = Instantiate(cellPrefab, position, Quaternion.identity, transform);
-                    cell.name = $"Cell_{x}_{y}";
-                    
-                    var spriteRenderer = cell.GetComponent<SpriteRenderer>();
-                    if (spriteRenderer != null)
-                    {
-                        spriteRenderer.color = gridColor;
-                    }
-
-                    var meshRenderer = cell.GetComponent<MeshRenderer>();
-                    if (meshRenderer != null)
-                    {
-                        // Property block, not renderer.material: avoids a material instance per cell.
-                        meshRenderer.GetPropertyBlock(cellPropertyBlock);
-                        cellPropertyBlock.SetColor(CellBaseColor, gridColor);
-                        meshRenderer.SetPropertyBlock(cellPropertyBlock);
-                    }
-
-                    gridCells[x, y] = cell;
-                    cellObjects.Add(cell);
-                }
+                Debug.LogError("GameRenderer has no BoardStyle assigned; the board keeps the plain camera background.");
+                return;
             }
+
+            BuildBackground();
+
+            bloomProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var bloom = bloomProfile.Add<Bloom>(true);
+            bloom.intensity.Override(boardStyle.bloomIntensity);
+            bloom.threshold.Override(boardStyle.bloomThreshold);
+            bloom.scatter.Override(boardStyle.bloomScatter);
+            bloomVolumeObject = new GameObject("Board Bloom Volume");
+            bloomVolumeObject.transform.SetParent(transform, false);
+            var volume = bloomVolumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = bloomProfile;
+
+            mainCamera.allowHDR = true;
+            mainCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         }
 
-        private void DestroyGridCells()
+        private void BuildBackground()
         {
-            foreach (var cell in cellObjects)
+            if (boardStyle.backgroundShader == null) return;
+            backgroundMaterial = new Material(boardStyle.backgroundShader) { name = "Board Background" };
+            backgroundMaterial.SetColor(BackgroundTopId, boardStyle.backgroundTopColor);
+            backgroundMaterial.SetColor(BackgroundBottomId, boardStyle.backgroundBottomColor);
+            backgroundMaterial.SetFloat(BackgroundVignetteId, boardStyle.backgroundVignette);
+
+            backgroundMesh = CreateUnitQuad("Board Background Quad");
+            backgroundObject = CreateQuadObject("Board Background", backgroundMesh, backgroundMaterial);
+            backgroundObject.transform.SetParent(mainCamera.transform, false);
+            // Far behind everything, inside the camera's clip range. The shader ignores depth.
+            backgroundObject.transform.localPosition = new Vector3(0f, 0f, mainCamera.farClipPlane * 0.9f);
+            FitBackground();
+        }
+
+        // Keeps the background covering the camera's view; called whenever the camera changes.
+        private void FitBackground()
+        {
+            if (backgroundObject == null || mainCamera == null) return;
+            float height = mainCamera.orthographicSize * 2f;
+            backgroundObject.transform.localScale = new Vector3(height * mainCamera.aspect, height, 1f);
+        }
+
+        // The camera can change shape without the UI recalculating its layout (window resize, the test screenshots
+        // that frame the board for a phone-sized panel), so the background is refitted just before each render.
+        private void OnBeginCameraRendering(ScriptableRenderContext context, Camera renderedCamera)
+        {
+            if (renderedCamera == mainCamera)
+                FitBackground();
+        }
+
+        private void DestroyLook()
+        {
+            DestroyIfSet(gridObject);
+            DestroyIfSet(gridMaterial);
+            DestroyIfSet(gridMesh);
+            DestroyIfSet(backgroundObject);
+            DestroyIfSet(backgroundMaterial);
+            DestroyIfSet(backgroundMesh);
+            DestroyIfSet(bloomVolumeObject);
+            DestroyIfSet(bloomProfile);
+            gridObject = null;
+            gridRenderer = null;
+            gridMaterial = null;
+            gridMesh = null;
+            backgroundObject = null;
+            backgroundMaterial = null;
+            backgroundMesh = null;
+            bloomVolumeObject = null;
+            bloomProfile = null;
+        }
+
+        private static void DestroyIfSet(Object target)
+        {
+            if (target != null) Destroy(target);
+        }
+
+        // A 1 x 1 quad centred on the origin, with UVs 0..1 (the background shader's gradient runs on them).
+        private static Mesh CreateUnitQuad(string meshName)
+        {
+            var mesh = new Mesh { name = meshName };
+            mesh.SetVertices(new[]
             {
-                if (cell != null)
-                {
-                    Destroy(cell);
-                }
+                new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
+                new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f)
+            });
+            mesh.SetUVs(0, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) });
+            mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static GameObject CreateQuadObject(string objectName, Mesh mesh, Material material)
+        {
+            var quad = new GameObject(objectName);
+            quad.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var meshRenderer = quad.AddComponent<MeshRenderer>();
+            meshRenderer.sharedMaterial = material;
+            meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            meshRenderer.receiveShadows = false;
+            return quad;
+        }
+
+        // One quad draws every grid line (NeonGrid shader). It is made on the first game and reused after a
+        // restart, only resized for the new board.
+        private void CreateVisualGrid()
+        {
+            if (boardStyle == null || boardStyle.gridShader == null) return;
+
+            if (gridObject == null)
+            {
+                gridMaterial = new Material(boardStyle.gridShader) { name = "Board Grid", renderQueue = GridRenderQueue };
+                gridMesh = CreateUnitQuad("Board Grid Quad");
+                gridObject = CreateQuadObject(GridObjectName, gridMesh, gridMaterial);
+                gridObject.transform.SetParent(transform, false);
+                gridRenderer = gridObject.GetComponent<MeshRenderer>();
             }
-            cellObjects.Clear();
-            gridCells = null;
+
+            float pitch = cellSize + cellSpacing;
+            // The lines run along the edges of the cells; cell (0, 0) is centred on CellCentre(0, 0).
+            Vector3 firstCentre = CellCentre(0, 0);
+            var origin = new Vector2(firstCentre.x - pitch / 2f, firstCentre.y - pitch / 2f);
+            var size = new Vector2(gridWidth * pitch, gridHeight * pitch);
+
+            gridObject.transform.position = new Vector3(origin.x + size.x / 2f, origin.y + size.y / 2f, 0f);
+            gridObject.transform.localScale = new Vector3(size.x + GridGlowMargin * 2f, size.y + GridGlowMargin * 2f, 1f);
+
+            gridMaterial.SetVector(GridCellsId, new Vector4(gridWidth, gridHeight, 0f, 0f));
+            gridMaterial.SetVector(GridOriginId, new Vector4(origin.x, origin.y, 0f, 0f));
+            gridMaterial.SetFloat(GridPitchId, pitch);
+            gridMaterial.SetColor(GridLineColorId, boardStyle.gridLineColor);
+            gridMaterial.SetFloat(GridLineWidthId, boardStyle.gridLineWidth);
+            gridMaterial.SetFloat(GridGlowWidthId, boardStyle.gridGlowWidth);
+            gridMaterial.SetFloat(GridGlowStrengthId, boardStyle.gridGlowIntensity);
+            gridMaterial.SetColor(GridCellFillId, boardStyle.cellFill);
         }
 
         private void SpawnInitialBlock()
@@ -491,8 +625,6 @@ namespace Gameplay
                 }
             }
             blockVisuals.Clear();
-
-            DestroyGridCells();
         }
         
         public void RestartGame()
@@ -547,6 +679,7 @@ namespace Gameplay
             );
             
             mainCamera.transform.position = gridCenter + new Vector3(0, -verticalShiftInWorldUnits, 0);
+            FitBackground();
         }
     }
 }

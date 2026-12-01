@@ -14,21 +14,24 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Scripts/Gameplay/PointsParticleSpawner.cs` | Emits score particles (global namespace) |
 | `Assets/Scripts/Gameplay/Dev/DevStateProbe.cs` | **Development builds only** (`#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`): the read-only state probe agents read over adb (CC-047.3, [test-automation](test-automation.md)). Starts itself only in development players |
 | `Assets/Prefabs/GameManager.prefab` | Root object: `GameRenderer`, `GameInputHandler`, `SwipeDetector`; children `JellyManager` and `GameUI` |
-| `Assets/Prefabs/Block.prefab`, `Assets/Prefabs/Cell.prefab`, `Assets/Prefabs/ScoreParticles.prefab` | Instantiated or placed visuals |
-| `Assets/Materials/BlockMaterial.mat`, `Assets/Materials/CellMaterial.mat` | Materials |
+| `Assets/Prefabs/Block.prefab`, `Assets/Prefabs/ScoreParticles.prefab` | Instantiated or placed visuals |
+| `Assets/Shaders/NeonGrid.shader`, `NeonBackground.shader` | The grid quad and the background gradient (since CC-018.2, [ADR-008](../decisions/ADR-008-neon-board-rendering.md)) |
+| `Assets/Materials/BlockMaterial.mat` | Block material |
 | `Assets/Shaders/JellyShader.shadergraph` | Block shader |
 | `Assets/AnimationClips/Block.controller` and `Appear/Small_to_Medium/Medium_to_Large/Disappear.anim` | Block animation |
 
 ## How it works
 
 ### `GameRenderer`
-`Assets/Scripts/Gameplay/GameRenderer.cs`. Serialised fields (prefab values, `Assets/Prefabs/GameManager.prefab`): `fallbackConfiguration` = `Default.asset`, `fallbackColorProfile` = `DefaultColorProfile.asset`, `cellPrefab` = `Cell.prefab`, `blockPrefab` = `Block.prefab`, `cellSize` = 1, `cellSpacing` = 0.1.
+`Assets/Scripts/Gameplay/GameRenderer.cs`. Serialised fields (prefab values, `Assets/Prefabs/GameManager.prefab`): `fallbackConfiguration` = `Default.asset`, `fallbackColorProfile` = `DefaultColorProfile.asset`, `boardStyle` = `DefaultBoardStyle.asset` (since CC-018.2), `blockPrefab` = `Block.prefab`, `cellSize` = 1, `cellSpacing` = 0.1.
 
 **Lifecycle.** `Awake` registers `PresentationRegistry.ActiveGameRenderer`, caches `Camera.main` and loads fallback configuration if none ([configuration.md](configuration.md)). `Start` runs `SetupUI` (camera background colour from the colour profile, then `GameUIManager.SetupUI`) and `InitializeGame`. `OnEnable` subscribes to the UI events ([ui-layout.md](ui-layout.md)). `Update` runs `UpdateVisuals` then `UpdateUI` every frame. `OnDestroy` clears the static reference and runs `CleanUp`.
 
 **Singletons.** `InitializeGame` creates the grid, game-state, score, game-mode and scoring-config entities, then the visual grid, then either `SpawnInitialBlock` or `SaveGameManager.RestoreWorldState`. This is documented in [configuration.md](configuration.md#starting-a-game) and [ecs-frame-order.md](ecs-frame-order.md#singletons) and is not repeated here. `RestartGame` = `CleanUp` + `InitializeGame`.
 
-**Visual grid.** `CreateVisualGrid` first destroys any cells from an earlier game, then instantiates `gridWidth * gridHeight` `Cell` prefabs as children, named `Cell_{x}_{y}`, at world position `(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), 0)`, and keeps them in `cellObjects`. Each cell's `MeshRenderer` is tinted with `ColorProfile.GridBackgroundColor` through a shared `MaterialPropertyBlock` on `_BaseColor` (the URP Unlit property of `CellMaterial.mat`), so no material instance is created per cell (since CC-029). A `SpriteRenderer`, if a cell ever has one, is tinted too.
+**Neon look (since CC-018.2).** `SetupLook` (in `Start`) builds what lasts for the whole scene from `BoardStyle`: a background quad (`NeonBackground`, a gradient with a vignette) parented to the camera near its far plane and refitted to the view in `UpdateCamera` and before each camera render; a global Bloom `Volume` with a runtime profile; and post-processing on the main camera. `DestroyLook` (in `OnDestroy`) destroys them.
+
+**Visual grid.** One quad named `NeonGrid` (`GameRenderer.GridObjectName`) drawn by `NeonGrid.shader`, which draws every line and its glow. `CreateVisualGrid` makes it on the first game and on later games only resizes it and resets its material values (cell count, origin, pitch = `cellSize + cellSpacing`, and the colours and widths from `BoardStyle`), so a restart never stacks grids (CC-029). The quad sits at z = 0 and reaches 1.5 units past the outer lines for the glow.
 
 **Block visuals (`UpdateVisuals`, every frame).**
 1. Builds an `EntityQuery` for `BlockComponent` and copies the entity and component arrays.
@@ -43,7 +46,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 
 **Camera.** `SetupUI` sets `mainCamera.backgroundColor` once. The scene camera is orthographic, clear flags solid colour, size 5 (`Assets/Scenes/Gameplay scene.unity`). `UpdateCamera(headerHeight, footerHeight)` re-fits size and position when the UI reports a layout change; the maths is described in [ui-layout.md](ui-layout.md#layoutobserver-and-the-camera).
 
-**Cleanup.** `CleanUp` destroys all block entities, the cached game-state and score entities, and the `GridConfigComponent`, `GameModeComponent` and `GameRulesComponent` entities, then destroys every visual object and clears the dictionary, and destroys the grid cells (since CC-029, so a restart builds exactly one grid). The entity part runs only if `InitializeGame` has created the entities (`entitiesCreated`) and `World.DefaultGameObjectInjectionWorld` is non-null and created, so `OnDestroy` after world disposal or before initialisation skips it (CC-025); the visual cleanup always runs. It does not destroy the `Cell` objects, which are left in place and then re-created by the next `InitializeGame` (see Known issues).
+**Cleanup.** `CleanUp` destroys all block entities, the cached game-state and score entities, and the `GridConfigComponent`, `GameModeComponent` and `GameRulesComponent` entities, then destroys every visual object and clears the dictionary, The entity part runs only if `InitializeGame` has created the entities (`entitiesCreated`) and `World.DefaultGameObjectInjectionWorld` is non-null and created, so `OnDestroy` after world disposal or before initialisation skips it (CC-025); the visual cleanup always runs.
 
 ### `Block`
 `Assets/Scripts/Gameplay/Block.cs` (global namespace). Serialised `animator`; property `Size` (setter calls `animator.SetInteger("Size", value)`), `Disappear()` (`animator.SetTrigger("Disappear")`), `Dispose()` (`Destroy(gameObject)`, called from the animation event). The controller `Assets/AnimationClips/Block.controller` has parameters `Size` (int) and `Disappear` (trigger), and states `Appear` (default), `Small_to_Medium`, `Medium_to_Large` and `Disappear`; transitions use `Size` thresholds (greater than 1 and greater than 2) and the trigger. The exact transition wiring was not traced.
@@ -90,19 +93,17 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 | Item | Path | Notes |
 |---|---|---|
 | Block prefab | `Assets/Prefabs/Block.prefab` | `MeshFilter` (built-in primitive mesh, fileID 10207), `MeshRenderer` using `BlockMaterial.mat`, `Animator` using `Block.controller`, `Block` script |
-| Cell prefab | `Assets/Prefabs/Cell.prefab` | `MeshFilter` (built-in primitive mesh, fileID 10202), `MeshRenderer` using `CellMaterial.mat`, `BoxCollider` |
 | Score particles | `Assets/Prefabs/ScoreParticles.prefab` | `PointsParticleSpawner` plus a `ParticleSystem` (default particle material) |
 | Game manager | `Assets/Prefabs/GameManager.prefab` | See Key files |
 | Block material | `Assets/Materials/BlockMaterial.mat` | Shader `JellyShader` (Shader Graph); `_MainColor` overridden per block by `MaterialPropertyBlock`; render queue 2450, so blocks draw after the cells (see Draw order) |
-| Cell material | `Assets/Materials/CellMaterial.mat` | URP `Unlit` shader (guid `650dd952...`); colour property `_BaseColor` |
 | Block shader | `Assets/Shaders/JellyShader.shadergraph` | Jelly vertex wobble |
 | Animation | `Assets/AnimationClips/` | `Block.controller`, `Appear`, `Small_to_Medium`, `Medium_to_Large`, `Disappear` |
 
 ### Draw order (CC-049)
-- Cells are cubes (z -0.5 to 0.5) drawn with the opaque URP `Unlit` shader, which writes depth; render queue 2000.
+- Until CC-018.2 the cells were cubes drawn with the opaque URP `Unlit` shader in queue 2000. Since then the grid is one additive quad (no depth writes) forced to queue 2000 (`GameRenderer.GridRenderQueue`), so it still draws before the blocks: in its shader's own transparent queue its glow would draw over blocks, which write no depth. CC-018.3 replaces the blocks with tiles that write depth.
 - Blocks are spheres at z = -1 that touch the front of their cell at full size. `JellyShader` is an opaque Shader Graph with depth writes forced off, so a wobbling sphere isn't cut by the cell cube behind it.
 - Because blocks write no depth, nothing stops a cell drawn after a block from covering it. With both in queue 2000 the order was up to Unity's opaque sort, which groups draws by material. On Android (Vulkan, Galaxy S23) a resumed game drew every cell after the blocks, so no blocks showed; a new game happened to draw them in the other order.
-- `BlockMaterial.mat` sets render queue **2450** (AlphaTest), so blocks always draw after the cells and still before transparent effects such as the merge particles (3000). `JellyManager`'s runtime copy keeps the queue. `BlockRenderOrderTests` (EditMode) checks this, and TP-DROID-15 checks the screen on the phone.
+- `BlockMaterial.mat` sets render queue **2450** (AlphaTest), so blocks always draw after the cells and still before transparent effects such as the merge particles (3000). `JellyManager`'s runtime copy keeps the queue. `BlockRenderOrderTests` (EditMode) checks that blocks draw after the grid, and TP-DROID-15 checks the screen on the phone.
 
 ## Interactions with other systems
 - Reads ECS state and creates singletons: [ecs-frame-order.md](ecs-frame-order.md), [configuration.md](configuration.md).

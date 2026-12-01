@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fc8be782c864a9dadc4df4ab10fa2eb, type: 3}
+  m_Name: DefaultBoardStyle
+  m_EditorClassIdentifier: Assembly-CSharp::Data.BoardStyle
+  gridShader: {fileID: 4800000, guid: 5d4f10856eb386d469f4b36a76b08103, type: 3}
+  backgroundShader: {fileID: 4800000, guid: ad47652f00f856a4084a33612745b672, type: 3}
+  gridLineColor: {r: 0.25, g: 0.55, b: 1.6, a: 1}
+  gridLineWidth: 0.03
+  gridGlowWidth: 0.07
+  gridGlowIntensity: 0.25
+  cellFill: {r: 0.012, g: 0.016, b: 0.035, a: 1}
+  backgroundTopColor: {r: 0.03, g: 0.02, b: 0.08, a: 1}
+  backgroundBottomColor: {r: 0, g: 0.01, b: 0.03, a: 1}
+  backgroundVignette: 0.5
+  bloomIntensity: 0.8
+  bloomThreshold: 1
+  bloomScatter: 0.65

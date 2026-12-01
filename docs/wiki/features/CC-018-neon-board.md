@@ -204,6 +204,11 @@ Ronan's choices, 2026-12-01.
 - **CC-018.1 — the look-dev app is its own package** (`com.catharticcolours.game.lookdev`), built by `CatharticColours.Build.LookDevBuild`, so it installs beside the game without touching it or its save. Screenshots are taken over adb, because the project has no screen capture module.
 - **CC-018.1 — size by style, not only scale** (Ronan, 2026-12-01, changes D4's "size stays as scale"): Small solid, Medium outline, Large lit with a glowing edge, still scaled by size; every block pulses slowly. Look A with the neon palette. Spiked as looks D and E in [ADR-008](../decisions/ADR-008-neon-board-rendering.md); Ronan chose D.
 - **CC-018.1 — the indicator is a size-aware ping, not a hollow outline** (Ronan, 2026-12-01). It must show what the new block will be and work for any size. It is neutral until CC-007, which picks the spawned colour in advance. See [ADR-008](../decisions/ADR-008-neon-board-rendering.md#the-indicator-third-and-fourth-spikes).
+- **CC-018.2 — the grid draws in queue 2000**, not its shader's transparent queue, so the current blocks (which write no depth) draw over its glow. CC-018.3 revisits this when tiles write depth.
+- **CC-018.2 — TP-HUD-07 now checks the grid's `BoardStyle` values** (line colour, fill, widths, cell count), since there are no cells to tint; `ColorProfile.gridBackgroundColor` is unused. The test plan's wording is updated in CC-018.7.
+- **CC-018.2 — "idle grid glow" is the grid's static glow**; it doesn't breathe. A pulse is a one-line change if wanted at the feel stop.
+- **CC-018.2 — the background is refitted just before each camera render** as well as on layout changes, because the test screenshots reframe the camera.
+- **CC-018.2 and .3 — one phone run for TP-DROID-15 after CC-018.3**, instead of a device build per deliverable (Ronan, 2026-11-20: device builds only where needed). Both change what draws on the phone; the check covers both.
 - **CC-018.1 — found: the game runs at 30 fps on Android** (no `targetFrameRate`; Android's default is 30). CC-018.4 sets 60, since smooth slides need it. Recorded in ADR-008.
 
 ## Feature test plan
