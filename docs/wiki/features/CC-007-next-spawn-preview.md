@@ -4,7 +4,7 @@
 |---|---|
 | Issue | [#19](https://github.com/rtumelty/Cathartic-Colours/issues/19) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-007-next-spawn-preview` (cut from `develop` on approval so the plan is on `origin`; the session merges `develop` into it after CC-018 merges, before any work) |
-| PR | — |
+| PR | [#137](https://github.com/rtumelty/Cathartic-Colours/pull/137) |
 | Depends on | [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30) (the neon board; its indicator is a see-through "ghost" of the incoming tile, neutral until this feature gives it a colour) |
 | Related | [merge-rules](../systems/merge-rules.md) (spawn rules), [save-system](../systems/save-system.md), [ADR-005](../decisions/ADR-005-composable-rule-families.md), [ADR-008](../decisions/ADR-008-neon-board-rendering.md) (on the CC-018 branch), [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) (spawn rubber-banding, builds on this) |
 
@@ -142,3 +142,4 @@ Folded into the [test plan](../test-plan.md) (CC-007.4): 1 is TP-STD-01, TP-CM-0
 - 2026-12-01: Planned (requested by Ronan from the CC-018 session, to start when CC-018's PR merges)
 - 2026-12-01: Approved by Ronan, with D2 (keep a wildcard spawn rule beside the previewed default); sub-issues #130-#133; starts when CC-018 merges
 - 2026-12-01: CC-007.1 to CC-007.3 committed (b1698ea, b2d04a4, 4057138, ab6e209); EditMode 686 passed, PlayMode 123 passed after fixes
+- 2026-12-02: PR #137 opened; development APK `CatharticColours-0.0.1-9606-dev.apk` built (7 min 52 s). Device playthroughs (`-Device -Area STD`) and the decided/neutral indicator screenshots wait for the phone to be connected
