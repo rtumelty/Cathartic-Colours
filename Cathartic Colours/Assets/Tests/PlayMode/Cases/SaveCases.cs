@@ -51,7 +51,7 @@ namespace PlayModeTests
         public IEnumerator TP_SAVE_01_ResumeButtonAppearsAfterAMove()
         {
             yield return Driver.StartFromMenu(Mode, 6, 6, true);
-            yield return Driver.Move(Direction.Left);
+            yield return CaseChecks.ValidMove(Driver);
 
             yield return Driver.ReturnToMenu();
 
@@ -148,7 +148,7 @@ namespace PlayModeTests
             yield return Driver.ReturnToMenu();
             yield return Driver.Click("start-button");
             yield return Driver.WaitForGameplay();
-            yield return Driver.Move(Direction.Left);
+            yield return CaseChecks.ValidMove(Driver);
             yield return Driver.ReturnToMenu();
             yield return ResumeFromMenu();
             Assert.AreEqual(1, Driver.MoveCount, "Resume loads the new game's state (Moves 1).");
@@ -200,7 +200,7 @@ namespace PlayModeTests
         {
             yield return Driver.StartFromMenu(Mode, 6, 6, true);
             for (int move = 1; move <= 4; move++)
-                yield return Driver.Move(move % 2 == 0 ? Direction.Right : Direction.Left);
+                yield return CaseChecks.ValidMove(Driver);
 
             var files = Driver.SaveFiles();
             CollectionAssert.Contains(files, "savegame.json");
@@ -220,11 +220,11 @@ namespace PlayModeTests
         public IEnumerator TP_SAVE_10_ABrokenNewestSaveResumesOneMoveEarlier()
         {
             yield return Driver.StartFromMenu(Mode, 6, 6, true);
-            yield return Driver.Move(Direction.Left);
-            yield return Driver.Move(Direction.Up);
+            yield return CaseChecks.ValidMove(Driver);
+            yield return CaseChecks.ValidMove(Driver);
             string boardBeforeLastMove = Driver.Board();
             int scoreBeforeLastMove = Driver.Score;
-            yield return Driver.Move(Direction.Right);
+            yield return CaseChecks.ValidMove(Driver);
             Assert.AreEqual(3, Driver.MoveCount);
 
             yield return Driver.ReturnToMenu();

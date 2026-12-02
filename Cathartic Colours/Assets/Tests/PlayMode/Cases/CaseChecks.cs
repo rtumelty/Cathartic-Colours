@@ -144,6 +144,19 @@ namespace PlayModeTests
             return Direction.Left;
         }
 
+        /// <summary>
+        /// On a new, unseeded game: waits for the starting indicator to resolve on its own, then makes one move that
+        /// slides a block, so it is never rejected as invalid (CC-061), and checks that it was counted.
+        /// </summary>
+        public static IEnumerator ValidMove(GameDriver driver)
+        {
+            yield return GameDriver.WaitUntil(() => BoardNotation.CountIndicators(driver.Board()) < driver.Blocks(),
+                "a block that isn't an indicator");
+            int before = driver.MoveCount;
+            yield return driver.Move(AnyValidDirection(driver.Board()));
+            Assert.AreEqual(before + 1, driver.MoveCount, "The move slid a block and was counted.");
+        }
+
         public static IEnumerator ReachGameOver(GameDriver driver, int score = 0, int moves = 0)
         {
             yield return driver.ResumeWith(AlmostFullCheckerboard, GameMode.Standard, spawnNextColour: true, moveCount: moves, score: score);
