@@ -88,6 +88,17 @@ function Invoke-Adb {
     return Invoke-Native -Exe $Adb -Arguments ($all + $Arguments)
 }
 
+# Starts the adb server detached, with no redirected output (CC-053). A server that a captured adb call starts inherits the
+# output pipe and the call never returns. Does nothing if the server is already running. Exit 2 if it doesn't start in 30 s.
+function Start-AdbServer {
+    $p = Start-Process -FilePath $Adb -ArgumentList 'start-server' -WindowStyle Hidden -PassThru
+    $null = $p.Handle # PowerShell 5.1 only reports ExitCode if the handle was opened before the process exits
+    if (-not $p.WaitForExit(30000)) {
+        Write-Host 'adb start-server did not finish within 30 seconds.' -ForegroundColor Red
+        exit 2
+    }
+}
+
 function Invoke-Git {
     param([string[]]$GitArgs)
     return Invoke-Native -Exe 'git' -Arguments (@('-C', $RepoRoot) + $GitArgs)
@@ -305,6 +316,7 @@ if (-not (Test-Path -LiteralPath $Adb -PathType Leaf)) {
     Write-Host "adb not found at $Adb. Install Unity's Android module, or pass -UnityExe for the editor that has it." -ForegroundColor Red
     exit 2
 }
+Start-AdbServer
 if ($Command -eq 'swipe' -and @('up', 'down', 'left', 'right') -notcontains $Target) { Show-Usage; exit 2 }
 if ($Command -eq 'key' -and @('back', 'home') -notcontains $Target) { Show-Usage; exit 2 }
 if ($Command -eq 'screenshot' -and $Target -notmatch '^[A-Za-z0-9._-]+$') {
