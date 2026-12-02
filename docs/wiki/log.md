@@ -220,3 +220,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 
 ## [2026-12-02] implement | CC-061 | A move counts only when a block slides or merges; a board of only indicators resolves on its own
 Invalid moves change nothing and count nothing (D2); `BoardSimulation.Settle` resolves a board of only indicators without input (D5). Recorded-game hashes unchanged. Pages: merge-rules, ecs-frame-order, test-plan, CC-063 feature page.
+## [2026-12-02] implement | CC-064 | Invalid swipe gives a camera shake along the swipe and event:/SFX/InvalidMove; missing FMOD events skipped with one warning (SafeOneShot); sound waits for MANUAL 1

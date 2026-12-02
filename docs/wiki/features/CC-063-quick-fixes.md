@@ -109,6 +109,11 @@ See the Scope table. The primary model does CC-061 itself and reviews every work
   - `BoardStepSystem` settles a board of only indicators (new or resumed game) before handling a move. It counts no move, plays no sound and saves nothing, since a resumed game settles the same way again from the saved random state.
   - Tests that relied on swipes changing nothing now use valid moves. A wall or blocked press is now asserted as an invalid move. A full board's failed spawn is tested on the spawn rule itself, since no valid move can reach it now.
   - The PlayMode game-over board (`CaseChecks.AlmostFullCheckerboard`) is now coloured (x + 2y) mod 3 and ends the game with Left, which slides the bottom row.
+- **CC-061 follow-up:** PlayMode tests that start an unseeded game and press a fixed direction could hit a rare invalid move (TP-SAVE-09 failed once). They now pick a direction that slides a block (`CaseChecks.ValidMove`).
+- **CC-064 specifics:**
+  - Missing FMOD events: `RuntimeManager.PlayOneShot` doesn't throw for an unknown path, but FMOD logs an error on every call, which also fails PlayMode tests. So `SafeOneShot` checks the path against the loaded banks' events first and skips a missing one with a single warning per path.
+  - `InvalidMoveEffectsSystem` lives in `Gameplay/` with namespace `ECS.Systems`, as `MergeEffectsSystem` does.
+  - The shake settings are under a new "Invalid swipe (CC-064)" header in `BoardStyle`, after the juice fields.
 - **CC-061 edge, not a stop:** with the spawn toggle off, a board emptied by a clear would leave nothing to move. It can't be reached: with spawning off a game starts with one block, and blocks only ever get fewer through merges.
 
 ## Feature test plan

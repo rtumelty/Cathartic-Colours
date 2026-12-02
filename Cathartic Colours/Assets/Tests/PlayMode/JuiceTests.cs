@@ -186,6 +186,75 @@ namespace PlayModeTests
             Assert.AreEqual(Camera.main.transform.position, Renderer.CameraRestPosition);
         }
 
+        // CC-064: a swipe that can't slide or merge anything shakes the camera along the swipe's axis only.
+        static readonly string AgainstTheWallBoard = BoardNotation.Build(4, 3, (0, 0, "Rs"), (3, 2, "i"));
+
+        IEnumerator InvalidSwipeBody(Direction direction, bool horizontal)
+        {
+            var renderer = Renderer;
+            int shakes = renderer.Shake.StartedCount;
+            int moves = Driver.MoveCount;
+            float alongAxis = 0f, acrossAxis = 0f;
+            Vector3? lastRest = null;
+            yield return Driver.Move(direction);
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (true)
+            {
+                renderer = Renderer;
+                if (renderer.Shake.Active)
+                {
+                    lastRest = renderer.CameraRestPosition;
+                    Vector3 offset = Camera.main.transform.position - lastRest.Value;
+                    alongAxis = Mathf.Max(alongAxis, Mathf.Abs(horizontal ? offset.x : offset.y));
+                    acrossAxis = Mathf.Max(acrossAxis, Mathf.Abs(horizontal ? offset.y : offset.x));
+                }
+                if (renderer.VisualsIdle) break;
+                Assert.Less(Time.realtimeSinceStartup, deadline, "The shake finishes.");
+                yield return null;
+            }
+            Assert.AreEqual(shakes + 1, renderer.Shake.StartedCount, "An invalid swipe starts one shake.");
+            Assert.AreEqual(moves, Driver.MoveCount, "The swipe isn't counted as a move.");
+            Assert.Greater(alongAxis, 0.0005f, "The camera moved along the swipe axis.");
+            Assert.Less(alongAxis, renderer.cellSize * 0.2f, "The shake is small.");
+            Assert.AreEqual(0f, acrossAxis, 1e-5f, "The camera never moved across the swipe axis.");
+            Assert.AreEqual(lastRest.Value, Camera.main.transform.position, "Back exactly on its rest position.");
+        }
+
+        [UnityTest]
+        public IEnumerator AnInvalidSwipe_ShakesTheCameraAlongTheSwipeAxisOnly_AndItReturnsToRest()
+        {
+            yield return Driver.ResumeWith(AgainstTheWallBoard, GameMode.Standard);
+            yield return GameDriver.WaitForVisualsIdle();
+            yield return InvalidSwipeBody(Direction.Left, true); // the red block already sits against the left wall
+
+            yield return Driver.ResumeWith(AgainstTheWallBoard, GameMode.Standard);
+            yield return GameDriver.WaitForVisualsIdle();
+            yield return InvalidSwipeBody(Direction.Down, false); // and on the bottom row
+        }
+
+        [UnityTest]
+        public IEnumerator AValidMoveWithoutAHeavyMerge_StartsNoShake_AndTheInvalidSwitchStopsTheShake()
+        {
+            yield return Driver.ResumeWith(AgainstTheWallBoard, GameMode.Standard);
+            yield return GameDriver.WaitForVisualsIdle();
+            int shakes = Renderer.Shake.StartedCount;
+            yield return Driver.Move(Direction.Up); // slides up: valid
+            yield return GameDriver.WaitForVisualsIdle(1f);
+            Assert.AreEqual(shakes, Renderer.Shake.StartedCount, "A valid move shakes nothing.");
+
+            yield return Driver.ResumeWith(AgainstTheWallBoard, GameMode.Standard);
+            yield return GameDriver.WaitForVisualsIdle();
+            yield return WithStyle(style => style.invalidMoveShakeEnabled = false, () => InvalidOffBody());
+        }
+
+        IEnumerator InvalidOffBody()
+        {
+            int shakes = Renderer.Shake.StartedCount;
+            yield return Driver.Move(Direction.Left);
+            yield return GameDriver.WaitForVisualsIdle(1f);
+            Assert.AreEqual(shakes, Renderer.Shake.StartedCount, "No shake with the switch off.");
+        }
+
         [UnityTest]
         public IEnumerator TheShakeAndTierFeedbackSwitches_StopTheShake()
         {

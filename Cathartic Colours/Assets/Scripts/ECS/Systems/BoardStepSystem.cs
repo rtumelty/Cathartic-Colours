@@ -12,8 +12,9 @@ namespace ECS.Systems
     /// Runs one player move through the pure simulation (<see cref="BoardSimulation"/>, ADR-001).
     /// Copies the block entities into a <see cref="BoardState"/>, calls the step, writes the board back while
     /// keeping each surviving block's entity, updates game state and score, and turns the step's events into
-    /// audio and merge event entities. A rejected move (game over, not waiting for input, or an invalid move that
-    /// slides and merges nothing, CC-061) changes nothing and creates no events. A board of only indicators resolves
+    /// audio and merge event entities. A rejected move (game over or not waiting for input) changes nothing and creates no
+    /// events. An invalid move that slides and merges nothing (CC-061) changes nothing either, but raises an audio event
+    /// and an <see cref="InvalidMoveEventComponent"/> for feedback (CC-064). A board of only indicators resolves
     /// on its own through <see cref="BoardSimulation.Settle"/> (CC-061 D5), without counting a move.
     /// </summary>
     [BurstCompile]
@@ -73,6 +74,16 @@ namespace ECS.Systems
             {
                 ApplyGameState(ref gameState.ValueRW, ref score.ValueRW, result, random, move.Direction);
                 WriteBack(ref state, board, entities, occupants, events, true);
+            }
+            else if (result.InvalidMove)
+            {
+                // Nothing changes, but the player is told (CC-064): a sound and a camera shake along the swipe.
+                var ecb = new EntityCommandBuffer(Allocator.Temp);
+                AddAudioEvent(ref ecb, FMODEventPaths.InvalidMove);
+                var invalid = ecb.CreateEntity();
+                ecb.AddComponent(invalid, new InvalidMoveEventComponent { Direction = move.Direction });
+                ecb.Playback(state.EntityManager);
+                ecb.Dispose();
             }
 
             events.Dispose();

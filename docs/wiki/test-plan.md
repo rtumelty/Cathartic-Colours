@@ -164,9 +164,9 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Id | `TP-STD-03` |
 | Preconditions | A game in progress with a coloured block on the board |
 | Steps | 1. Press one direction repeatedly until a coloured block is against the wall. 2. Press the same direction again and note the Moves label. 3. Set up a coloured block with the indicator directly ahead of it in its line, and press towards the indicator. |
-| Expected | A block at the wall does not move or leave the board. If no block can slide or merge in that direction, the extra press changes nothing: Moves, Score and the indicator stay the same, and no new indicator appears (CC-061). A block next to the indicator does not move into it and does not merge with it, even when the indicator shows the same colour. On a press that moves another block, the indicator stays in its cell and turns into the block it showed, as on every valid move. |
-| Automated | `PlayModeTests.StandardCases.TP_STD_03_WallsAndTheWhiteBlockStopMovement` — editor, device |
-| Roadmap id | — |
+| Expected | A block at the wall does not move or leave the board. If no block can slide or merge in that direction, the extra press changes nothing: Moves, Score and the indicator stay the same, and no new indicator appears (CC-061). The camera shakes briefly along the swipe (sideways for left and right, up and down for up and down) and settles back, and the invalid-move sound plays once the FMOD event exists (CC-064). A block next to the indicator does not move into it and does not merge with it, even when the indicator shows the same colour. On a press that moves another block, the indicator stays in its cell and turns into the block it showed, as on every valid move. |
+| Automated | `PlayModeTests.StandardCases.TP_STD_03_WallsAndTheWhiteBlockStopMovement` (board and move count only; the shake is checked in `PlayModeTests.JuiceTests`) — editor, device |
+| Roadmap id | CC-061, CC-064 |
 
 ### TP-STD-04 — Small pair merges to Medium
 
@@ -840,6 +840,17 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 | Expected | No sound plays, because moves are ignored after game over. |
 | Automated | `PlayModeTests.AudioCases.TP_AUDIO_04_NoSoundForARejectedMoveAfterGameOver` — editor, device |
 | Roadmap id | CC-023 (fixed in CC-006) |
+
+### TP-AUDIO-07 — Invalid-move sound
+
+| Field | Content |
+|---|---|
+| Id | `TP-AUDIO-07` |
+| Preconditions | The `SFX/InvalidMove` event added in FMOD Studio and the banks rebuilt (until then this case cannot pass; the game logs one `[Audio] Could not play event:/SFX/InvalidMove` warning and stays silent); a game in progress with a block against the left wall; sound audible |
+| Steps | 1. Swipe left so nothing can slide or merge. 2. Swipe left again twice more. 3. Make a move that does slide a block. |
+| Expected | Each rejected swipe plays the invalid-move sound once, with the short camera shake, and Moves and Score do not change. The valid move plays the normal move sound and no invalid-move sound. Before the event exists, the Console shows the missing-event warning once, not on every swipe. |
+| Automated | manual — the sound itself is not audible to a test; the event being raised is covered by `ECS.Tests.BoardStepSystemTests` |
+| Roadmap id | CC-064 |
 
 ### TP-AUDIO-06 — Editor plays all five events after a clean checkout
 

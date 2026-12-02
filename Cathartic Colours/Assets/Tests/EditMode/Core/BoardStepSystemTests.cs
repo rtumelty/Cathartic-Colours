@@ -20,6 +20,7 @@ namespace ECS.Tests
         static readonly string MergeMediumPath = FMODEventPaths.BlockMergeMedium.ToString();
         static readonly string MergeLargePath = FMODEventPaths.BlockMergeLarge.ToString();
         static readonly string GameOverPath = FMODEventPaths.GameOver.ToString();
+        static readonly string InvalidMovePath = FMODEventPaths.InvalidMove.ToString();
 
         bool previousSynchronousBurst;
         readonly List<BoardStepTestWorld> worlds = new List<BoardStepTestWorld>();
@@ -206,7 +207,7 @@ namespace ECS.Tests
         // ---- CC-061: invalid moves, and a board of only indicators ------------------------------------------
 
         [Test]
-        public void InvalidMove_ChangesNothing_CountsNoMove_AndMakesNoSound()
+        public void InvalidMove_ChangesNothing_CountsNoMove_AndRaisesOnlyTheInvalidMoveFeedback()
         {
             // The red block is in the top-left corner and the indicator never slides: nothing can move up (D2).
             var w = Create(GameMode.Standard, "Rs . . | . . . | . iG .", spawnEnabled: true);
@@ -221,8 +222,50 @@ namespace ECS.Tests
             Assert.AreEqual(randomBefore, state.Random.state, "nothing drawn");
             Assert.AreEqual(2, w.BlockCount, "nothing spawned");
             Assert.IsTrue(w.BlockOf(indicator).IsNextColorIndicator, "the indicator did not resolve");
-            Assert.AreEqual(0, w.AudioPaths().Count, "no move sound");
             Assert.AreEqual(0, w.Score.TotalScore);
+
+            // CC-064: the only output is the invalid-move sound and one event carrying the swipe direction.
+            CollectionAssert.AreEqual(new[] { InvalidMovePath }, w.AudioPaths(), "only the invalid-move sound, no move sound");
+            var invalid = w.InvalidMoveEvents();
+            Assert.AreEqual(1, invalid.Count);
+            Assert.AreEqual(BoardStepTestWorld.Up, invalid[0].Direction);
+            Assert.AreEqual(0, w.MergeEvents().Count);
+        }
+
+        [Test]
+        public void ValidMove_RaisesNoInvalidMoveEvent()
+        {
+            var w = Create(GameMode.Standard, "Rs . . | . . . | . iG .");
+
+            w.Move(BoardStepTestWorld.Right);
+
+            Assert.AreEqual(1, w.GameState.MoveCount);
+            Assert.AreEqual(0, w.InvalidMoveEvents().Count);
+            CollectionAssert.DoesNotContain(w.AudioPaths(), InvalidMovePath);
+        }
+
+        [Test]
+        public void SettlingAnIndicatorOnlyBoard_RaisesNoInvalidMoveEvent()
+        {
+            var w = Create(GameMode.Standard, ". . . | . iG . | . . .", spawnEnabled: true);
+
+            w.Update();
+            Assert.AreEqual(0, w.InvalidMoveEvents().Count, "settling isn't a move");
+            Assert.AreEqual(0, w.AudioPaths().Count, "and no invalid-move sound either");
+        }
+
+        [Test]
+        public void InvalidMoveAfterGameOver_RaisesNothing()
+        {
+            var w = Create(GameMode.Standard, "Rs . . | . . . | . iG .");
+            var state = w.GameState;
+            state.GameOver = true;
+            w.GameState = state;
+
+            w.Move(BoardStepTestWorld.Up);
+
+            Assert.AreEqual(0, w.InvalidMoveEvents().Count);
+            Assert.AreEqual(0, w.AudioPaths().Count);
         }
 
         [Test]

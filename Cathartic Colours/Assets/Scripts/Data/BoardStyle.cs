@@ -245,6 +245,16 @@ namespace Data
         [Tooltip("Seconds after the sequence starts that the game-over panel shows. Keep the whole sequence well under 1.2 s.")]
         [Min(0f)] public float gameOverPanelDelaySeconds = 0.8f;
 
+        [Header("Invalid swipe (CC-064)")]
+        [Tooltip("Camera shake when a swipe can't slide or merge anything. The camera moves along the swipe's axis only: left and right swipes shake it sideways, up and down swipes shake it vertically. Off = no shake.")]
+        public bool invalidMoveShakeEnabled = true;
+        [Tooltip("How far the camera moves at the start of the shake, in cells.")]
+        [Min(0f)] public float invalidMoveShakeAmplitudeCells = 0.05f;
+        [Tooltip("Seconds the shake lasts, from the swipe.")]
+        [Min(0.01f)] public float invalidMoveShakeSeconds = 0.18f;
+        [Tooltip("Wobbles per second.")]
+        [Min(0.1f)] public float invalidMoveShakeFrequencyHz = 18f;
+
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch
         {

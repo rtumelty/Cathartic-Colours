@@ -762,7 +762,21 @@ namespace Gameplay
             gridRenderer.SetPropertyBlock(gridBlock);
         }
 
-        private void StartShake(float at, float amplitude)
+        /// <summary>
+        /// A rejected swipe (CC-064): a short camera shake along the swipe's axis, so it reads as "can't go that way".
+        /// Horizontal swipes shake on x only, vertical on y only. Does nothing with the style switch off.
+        /// </summary>
+        public void PlayInvalidMoveFeedback(int2 direction)
+        {
+            if (boardStyle == null || !boardStyle.invalidMoveShakeEnabled) return;
+            StartShake(Time.time, boardStyle.invalidMoveShakeAmplitudeCells * cellSize, boardStyle.invalidMoveShakeSeconds,
+                boardStyle.invalidMoveShakeFrequencyHz, new Vector2(direction.x, direction.y));
+        }
+
+        private void StartShake(float at, float amplitude) =>
+            StartShake(at, amplitude, boardStyle.shakeSeconds, boardStyle.shakeFrequencyHz, Vector2.zero);
+
+        private void StartShake(float at, float amplitude, float seconds, float frequencyHz, Vector2 axis)
         {
             if (mainCamera == null) return;
             if (!cameraShaking)
@@ -771,7 +785,7 @@ namespace Gameplay
                 cameraShakeOffset = Vector2.zero;
                 cameraShaking = true;
             }
-            shake.Start(at, boardStyle.shakeSeconds, amplitude, boardStyle.shakeFrequencyHz);
+            shake.Start(at, seconds, amplitude, frequencyHz, axis);
         }
 
         // Moves the camera to rest + the shake's offset; when the shake ends the camera goes back to rest exactly.
