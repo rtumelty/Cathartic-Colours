@@ -43,7 +43,8 @@ namespace Simulation.Tests
             {
                 var fresh = new Unity.Mathematics.Random(seed);
                 var expectedColour = TestBoards.ColorFromRoll(fresh.NextInt(0, 3));
-                var replay = TestBoards.ReplaySpawn(seed, 3, 3, c => !(c.x == 1 && c.y == 1), colourDraws: 1);
+                // Since CC-007 the spawn also draws the new indicator's colour, after its cell.
+                var replay = TestBoards.ReplaySpawn(seed, 3, 3, c => !(c.x == 1 && c.y == 1), colourDraws: 1, previewed: true);
                 Assert.IsTrue(replay.Found);
 
                 using (var run = StepRun.Execute(GameMode.Standard, CentreIndicator3x3, TestBoards.Right, TestBoards.WithSpawn, seed))
@@ -59,7 +60,8 @@ namespace Simulation.Tests
                     var spawned = run.Of(SimEventType.IndicatorSpawned);
                     Assert.AreEqual(1, spawned.Count, "seed " + seed);
                     Assert.AreEqual(replay.Cell, spawned[0].Position, "seed " + seed + ": spawn cell from the second draw");
-                    Assert.AreEqual(replay.FinalState, run.Random.state, "seed " + seed + ": two draws in total");
+                    Assert.AreEqual(replay.Color, spawned[0].Color, "seed " + seed + ": the new indicator's colour from the third draw");
+                    Assert.AreEqual(replay.FinalState, run.Random.state, "seed " + seed + ": three draws in total");
                 }
             }
         }
@@ -126,7 +128,7 @@ namespace Simulation.Tests
                     var spawned = run.Of(SimEventType.IndicatorSpawned);
                     Assert.AreEqual(1, spawned.Count, "seed " + seed);
                     Assert.AreEqual(new int2(0, 0), spawned[0].Position, "seed " + seed);
-                    Assert.IsTrue(run.Board[0, 0] == Block.Indicator, "seed " + seed);
+                    Assert.IsTrue(run.Board[0, 0].IsIndicator, "seed " + seed);
                     Assert.AreEqual(1, TestBoards.CountIndicators(run.Board));
                     Assert.AreEqual(36, TestBoards.CountOccupied(run.Board));
                     Assert.IsTrue(run.Result.GameOver, "the board is now full and the indicator never merges");
@@ -179,7 +181,7 @@ namespace Simulation.Tests
         }
 
         [Test]
-        public void Fixes_CC021_SpawnMakesExactlyOneDraw_AndPicksTheEmptyCellInIndexOrder()
+        public void Fixes_CC021_SpawnMakesOneCellDraw_AndPicksTheEmptyCellInIndexOrder()
         {
             const string board = ". . . Rs|. . . Gs|. . . Bs|. . . Rs"; // free cells are exactly x < 3, a Right move changes nothing
             // Index order x + y * 4 over the cells with x < 3.
@@ -190,13 +192,15 @@ namespace Simulation.Tests
                 var replay = new Unity.Mathematics.Random(seed);
                 int index = freeIndices[replay.NextInt(0, freeIndices.Length)];
                 var expected = new int2(index % 4, index / 4);
+                var colour = TestBoards.ColorFromRoll(replay.NextInt(0, 3)); // the colour draw after the cell (CC-007)
 
                 using (var run = StepRun.Execute(GameMode.Standard, board, TestBoards.Right, TestBoards.WithSpawn, seed))
                 {
                     var spawned = run.Of(SimEventType.IndicatorSpawned);
                     Assert.AreEqual(1, spawned.Count, "seed " + seed);
                     Assert.AreEqual(expected, spawned[0].Position, "seed " + seed);
-                    Assert.AreEqual(replay.state, run.Random.state, "seed " + seed + ": exactly one draw");
+                    Assert.AreEqual(colour, spawned[0].Color, "seed " + seed);
+                    Assert.AreEqual(replay.state, run.Random.state, "seed " + seed + ": one cell draw, then one colour draw");
                 }
             }
         }

@@ -438,7 +438,7 @@ namespace PlayModeTests
         [UnityTest, Category("TP_OVER_09")]
         public IEnumerator AGameThatLoadsAlreadyOver_ShowsThePanelAtOnce_WithTheTilesDimmed()
         {
-            Driver.WriteSave(CaseChecks.GameOverBoard, GameMode.Standard, spawnNextColour: true);
+            Driver.WriteSave(CaseChecks.GameOverSave, GameMode.Standard, spawnNextColour: true);
             var data = SaveGameManager.LoadSaveGame();
             data.gameOver = true;
             SaveGameManager.WriteSave(data);

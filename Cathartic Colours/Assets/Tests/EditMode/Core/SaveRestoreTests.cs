@@ -1230,5 +1230,72 @@ namespace ECS.Tests
                 "with no override the default path is unchanged");
             SaveGameManager.SaveFilePathOverride = savePath;
         }
+
+        // ---- Indicator colour (CC-007) -----------------------------------------------------------------------
+
+        static BlockComponent IndicatorIn(BoardStepTestWorld world)
+        {
+            foreach (var (_, b) in world.Blocks())
+                if (b.IsNextColorIndicator) return b;
+            Assert.Fail("no indicator on the board");
+            return default;
+        }
+
+        [Test]
+        public void DecidedIndicator_SurvivesSaveAndResume_WithItsColour()
+        {
+            InitializeGameManager(GameMode.Standard, 4, 4, true);
+            var game = CreateWorld(GameMode.Standard, "Rs . . .|. . . .|. . . .|. . . .");
+            game.MoveAndSave(BoardStepTestWorld.Right);
+            var before = IndicatorIn(game);
+            Assert.That(before.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Green).Or.EqualTo(BlockColor.Blue),
+                "precondition: the spawned indicator is decided");
+
+            var resumed = Resume();
+
+            var after = IndicatorIn(resumed);
+            Assert.AreEqual(before.Color, after.Color, "the indicator keeps its colour");
+            Assert.AreEqual(before.GridPosition, after.GridPosition);
+
+            // On the next move it becomes exactly that colour.
+            var cell = after.GridPosition;
+            resumed.Move(BoardStepTestWorld.Up);
+            var resolved = resumed.BlockOf(resumed.EntityAt(cell.x, cell.y));
+            Assert.IsFalse(resolved.IsNextColorIndicator);
+            Assert.AreEqual(before.Color, resolved.Color);
+        }
+
+        [Test]
+        public void SaveFromBeforeCC007_WhiteIndicator_ResumesAsAWildcard_AndResolvesWithOneDraw()
+        {
+            // A save written before CC-007: the indicator is White. It loads as it is (a wildcard) and draws its
+            // colour on the next move, as it would have. The spawn toggle is off so that is the only draw.
+            const uint savedState = 0x9E3779B9u;
+            var saveData = new SaveGameData
+            {
+                randomState = savedState,
+                blocks = new[]
+                {
+                    new SavedBlock { color = BlockColor.White, size = BlockSize.Small, gridX = 1, gridY = 1, isNextColorIndicator = true }
+                }
+            };
+            var resumed = CreateWorld(GameMode.Standard, ". . . .|. . . .|. . . .|. . . .", spawnEnabled: false, seed: 1u);
+            World.DefaultGameObjectInjectionWorld = resumed.World;
+            SaveGameManager.RestoreWorldState(saveData);
+
+            var indicator = IndicatorIn(resumed);
+            Assert.AreEqual(BlockColor.White, indicator.Color, "loaded as saved");
+            Assert.IsTrue(indicator.ToSimulationBlock().IsWildcardIndicator);
+
+            resumed.Move(BoardStepTestWorld.Right);
+
+            var expected = new Unity.Mathematics.Random { state = savedState };
+            int roll = expected.NextInt(0, 3);
+            var colour = roll == 0 ? BlockColor.Red : roll == 1 ? BlockColor.Green : BlockColor.Blue;
+            var resolved = resumed.BlockOf(resumed.EntityAt(1, 1));
+            Assert.IsFalse(resolved.IsNextColorIndicator);
+            Assert.AreEqual(colour, resolved.Color, "the colour from the first draw after the saved state");
+            Assert.AreEqual(expected.state, resumed.GameState.Random.state, "exactly one draw");
+        }
     }
 }

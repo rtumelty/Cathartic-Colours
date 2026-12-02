@@ -37,6 +37,18 @@ namespace Gameplay.Tests
             Assert.AreEqual("Cl . . .|. i . .|. . . .|. . Rs Rs", DevStateProbe.FormatBoard(4, 4, blocks));
         }
 
+        [TestCase(BlockColor.Red, "iR")]
+        [TestCase(BlockColor.Green, "iG")]
+        [TestCase(BlockColor.Blue, "iB")]
+        [TestCase(BlockColor.White, "i")]
+        [TestCase(BlockColor.None, "i")]
+        public void CellToken_WritesADecidedIndicatorWithItsColour_AndAWildcardAsI(BlockColor color, string token)
+        {
+            // CC-007: same tokens as the test plan's notation (BoardNotation).
+            var indicator = new BlockComponent { Color = color, Size = BlockSize.Small, GridPosition = new int2(0, 0), IsNextColorIndicator = true };
+            Assert.AreEqual(token, DevStateProbe.CellToken(indicator));
+        }
+
         [Test]
         public void FormatBoard_ShowsTwoBlocksInOneCellAsABangAndSkipsBlocksOutsideTheGrid()
         {

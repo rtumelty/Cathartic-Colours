@@ -34,7 +34,7 @@ namespace PlayModeTests
             // Step 1 and 2: one empty cell, nothing slides, so the new white block must land in that cell.
             yield return Driver.ResumeWith(CaseChecks.AlmostFullCheckerboard, Mode, spawnNextColour: true);
             yield return Driver.Move(Direction.Right);
-            Driver.AssertBoard(CaseChecks.GameOverBoard, "The new white block is in the one free cell");
+            Driver.AssertBoard(CaseChecks.GameOverBoard, "The new indicator is in the one free cell");
             Assert.AreEqual(1, Driver.MoveCount);
 
             // Step 3: a full board with the white block on it and a merge still possible. A press that merges nothing
@@ -44,7 +44,7 @@ namespace PlayModeTests
 
             string after = Driver.Board();
             Driver.AssertBoard("Bs Bs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|Rs Gs Rs ?", "The white block turns coloured in place");
-            Assert.AreEqual(0, BoardNotation.Count(after, "i"), "There is no free cell, so no new white block. Board: " + after);
+            Assert.AreEqual(0, BoardNotation.CountIndicators(after), "There is no free cell, so no new indicator. Board: " + after);
             Assert.AreEqual(6, Driver.MoveCount, "The move still counts.");
             Assert.AreEqual(20, Driver.Score);
             Assert.IsFalse(Driver.IsGameOver, "A merge is still possible.");
@@ -140,7 +140,7 @@ namespace PlayModeTests
             yield return GameDriver.Frames(3);
 
             Assert.IsFalse(Driver.IsGameOverPanelShown, "The panel disappears.");
-            Driver.AssertBoard(BoardNotation.Build(4, 4, (2, 2, "i")), "Only the white block at (2,2)");
+            Driver.AssertBoard(BoardNotation.Build(4, 4, (2, 2, "i?")), "Only the indicator at (2,2)");
             Assert.AreEqual("Score: 0", Driver.ScoreText);
             Assert.AreEqual("Moves: 0", Driver.MovesText);
             Assert.AreEqual(0, Driver.Score);

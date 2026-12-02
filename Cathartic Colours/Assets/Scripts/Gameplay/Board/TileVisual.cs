@@ -43,14 +43,20 @@ namespace Gameplay.Board
         /// <summary>Whether this visual is the next-spawn indicator's ping rather than a tile.</summary>
         public bool IsIndicator { get; internal set; }
 
-        /// <summary>The block colour last drawn (meaningless for the indicator).</summary>
+        /// <summary>The block colour last drawn; for the indicator, the colour it will become (White for a wildcard, CC-007).</summary>
         public BlockColor Colour { get; internal set; }
 
         /// <summary>The block size last drawn.</summary>
         public BlockSize Size { get; internal set; }
 
-        /// <summary>The shape of the tile mesh; null for the indicator, which has no tile shape.</summary>
+        /// <summary>
+        /// The shape of the tile mesh, or for the indicator the shape its ping shows (CC-007); null for a wildcard
+        /// indicator, which shows the neutral outline no tile uses.
+        /// </summary>
         public TileShape? Shape { get; internal set; }
+
+        /// <summary>The colour the indicator's ping is drawn in: the incoming tile's, or the neutral ping colour (CC-007).</summary>
+        public Color PingColour { get; internal set; }
 
         /// <summary>The mesh the tile is drawn with (null for the indicator).</summary>
         public Mesh Mesh => IsIndicator || MeshFilter == null ? null : MeshFilter.sharedMesh;

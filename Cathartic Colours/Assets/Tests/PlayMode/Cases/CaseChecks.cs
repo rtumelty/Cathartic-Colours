@@ -38,8 +38,8 @@ namespace PlayModeTests
 
         /// <summary>
         /// The first-move case of every mode: a new game has one indicator at the centre cell (width / 2, height / 2) and
-        /// nothing else; the first move resolves it in place to a Small Red, Green or Blue block, a new indicator appears
-        /// in a different cell, and the counters read 1 and 0.
+        /// nothing else, showing a Red, Green or Blue tile (CC-007); the first move resolves it in place to a Small block
+        /// of exactly that colour, a new indicator appears in a different cell, and the counters read 1 and 0.
         /// </summary>
         public static IEnumerator FirstMove(GameDriver driver, GameMode mode, int width, int height, string shotPrefix)
         {
@@ -48,18 +48,22 @@ namespace PlayModeTests
             Assert.AreEqual(mode, driver.Mode);
             Assert.AreEqual(width, driver.GridWidth);
             Assert.AreEqual(height, driver.GridHeight);
-            Assert.AreEqual(BoardNotation.Build(width, height, (cx, cy, "i")), driver.Board(), "A new game has one white block at the centre.");
+            string start = driver.Board();
+            string indicator = BoardNotation.TokenAt(start, cx, cy);
+            Assert.IsTrue(indicator == "iR" || indicator == "iG" || indicator == "iB",
+                $"A new game's indicator at the centre shows a Red, Green or Blue tile. Board: {start}");
+            Assert.AreEqual(BoardNotation.Build(width, height, (cx, cy, indicator)), start, "A new game has only the indicator, at the centre.");
             Assert.AreEqual(0, driver.MoveCount);
             yield return driver.Screenshot(shotPrefix + "-before");
 
             yield return driver.Move(Direction.Left);
 
             string after = driver.Board();
-            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(after, cx, cy))),
-                $"The white block at ({cx},{cy}) stays and becomes a Small Red, Green or Blue block. Board: {after}");
-            Assert.AreEqual(1, BoardNotation.Count(after, "i"), "A new white block appears. Board: " + after);
-            Assert.AreNotEqual("i", BoardNotation.TokenAt(after, cx, cy), "The new white block is in a different cell.");
-            Assert.AreEqual(2, driver.Blocks(), "Only the resolved block and the new white block are on the board.");
+            Assert.AreEqual(indicator[1] + "s", BoardNotation.TokenAt(after, cx, cy),
+                $"The indicator at ({cx},{cy}) stays and becomes a Small block of the colour it showed. Board: {after}");
+            Assert.AreEqual(1, BoardNotation.CountIndicators(after), "A new indicator appears. Board: " + after);
+            Assert.IsFalse(BoardNotation.IsIndicatorToken(BoardNotation.TokenAt(after, cx, cy)), "The new indicator is in a different cell.");
+            Assert.AreEqual(2, driver.Blocks(), "Only the resolved block and the new indicator are on the board.");
             Assert.AreEqual(1, driver.MoveCount);
             Assert.AreEqual(0, driver.Score);
             Assert.AreEqual("Moves: 1", driver.MovesText);
@@ -74,15 +78,21 @@ namespace PlayModeTests
         /// </summary>
         public const string AlmostFullCheckerboard = "Gs Rs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|. Gs Rs Gs";
 
-        /// <summary>The checkerboard with the indicator in the free cell: full, no merge possible.</summary>
-        public const string GameOverBoard = "Gs Rs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|i Gs Rs Gs";
+        /// <summary>
+        /// The checkerboard with the indicator in the free cell: full, no merge possible. As an expected board ("i?": any
+        /// indicator, since a spawned one shows its colour, CC-007); to write as a save, use <see cref="GameOverSave"/>.
+        /// </summary>
+        public const string GameOverBoard = "Gs Rs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|i? Gs Rs Gs";
+
+        /// <summary>The game over board with a concrete indicator, for writing a save.</summary>
+        public const string GameOverSave = "Gs Rs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|iR Gs Rs Gs";
 
         /// <summary>Plays the move that ends the game on <see cref="AlmostFullCheckerboard"/> and checks the board is the game over board.</summary>
         public static IEnumerator ReachGameOver(GameDriver driver, int score = 0, int moves = 0)
         {
             yield return driver.ResumeWith(AlmostFullCheckerboard, GameMode.Standard, spawnNextColour: true, moveCount: moves, score: score);
             yield return driver.Move(Direction.Right);
-            Assert.AreEqual(GameOverBoard, driver.Board(), "Right slides nothing, so the new white block fills the one free cell.");
+            driver.AssertBoard(GameOverBoard, "Right slides nothing, so the new indicator fills the one free cell.");
             Assert.IsTrue(driver.IsGameOver, "A full board with no merge is game over.");
         }
     }

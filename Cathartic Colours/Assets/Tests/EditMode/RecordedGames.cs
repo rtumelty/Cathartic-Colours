@@ -8,6 +8,22 @@ using Random = Unity.Mathematics.Random;
 
 namespace Simulation.Tests
 {
+    /// <summary>
+    /// Which spawn rule a recorded game uses (CC-007). The wildcard games are the games recorded before CC-007, with
+    /// their hashes unchanged; the previewed games use today's default spawn rule.
+    /// </summary>
+    public enum RecordedSpawn
+    {
+        /// <summary><see cref="SpawnRuleKind.WildcardPrimary"/>, starting with a wildcard (recorded as "spawnOn" before CC-007).</summary>
+        WildcardOn,
+        /// <summary>The spawn toggle off, starting with a wildcard (recorded as "spawnOff" before CC-007).</summary>
+        WildcardOff,
+        /// <summary><see cref="SpawnRuleKind.PreviewedPrimary"/>, starting with a decided indicator.</summary>
+        PreviewedOn,
+        /// <summary>The spawn toggle off, starting with a decided indicator.</summary>
+        PreviewedOff
+    }
+
     internal struct RecordedGame
     {
         public int Moves;
@@ -36,15 +52,24 @@ namespace Simulation.Tests
         /// THE SEAM: the only place the recorded games call the step code. When the step API changes
         /// (CC-008.2), retarget this one method; the recorded hashes must stay the same.
         /// </summary>
-        public static StepResult StepOnce(GameMode mode, ref BoardState board, int2 dir, bool spawnEnabled,
+        public static StepResult StepOnce(GameMode mode, ref BoardState board, int2 dir, RecordedSpawn spawn,
             ref Random random, NativeList<SimEvent> events)
         {
-            var settings = StepSettings.Default;
-            settings.SpawnEnabled = spawnEnabled;
-            return BoardSimulation.Step(ref board, dir, GameRules.For(mode, settings), ref random, events);
+            return BoardSimulation.Step(ref board, dir, RulesFor(mode, spawn), ref random, events);
         }
 
-        public static RecordedGame PlayGame(GameMode mode, bool spawnEnabled, uint seed)
+        /// <summary>The game's rules: the mode's own, with the wildcard spawn rule swapped in for the wildcard games.</summary>
+        public static GameRules RulesFor(GameMode mode, RecordedSpawn spawn)
+        {
+            var settings = StepSettings.Default;
+            settings.SpawnEnabled = spawn == RecordedSpawn.WildcardOn || spawn == RecordedSpawn.PreviewedOn;
+            var rules = GameRules.For(mode, settings);
+            if (spawn == RecordedSpawn.WildcardOn)
+                rules.Spawn = SpawnRuleKind.WildcardPrimary;
+            return rules;
+        }
+
+        public static RecordedGame PlayGame(GameMode mode, RecordedSpawn spawn, uint seed)
         {
             // Game randomness (spawn rolls) and setup randomness (start board, move choice) are separate
             // streams, so choosing moves never consumes game draws.
@@ -56,6 +81,8 @@ namespace Simulation.Tests
             try
             {
                 FillStartingBoard(ref board, ref setup);
+                if (spawn == RecordedSpawn.PreviewedOn || spawn == RecordedSpawn.PreviewedOff)
+                    DecideStartingIndicator(ref board, RulesFor(mode, spawn).Spawn, ref random);
 
                 ulong hash = Fnv.Offset;
                 hash = Fnv.Add(hash, seed);
@@ -66,7 +93,7 @@ namespace Simulation.Tests
                 {
                     var dir = Directions[setup.NextInt(0, 4)];
                     events.Clear();
-                    var result = StepOnce(mode, ref board, dir, spawnEnabled, ref random, events);
+                    var result = StepOnce(mode, ref board, dir, spawn, ref random, events);
                     if (!result.Accepted)
                         break;
                     moves++;
@@ -118,6 +145,14 @@ namespace Simulation.Tests
                 board.Cells[index] = Block.Indicator;
                 break;
             }
+        }
+
+        /// <summary>The previewed games start like a new game since CC-007: the indicator's colour is drawn from the game's random state.</summary>
+        static void DecideStartingIndicator(ref BoardState board, SpawnRuleKind kind, ref Random random)
+        {
+            for (int i = 0; i < board.Cells.Length; i++)
+                if (board.Cells[i].IsIndicator)
+                    board.Cells[i] = SpawnRules.FirstIndicator(kind, ref random);
         }
 
         static void HashBoard(ref ulong hash, BoardState board)

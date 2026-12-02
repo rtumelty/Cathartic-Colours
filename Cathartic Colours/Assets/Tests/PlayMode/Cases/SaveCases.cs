@@ -1,4 +1,5 @@
-// CC-046.3: the Save/Resume (SAVE) cases of docs/wiki/test-plan.md, TP-SAVE-01 to TP-SAVE-11 (except two that stay manual).
+// CC-046.3: the Save/Resume (SAVE) cases of docs/wiki/test-plan.md, TP-SAVE-01 to TP-SAVE-11 (except two that stay manual),
+// and TP-SAVE-14 (CC-007).
 // The steps follow the test plan. The driver redirects the save to a temp folder, so "the save folder" of the plan is
 // Driver.SaveFolder and the real save is never touched. A "saved game" is written with WriteSave and resumed through the
 // menu's real Resume button.
@@ -23,9 +24,9 @@ namespace PlayModeTests
     {
         const GameMode Mode = GameMode.Standard;
 
-        // A Standard 6x6 game with several blocks and the white block at (3,1), as if 7 moves had been played.
+        // A Standard 6x6 game with several blocks and the indicator at (3,1), showing Green (CC-007), as if 7 moves had been played.
         static readonly string SavedBoard = BoardNotation.Build(6, 6,
-            (0, 0, "Rs"), (1, 0, "Gm"), (2, 3, "Bl"), (4, 4, "Rs"), (5, 5, "Gs"), (3, 1, "i"));
+            (0, 0, "Rs"), (1, 0, "Gm"), (2, 3, "Bl"), (4, 4, "Rs"), (5, 5, "Gs"), (3, 1, "iG"));
         const int SavedMoves = 7, SavedScore = 30;
 
         /// <summary>Saves the game above, opens the menu, switches the menu to Color Merge 4x4 and resumes: the game must come back as Standard 6x6.</summary>
@@ -80,8 +81,8 @@ namespace PlayModeTests
             yield return ResumeTheSavedGame();
 
             string board = Driver.Board();
-            Assert.AreEqual("i", BoardNotation.TokenAt(board, 3, 1), "The white block is in the same cell and still white.");
-            Assert.AreEqual(1, BoardNotation.Count(board, "i"), "No additional white block appeared. Board: " + board);
+            Assert.AreEqual("iG", BoardNotation.TokenAt(board, 3, 1), "The indicator is in the same cell and still shows Green.");
+            Assert.AreEqual(1, BoardNotation.CountIndicators(board), "No additional indicator appeared. Board: " + board);
         }
 
         [UnityTest, Category("TP_SAVE_07")]
@@ -101,9 +102,9 @@ namespace PlayModeTests
 
             string after = Driver.Board();
             Assert.AreEqual(SavedMoves + 1, Driver.MoveCount, "Moves rises by exactly 1.");
-            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(after, 3, 1))),
-                "The white block turned into a coloured block without moving. Board: " + after);
-            Assert.AreEqual(1, BoardNotation.Count(after, "i"), "Exactly one new white block appears. Board: " + after);
+            Assert.AreEqual("Gs", BoardNotation.TokenAt(after, 3, 1),
+                "The indicator turned into the Green block it showed, without moving. Board: " + after);
+            Assert.AreEqual(1, BoardNotation.CountIndicators(after), "Exactly one new indicator appears. Board: " + after);
         }
 
         [UnityTest, Category("TP_SAVE_04")]
@@ -276,6 +277,29 @@ namespace PlayModeTests
             yield return Driver.Click(Driver.Find<VisualElement>("game-over-panel").Q<Button>("main-menu-button"));
             yield return Driver.WaitForMenu();
             Assert.IsFalse(Driver.IsShown("resume-game-button"), "The menu shows no Resume.");
+        }
+
+        [UnityTest, Category("TP_SAVE_14")]
+        public IEnumerator TP_SAVE_14_ASaveFromBeforeCC007ResumesWithANeutralIndicator()
+        {
+            // Before CC-007 every indicator was saved White: its colour was drawn on the next move. Such a save
+            // resumes with a neutral (wildcard) indicator, which becomes a Small Red, Green or Blue block on the next
+            // move, and the new indicator shows its colour.
+            Driver.WriteSave(BoardNotation.Build(4, 4, (0, 0, "Rs"), (2, 2, "i")), Mode, spawnNextColour: true, moveCount: 3, score: 0);
+            yield return Driver.OpenMenu();
+            yield return ResumeFromMenu();
+
+            Assert.AreEqual("i", BoardNotation.TokenAt(Driver.Board(), 2, 2), "The indicator is neutral: its colour isn't known yet.");
+            yield return Driver.Screenshot("TP-SAVE-14-before");
+
+            yield return Driver.Move(Direction.Up);
+
+            string after = Driver.Board();
+            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(after, 2, 2))),
+                "The neutral indicator became a Small Red, Green or Blue block in place. Board: " + after);
+            Assert.AreEqual(1, BoardNotation.CountIndicators(after), "A new indicator appears. Board: " + after);
+            Assert.AreEqual(0, BoardNotation.Count(after, "i"), "The new indicator shows its colour. Board: " + after);
+            yield return Driver.Screenshot("TP-SAVE-14-after");
         }
     }
 }

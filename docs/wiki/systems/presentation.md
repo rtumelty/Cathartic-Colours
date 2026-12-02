@@ -10,7 +10,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 |---|---|
 | `Assets/Scripts/Gameplay/GameRenderer.cs` | Grid, block visuals, camera, singleton creation |
 | `Assets/Scripts/Gameplay/Board/TileVisualPool.cs`, `TileVisual.cs` | Makes, reuses and draws the tile visuals (since CC-018.3) |
-| `Assets/Scripts/Gameplay/Board/TileMeshBuilder.cs`, `TileOutlines.cs`; `Assets/Scripts/Data/TileShape.cs` | Procedural bevelled tile meshes from one outline per shape; the indicator's rounded-square outline |
+| `Assets/Scripts/Gameplay/Board/TileMeshBuilder.cs`, `TileOutlines.cs`; `Assets/Scripts/Data/TileShape.cs` | Procedural bevelled tile meshes from one outline per shape; the neutral indicator's rounded-square outline |
 | `Assets/Scripts/Gameplay/PointsParticleSpawner.cs` | Emits score particles (global namespace) |
 | `Assets/Scripts/Gameplay/Dev/DevStateProbe.cs` | **Development builds only** (`#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`): the read-only state probe agents read over adb (CC-047.3, [test-automation](test-automation.md)). Starts itself only in development players |
 | `Assets/Prefabs/GameManager.prefab` | Root object: `GameRenderer`, `GameInputHandler`, `SwipeDetector`; child `GameUI` |
@@ -25,7 +25,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 
 **Lifecycle.** `Awake` registers `PresentationRegistry.ActiveGameRenderer`, caches `Camera.main` and loads fallback configuration if none ([configuration.md](configuration.md)). `Start` runs `SetupUI` (camera background colour from the colour profile, then `GameUIManager.SetupUI`) and `InitializeGame`. `OnEnable` subscribes to the UI events ([ui-layout.md](ui-layout.md)). `Update` runs `UpdateVisuals` then `UpdateUI` every frame. `OnDestroy` clears the static reference and runs `CleanUp`.
 
-**Singletons.** `InitializeGame` creates the grid, game-state, score, game-mode and scoring-config entities, then the visual grid, then either `SpawnInitialBlock` or `SaveGameManager.RestoreWorldState`. This is documented in [configuration.md](configuration.md#starting-a-game) and [ecs-frame-order.md](ecs-frame-order.md#singletons) and is not repeated here. `RestartGame` = `CleanUp` + `InitializeGame`.
+**Singletons.** `InitializeGame` creates the grid, game-state, score, game-mode and scoring-config entities, then the visual grid, then either `NewGameSetup.PlaceFirstIndicator` (CC-007) or `SaveGameManager.RestoreWorldState`. This is documented in [configuration.md](configuration.md#starting-a-game) and [ecs-frame-order.md](ecs-frame-order.md#singletons) and is not repeated here. `RestartGame` = `CleanUp` + `InitializeGame`.
 
 **Neon look (since CC-018.2).** `SetupLook` (in `Start`) builds what lasts for the whole scene from `BoardStyle`: a background quad (`NeonBackground`, a gradient with a vignette) parented to the camera near its far plane and refitted to the view in `UpdateCamera` and before each camera render; a global Bloom `Volume` with a runtime profile; and post-processing on the main camera. `DestroyLook` (in `OnDestroy`) destroys them.
 
@@ -58,7 +58,7 @@ A new or resumed board (no move yet) **cascades** (since CC-018.5, D8): every ti
 
 **Frame rate (since CC-018.4).** `Gameplay.FrameRate` sets `Application.targetFrameRate` to 60 on phones at start-up (Android's default is 30). The editor and desktop keep their own pacing.
 
-**The indicator (since CC-018.3).** A block with `IsNextColorIndicator` draws as the **ping**: on a quad 1.6 cells wide, a dim, flat Small core with three thin rings spreading out to 1.45 cells and fading, in a rounded-square outline that no tile uses (`TileOutlines.IndicatorOutline`), pale grey. When it appears or moves to a new cell, a bright ring bursts out and it flashes for 0.35 s (`_RevealStart` is set once per reveal). It stays neutral until [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) picks the spawned colour in advance; then it shows the incoming tile's shape, colour and size.
+**The indicator (since CC-018.3).** A block with `IsNextColorIndicator` draws as the **ping**: on a quad 1.6 cells wide, a dim, flat Small core with three thin rings spreading out to 1.45 cells and fading, When it appears or moves to a new cell, a bright ring bursts out and it flashes for 0.35 s (`_RevealStart` is set once per reveal). Since [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) the indicator's `BlockComponent.Color` is the colour it will become, and `TileVisualPool.ApplyPingLook` draws the ping as the incoming tile: the colour's shape (`BoardStyle.ShapeFor`, the outline in `_Verts`), its render colour, the size's width and the size's style (`PingCoreStyle`: Small outline, Medium solid, Large lit). Each ping has its own property block (read, changed, written back), so a reveal keeps the look. A **wildcard** indicator (White, from a save made before CC-007) keeps the neutral look: pale grey (`BoardStyle.pingColor`) in a rounded-square outline no tile uses (`TileOutlines.IndicatorOutline`). `TileVisual.Shape` is the shown shape (null when neutral) and `TileVisual.PingColour` the ping's colour, for tests.
 
 **Sizes.** Width as a fraction of the cell: Small 0.52, Medium 0.70, Large 0.88; depth 0.7, 1.0 and 1.35 times the tile depth. All values are in `BoardStyle` ([configuration.md](configuration.md)).
 
@@ -78,7 +78,7 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 ### ECS state read and written, per component
 | Component | Reads | Writes |
 |---|---|---|
-| `GameRenderer` | `BlockComponent` (all, per frame); `GameStateComponent` and `ScoreComponent` (via cached entities, per frame, for the UI); `GameManager.ActiveConfiguration`, `ActiveColorProfile` | Creates `GridConfigComponent`, `GameStateComponent`, `ScoreComponent`, `GameModeComponent` and `GameRulesComponent` (`InitializeGame`, via `GameRulesComponent.From`); draws tiles through `TileVisualPool`; creates the initial indicator `BlockComponent` (`SpawnInitialBlock`); destroys blocks and singletons (`CleanUp`); `GameManager.TakeResumeRequest()` (the menu's resume choice) |
+| `GameRenderer` | `BlockComponent` (all, per frame); `GameStateComponent` and `ScoreComponent` (via cached entities, per frame, for the UI); `GameManager.ActiveConfiguration`, `ActiveColorProfile` | Creates `GridConfigComponent`, `GameStateComponent`, `ScoreComponent`, `GameModeComponent` and `GameRulesComponent` (`InitializeGame`, via `GameRulesComponent.From`); draws tiles through `TileVisualPool`; calls `NewGameSetup.PlaceFirstIndicator` (Core) for a new game's first indicator, which draws its colour from the game's random state (CC-007); destroys blocks and singletons (`CleanUp`); `GameManager.TakeResumeRequest()` (the menu's resume choice) |
 | `PointsParticleSpawner` | none (receives points, colour and position from `MergeEffectsSystem`); `ColorProfile` colours | none |
 
 ### Prefabs, materials and shaders
@@ -99,7 +99,6 @@ Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); th
 - Resume restores block entities that this system then draws: [save-system.md](save-system.md).
 
 ## Known issues
-- The indicator's colour is chosen on the following move. [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19) Until then the indicator is a neutral ping.
 - A reduce-motion setting for the shake and the cascades is planned. [CC-058](https://github.com/rtumelty/Cathartic-Colours/issues/121)
 - `GameRenderer` still builds a new `EntityQuery` and arrays every frame (the per-block `MaterialPropertyBlock` and visual creation went in CC-018.3); profiling is planned. [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29)
 - Dead ECS code ([CC-024](https://github.com/rtumelty/Cathartic-Colours/issues/36)) was removed in CC-006.3.

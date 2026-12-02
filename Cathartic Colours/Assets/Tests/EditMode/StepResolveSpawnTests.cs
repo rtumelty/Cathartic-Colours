@@ -5,6 +5,7 @@
 // (see TestBoards.ReplaySpawn), so the tests do not depend on what the implementation does internally.
 using NUnit.Framework;
 using Unity.Mathematics;
+using Random = Unity.Mathematics.Random;
 
 namespace Simulation.Tests
 {
@@ -157,7 +158,7 @@ namespace Simulation.Tests
         {
             for (uint seed = 1; seed <= 100; seed++)
             {
-                var replay = TestBoards.ReplaySpawn(seed, 4, 4, c => c.x < 3);
+                var replay = TestBoards.ReplaySpawn(seed, 4, 4, c => c.x < 3, previewed: true);
                 Assert.IsTrue(replay.Found, "test setup: 12 of 16 cells are free, so the spawn cannot fail for seed " + seed);
 
                 using (var run = StepRun.Execute(GameMode.Standard, WallColumnBoard, TestBoards.Right, TestBoards.WithSpawn, seed))
@@ -166,9 +167,10 @@ namespace Simulation.Tests
                     Assert.IsFalse(run.Result.SpawnFailed, "seed " + seed);
                     var spawned = run.Of(SimEventType.IndicatorSpawned);
                     Assert.AreEqual(1, spawned.Count, "seed " + seed);
-                    Assert.AreEqual(replay.Cell, spawned[0].Position, "seed " + seed + ": spawn cell from the spec's single draw");
-                    Assert.AreEqual(BlockColor.White, spawned[0].Color, "seed " + seed);
-                    Assert.IsTrue(run.Board[spawned[0].Position] == Block.Indicator, "seed " + seed + ": the new block is Block.Indicator");
+                    Assert.AreEqual(replay.Cell, spawned[0].Position, "seed " + seed + ": spawn cell from the spec's first draw");
+                    Assert.AreEqual(replay.Color, spawned[0].Color, "seed " + seed + ": colour from the draw after the cell (CC-007)");
+                    Assert.IsTrue(run.Board[spawned[0].Position] == Block.IndicatorOf(replay.Color), "seed " + seed + ": the new block is a decided indicator");
+                    Assert.AreEqual(replay.FinalState, run.Random.state, "seed " + seed + ": exactly two draws, cell then colour");
                     Assert.AreEqual(1, TestBoards.CountIndicators(run.Board), "seed " + seed);
                     Assert.AreEqual(5, TestBoards.CountOccupied(run.Board), "seed " + seed + ": 4 originals + 1 indicator");
                     Assert.Less(spawned[0].Position.x, 3, "seed " + seed + ": never on an occupied cell");
@@ -182,12 +184,12 @@ namespace Simulation.Tests
             // Left move: Rs Gs Bs . -> nothing can move left except Bs... no: Bs at x2 is blocked by Gs; only the gap at x3 is free.
             for (uint seed = 1; seed <= 300; seed++)
             {
-                var replay = TestBoards.ReplaySpawn(seed, 4, 1, c => c.x == 3);
+                var replay = TestBoards.ReplaySpawn(seed, 4, 1, c => c.x == 3, previewed: true);
                 Assert.IsTrue(replay.Found, "test setup: one free cell");
 
                 using (var run = StepRun.Execute(GameMode.Standard, "Rs Gs Bs .", TestBoards.Left, TestBoards.WithSpawn, seed))
                 {
-                    TestBoards.AssertBoard("Rs Gs Bs i", run.Board, "seed " + seed);
+                    TestBoards.AssertBoard("Rs Gs Bs i" + TestBoards.ColorLetter(replay.Color), run.Board, "seed " + seed);
                     Assert.IsFalse(run.Result.SpawnFailed);
                 }
             }
@@ -235,6 +237,91 @@ namespace Simulation.Tests
                 Assert.GreaterOrEqual(lastSlide, 0, "a merge happened");
                 Assert.Greater(resolved, lastSlide, "resolve comes after sliding");
                 if (spawned >= 0) Assert.Greater(spawned, resolved, "spawn comes after resolve");
+            }
+        }
+
+        // ------------------------------------------------------------------ decided indicators (CC-007)
+
+        [Test]
+        public void Resolve_DecidedIndicator_BecomesItsColour_WithNoDraw()
+        {
+            foreach (var token in new[] { "iR", "iG", "iB" })
+            {
+                using (var run = StepRun.Execute(GameMode.Standard, ". . . .|. " + token + " . .", TestBoards.Right, TestBoards.NoSpawn, 5u))
+                {
+                    TestBoards.AssertBoard(". . . .|. " + token[1] + "s . .", run.Board, token);
+                    Assert.AreEqual(run.InitialState, run.Random.state, token + ": a decided indicator draws nothing");
+                    var resolved = run.Of(SimEventType.IndicatorResolved);
+                    Assert.AreEqual(1, resolved.Count);
+                    Assert.AreEqual(run.Board[1, 0].Color, resolved[0].Color, token);
+                }
+            }
+        }
+
+        [Test]
+        public void Resolve_WildcardIndicatorUnderTheDefaultRule_DrawsOneColour()
+        {
+            // A game saved before CC-007 resumes with a White wildcard: it draws its colour as before, then the
+            // previewed spawn draws its cell and colour.
+            for (uint seed = 1; seed <= 50; seed++)
+            {
+                var replay = TestBoards.ReplaySpawn(seed, 3, 3, c => !(c.x == 1 && c.y == 1), colourDraws: 1, previewed: true);
+                var expectedResolved = TestBoards.ColorFromRoll(new Random(seed).NextInt(0, 3));
+                using (var run = StepRun.Execute(GameMode.Standard, ". . .|. i .|. . .", TestBoards.Right, TestBoards.WithSpawn, seed))
+                {
+                    Assert.AreEqual(Block.Of(expectedResolved, BlockSize.Small), run.Board[1, 1], "seed " + seed);
+                    Assert.AreEqual(Block.IndicatorOf(replay.Color), run.Board[replay.Cell], "seed " + seed);
+                    Assert.AreEqual(replay.FinalState, run.Random.state, "seed " + seed + ": wildcard colour, then cell, then colour");
+                }
+            }
+        }
+
+        [Test]
+        public void Resolve_BoardWithBothKinds_ResolvesEachInIndexOrder()
+        {
+            // Index order: (0,0) iG, (1,0) i, (2,0) iB. Only the wildcard draws. (The empty cell keeps the move legal.)
+            using (var run = StepRun.Execute(GameMode.Standard, "iG i iB .", TestBoards.Right, TestBoards.NoSpawn, 8u))
+            {
+                var expected = new Random(8u);
+                var wildcard = TestBoards.ColorFromRoll(expected.NextInt(0, 3));
+                TestBoards.AssertBoard("Gs " + TestBoards.ColorLetter(wildcard) + "s Bs .", run.Board);
+                Assert.AreEqual(expected.state, run.Random.state, "one draw, for the wildcard only");
+                var resolved = run.Of(SimEventType.IndicatorResolved);
+                Assert.AreEqual(3, resolved.Count);
+                Assert.AreEqual(new[] { BlockColor.Green, wildcard, BlockColor.Blue },
+                    new[] { resolved[0].Color, resolved[1].Color, resolved[2].Color });
+            }
+        }
+
+        [Test]
+        public void Previewed_TheSpawnedIndicatorResolvesIntoItsOwnColour()
+        {
+            for (uint seed = 1; seed <= 40; seed++)
+            {
+                var board = TestBoards.Parse("Rs Gs . .|. . . .|. . . .|. . . .");
+                var events = new Unity.Collections.NativeList<SimEvent>(Unity.Collections.Allocator.Persistent);
+                try
+                {
+                    var random = new Random(seed * 2654435761u);
+                    var rules = GameRules.For(GameMode.Standard, TestBoards.WithSpawn);
+                    BoardSimulation.Step(ref board, TestBoards.Right, rules, ref random, events);
+                    int2 cell = default;
+                    BlockColor promised = BlockColor.None;
+                    for (int i = 0; i < events.Length; i++)
+                        if (events[i].Type == SimEventType.IndicatorSpawned) { cell = events[i].Position; promised = events[i].Color; }
+                    Assert.AreEqual(Block.IndicatorOf(promised), board[cell], "seed " + seed);
+
+                    events.Clear();
+                    BoardSimulation.Step(ref board, TestBoards.Left, rules, ref random, events);
+                    for (int i = 0; i < events.Length; i++)
+                        if (events[i].Type == SimEventType.IndicatorResolved)
+                            Assert.AreEqual(promised, events[i].Color, "seed " + seed + ": resolves into the colour it showed");
+                }
+                finally
+                {
+                    events.Dispose();
+                    board.Dispose();
+                }
             }
         }
     }

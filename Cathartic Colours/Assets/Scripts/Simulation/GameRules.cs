@@ -25,7 +25,7 @@ namespace Simulation
         public TierPoints Points;
 
         /// <summary>
-        /// The rules of one of the original modes. All three use the uniform primary spawn (no spawn when the toggle
+        /// The rules of one of the original modes. All three use the previewed primary spawn (CC-007; no spawn when the toggle
         /// is off), tier-point scoring, the no-moves-left end, and no grid change or timer. Only the merge rule
         /// differs. Unknown modes use Standard.
         /// </summary>
@@ -34,7 +34,7 @@ namespace Simulation
             return new GameRules
             {
                 Merge = MergeRuleFor(mode),
-                Spawn = settings.SpawnEnabled ? SpawnRuleKind.UniformPrimary : SpawnRuleKind.None,
+                Spawn = settings.SpawnEnabled ? SpawnRuleKind.PreviewedPrimary : SpawnRuleKind.None,
                 Scoring = ScoringRuleKind.TierPoints,
                 End = EndConditionKind.NoMovesLeft,
                 Grid = GridMutationKind.None,

@@ -20,7 +20,7 @@ namespace Simulation.Tests
             var rules = GameRules.For(mode, StepSettings.Default);
 
             Assert.AreEqual(merge, rules.Merge);
-            Assert.AreEqual(SpawnRuleKind.UniformPrimary, rules.Spawn);
+            Assert.AreEqual(SpawnRuleKind.PreviewedPrimary, rules.Spawn, "the previewed spawn is the default in every mode (CC-007)");
             Assert.AreEqual(ScoringRuleKind.TierPoints, rules.Scoring);
             Assert.AreEqual(EndConditionKind.NoMovesLeft, rules.End);
             Assert.AreEqual(GridMutationKind.None, rules.Grid);
@@ -47,7 +47,7 @@ namespace Simulation.Tests
         // ------------------------------------------------------------------ spawn rules
 
         [Test]
-        public void UniformPrimarySpawn_Resolve_DrawsOncePerIndicatorInIndexOrder()
+        public void WildcardPrimarySpawn_Resolve_DrawsOncePerWildcardInIndexOrder()
         {
             // Indicators at index 1 and 6 on a 4x2 board ("first row listed is the top row").
             using (var board = TestBoards.Parse(". . i .|. i . ."))
@@ -61,7 +61,7 @@ namespace Simulation.Tests
                     var first = TestBoards.ColorFromRoll(expected.NextInt(0, 3));
                     var second = TestBoards.ColorFromRoll(expected.NextInt(0, 3));
 
-                    new UniformPrimarySpawn().ResolveIndicators(ref b, ref random, events);
+                    new WildcardPrimarySpawn().ResolveIndicators(ref b, ref random, events);
 
                     Assert.AreEqual(Block.Of(first, BlockSize.Small), b[1, 0], "index 1 resolves first");
                     Assert.AreEqual(Block.Of(second, BlockSize.Small), b[2, 1], "index 6 resolves second");
@@ -78,7 +78,7 @@ namespace Simulation.Tests
         }
 
         [Test]
-        public void UniformPrimarySpawn_Spawn_OneDrawAmongEmptyCellsInIndexOrder()
+        public void WildcardPrimarySpawn_Spawn_OneDrawAmongEmptyCellsInIndexOrder()
         {
             using (var board = TestBoards.Parse("Rs . Gs .|. Bs . ."))
             {
@@ -89,10 +89,11 @@ namespace Simulation.Tests
                     var random = new Random(5u);
                     var replay = TestBoards.ReplaySpawn(5u, 4, 2, p => b[p].IsEmpty);
 
-                    bool failed = new UniformPrimarySpawn().Spawn(ref b, ref random, events);
+                    bool failed = new WildcardPrimarySpawn().Spawn(ref b, ref random, events);
 
                     Assert.IsFalse(failed);
-                    Assert.IsTrue(b[replay.Cell].IsIndicator, "indicator lands on the replayed cell");
+                    Assert.AreEqual(Block.Indicator, b[replay.Cell], "a White wildcard lands on the replayed cell");
+                    Assert.AreEqual(BlockColor.White, events[0].Color, "the wildcard spawn event is White, as before CC-007");
                     Assert.AreEqual(replay.FinalState, random.state, "exactly one draw");
                     Assert.AreEqual(1, events.Length);
                     Assert.AreEqual(SimEventType.IndicatorSpawned, events[0].Type);
@@ -106,7 +107,7 @@ namespace Simulation.Tests
         }
 
         [Test]
-        public void UniformPrimarySpawn_Spawn_FullBoard_FailsWithoutDrawing()
+        public void WildcardPrimarySpawn_Spawn_FullBoard_FailsWithoutDrawing()
         {
             using (var board = TestBoards.Parse("Rs Gs|Bs Rs"))
             {
@@ -117,7 +118,7 @@ namespace Simulation.Tests
                     var random = new Random(5u);
                     uint before = random.state;
 
-                    Assert.IsTrue(new UniformPrimarySpawn().Spawn(ref b, ref random, events));
+                    Assert.IsTrue(new WildcardPrimarySpawn().Spawn(ref b, ref random, events));
                     Assert.AreEqual(before, random.state);
                     Assert.AreEqual(0, events.Length);
                 }
@@ -129,7 +130,7 @@ namespace Simulation.Tests
         }
 
         [Test]
-        public void NoSpawn_ResolvesLikeUniformPrimary_ButNeverSpawnsOrDraws()
+        public void NoSpawn_ResolvesLikeWildcardPrimary_ButNeverSpawnsOrDraws()
         {
             using (var viaNoSpawn = TestBoards.Parse("i . . .|. . . i"))
             using (var viaUniform = TestBoards.Parse("i . . .|. . . i"))
@@ -142,7 +143,7 @@ namespace Simulation.Tests
                     var randomA = new Random(77u);
                     var randomU = new Random(77u);
                     new NoSpawn().ResolveIndicators(ref a, ref randomA, events);
-                    new UniformPrimarySpawn().ResolveIndicators(ref u, ref randomU, events);
+                    new WildcardPrimarySpawn().ResolveIndicators(ref u, ref randomU, events);
                     Assert.AreEqual(TestBoards.Format(u), TestBoards.Format(a));
                     Assert.AreEqual(randomU.state, randomA.state);
 
@@ -173,14 +174,153 @@ namespace Simulation.Tests
                     Assert.IsFalse(SpawnRules.Spawn(SpawnRuleKind.None, ref b, ref random, events));
                     Assert.AreEqual(0, TestBoards.CountIndicators(b));
 
-                    Assert.IsFalse(SpawnRules.Spawn(SpawnRuleKind.UniformPrimary, ref b, ref random, events));
+                    Assert.IsFalse(SpawnRules.Spawn(SpawnRuleKind.WildcardPrimary, ref b, ref random, events));
                     Assert.AreEqual(1, TestBoards.CountIndicators(b));
+                    Assert.AreEqual(1, CountWildcards(b), "the wildcard rule places a wildcard");
+
+                    Assert.IsFalse(SpawnRules.Spawn(SpawnRuleKind.PreviewedPrimary, ref b, ref random, events));
+                    Assert.AreEqual(2, TestBoards.CountIndicators(b));
+                    Assert.AreEqual(1, CountWildcards(b), "the previewed rule places a decided indicator");
+
+                    Assert.IsFalse(SpawnRules.Spawn((SpawnRuleKind)99, ref b, ref random, events));
+                    Assert.AreEqual(3, TestBoards.CountIndicators(b));
+                    Assert.AreEqual(1, CountWildcards(b), "unknown kinds use the previewed rule");
                 }
                 finally
                 {
                     events.Dispose();
                 }
             }
+        }
+
+        static int CountWildcards(in BoardState board)
+        {
+            int n = 0;
+            for (int i = 0; i < board.Cells.Length; i++)
+                if (board.Cells[i].IsWildcardIndicator) n++;
+            return n;
+        }
+
+        [Test]
+        public void PreviewedPrimarySpawn_Spawn_DrawsTheCellThenTheColour()
+        {
+            for (uint seed = 1; seed <= 60; seed++)
+            using (var board = TestBoards.Parse("Rs . Gs .|. Bs . ."))
+            {
+                var b = board;
+                var events = new NativeList<SimEvent>(8, Allocator.Temp);
+                try
+                {
+                    var random = new Random(seed * 2654435761u);
+                    var replay = TestBoards.ReplaySpawn(seed * 2654435761u, 4, 2, p => b[p].IsEmpty, previewed: true);
+
+                    Assert.IsFalse(new PreviewedPrimarySpawn().Spawn(ref b, ref random, events));
+
+                    Assert.AreEqual(Block.IndicatorOf(replay.Color), b[replay.Cell], "seed " + seed);
+                    Assert.AreEqual(replay.FinalState, random.state, "seed " + seed + ": two draws, cell then colour");
+                    Assert.AreEqual(1, events.Length);
+                    Assert.AreEqual(SimEventType.IndicatorSpawned, events[0].Type);
+                    Assert.AreEqual(replay.Cell, events[0].Position);
+                    Assert.AreEqual(replay.Color, events[0].Color, "the event carries the decided colour");
+                }
+                finally
+                {
+                    events.Dispose();
+                }
+            }
+        }
+
+        [Test]
+        public void PreviewedPrimarySpawn_Spawn_FullBoard_FailsWithoutDrawing()
+        {
+            using (var board = TestBoards.Parse("Rs Gs|Bs Rs"))
+            {
+                var b = board;
+                var events = new NativeList<SimEvent>(8, Allocator.Temp);
+                try
+                {
+                    var random = new Random(5u);
+                    uint before = random.state;
+
+                    Assert.IsTrue(new PreviewedPrimarySpawn().Spawn(ref b, ref random, events));
+                    Assert.AreEqual(before, random.state);
+                    Assert.AreEqual(0, events.Length);
+                }
+                finally
+                {
+                    events.Dispose();
+                }
+            }
+        }
+
+        [Test]
+        public void PreviewedPrimarySpawn_SpawnsEveryPrimary()
+        {
+            var seen = new System.Collections.Generic.HashSet<BlockColor>();
+            for (uint i = 1; i <= 200; i++)
+            using (var board = TestBoards.Parse(". . . ."))
+            {
+                var b = board;
+                var events = new NativeList<SimEvent>(8, Allocator.Temp);
+                try
+                {
+                    var random = new Random(i * 2654435761u);
+                    new PreviewedPrimarySpawn().Spawn(ref b, ref random, events);
+                    seen.Add(events[0].Color);
+                }
+                finally
+                {
+                    events.Dispose();
+                }
+            }
+            CollectionAssert.AreEquivalent(new[] { BlockColor.Red, BlockColor.Green, BlockColor.Blue }, seen);
+        }
+
+        [TestCase(SpawnRuleKind.PreviewedPrimary)]
+        [TestCase(SpawnRuleKind.WildcardPrimary)]
+        [TestCase(SpawnRuleKind.None)]
+        public void EveryRule_ResolvesBothKinds_DrawingOnlyForWildcards(SpawnRuleKind kind)
+        {
+            using (var board = TestBoards.Parse("iR i|iB ."))
+            {
+                var b = board;
+                var events = new NativeList<SimEvent>(8, Allocator.Temp);
+                try
+                {
+                    var random = new Random(41u);
+                    var expected = new Random(41u);
+                    var wildcard = TestBoards.ColorFromRoll(expected.NextInt(0, 3));
+
+                    SpawnRules.ResolveIndicators(kind, ref b, ref random, events);
+
+                    Assert.AreEqual("Rs " + TestBoards.ColorLetter(wildcard) + "s|Bs .", TestBoards.Format(b));
+                    Assert.AreEqual(expected.state, random.state, "one draw, for the wildcard");
+                    Assert.AreEqual(3, events.Length);
+                }
+                finally
+                {
+                    events.Dispose();
+                }
+            }
+        }
+
+        [Test]
+        public void FirstIndicator_IsDecidedWithOneDraw_ExceptUnderTheWildcardRule()
+        {
+            foreach (var kind in new[] { SpawnRuleKind.PreviewedPrimary, SpawnRuleKind.None })
+            {
+                var random = new Random(1234567u);
+                var expected = new Random(1234567u);
+                var color = TestBoards.ColorFromRoll(expected.NextInt(0, 3));
+
+                Assert.AreEqual(Block.IndicatorOf(color), SpawnRules.FirstIndicator(kind, ref random), kind.ToString());
+                Assert.AreEqual(expected.state, random.state, kind + ": one draw, the same as a spawn's colour");
+            }
+
+            var r = new Random(1234567u);
+            uint before = r.state;
+            Assert.AreEqual(Block.Indicator, SpawnRules.FirstIndicator(SpawnRuleKind.WildcardPrimary, ref r));
+            Assert.AreEqual(before, r.state, "a wildcard draws nothing until it resolves");
         }
 
         // ------------------------------------------------------------------ scoring
@@ -287,7 +427,8 @@ namespace Simulation.Tests
         [Test]
         public void Step_ResolvesBeforeSpawning_SoTheSpawnDrawsFromTheStateAfterTheColourRoll()
         {
-            // One indicator, spawn on: colour roll first, then the spawn's cell draw (D4 order, CC-020).
+            // One wildcard indicator, spawn on: colour roll first, then the spawn's cell draw (D4 order, CC-020),
+            // then the new indicator's colour (CC-007).
             using (var run = StepRun.Execute(GameMode.Standard, ". . . .|i . . .", TestBoards.Up, TestBoards.WithSpawn, 41u))
             {
                 var resolved = run.Of(SimEventType.IndicatorResolved);
@@ -295,7 +436,7 @@ namespace Simulation.Tests
                 Assert.AreEqual(1, resolved.Count);
                 Assert.AreEqual(1, spawned.Count);
 
-                var replay = TestBoards.ReplaySpawn(41u, 4, 2, p => !(p.x == 0 && p.y == 0), colourDraws: 1);
+                var replay = TestBoards.ReplaySpawn(41u, 4, 2, p => !(p.x == 0 && p.y == 0), colourDraws: 1, previewed: true);
                 Assert.AreEqual(replay.Cell, spawned[0].Position);
                 Assert.AreEqual(replay.FinalState, run.Random.state);
 
