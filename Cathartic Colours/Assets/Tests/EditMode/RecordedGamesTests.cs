@@ -162,8 +162,9 @@ namespace Simulation.Tests
             var sb = new StringBuilder();
             sb.Append("# Recorded games (CC-008.1): pins the simulation behaviour. Do not edit by hand.\n");
             sb.Append("# Each line: <mode> <wildcardOn|wildcardOff|previewedOn|previewedOff> <seed> <moves played> <FNV-1a 64-bit hash of the whole game>.\n");
-            sb.Append("# wildcard games use the spawn rule from before CC-007 (their hashes are the ones recorded then, as spawnOn/spawnOff);\n");
-            sb.Append("# previewed games use the default since CC-007, which decides an indicator's colour when it is placed.\n");
+            sb.Append("# wildcard games use the spawn rule from before CC-007; previewed games use the default since CC-007,\n");
+            sb.Append("# which decides an indicator's colour when it is placed. Since CC-061 every move is picked among the\n");
+            sb.Append("# directions in which a block slides or merges, so no game relies on a move that changes nothing.\n");
             sb.Append("# The hash covers the start board and, every move, the result, board, random state and events.\n");
             sb.Append("# A mismatch means behaviour changed. If that is deliberate, re-record by running the explicit test\n");
             sb.Append("# Simulation.Tests.RecordedGamesTests.Record_WritesRecordedGamesFile by name with CC_RECORD_GAMES=1 (see docs/wiki/systems/merge-rules.md).\n");
