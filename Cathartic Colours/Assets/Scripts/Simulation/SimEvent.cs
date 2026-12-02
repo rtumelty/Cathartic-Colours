@@ -45,6 +45,12 @@ namespace Simulation
         /// <summary>False when the move was rejected; the board, random state and events are then unchanged.</summary>
         public bool Accepted;
 
+        /// <summary>
+        /// Rejected because no block could slide or merge in that direction (CC-061 D2). Only set for a unit direction
+        /// while the game isn't over; <see cref="Accepted"/> is then false and nothing changed.
+        /// </summary>
+        public bool InvalidMove;
+
         /// <summary>Sum of merge points in this step.</summary>
         public int ScoreDelta;
 

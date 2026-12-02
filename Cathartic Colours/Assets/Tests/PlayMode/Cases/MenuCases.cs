@@ -140,9 +140,14 @@ namespace PlayModeTests
             Assert.AreEqual(7, Driver.GridHeight);
             Assert.AreEqual("Score: 0", Driver.ScoreText);
             Assert.AreEqual("Moves: 0", Driver.MovesText);
-            Assert.AreEqual(1, Driver.Blocks(), "Exactly one block is on the board.");
-            Driver.AssertBoard(BoardNotation.Build(5, 7, (2, 3, "i?")), "The indicator is at (2,3).");
-            Assert.AreNotEqual("i", BoardNotation.TokenAt(Driver.Board(), 2, 3), "It shows the colour of the block that will appear (CC-007).");
+            // The starting indicator at (2,3) resolves on its own into the block it showed, and the next one appears (CC-061).
+            yield return GameDriver.WaitUntil(() => !BoardNotation.IsIndicatorToken(BoardNotation.TokenAt(Driver.Board(), 2, 3)),
+                "the starting indicator to resolve");
+            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(Driver.Board(), 2, 3))),
+                "A Small Red, Green or Blue block at (2,3), where the indicator started. Board: " + Driver.Board());
+            Assert.AreEqual(2, Driver.Blocks(), "That block and the next indicator.");
+            Assert.AreEqual(1, BoardNotation.CountIndicators(Driver.Board()));
+            Assert.AreEqual("Moves: 0", Driver.MovesText, "Resolving on its own isn't a move.");
             yield return Driver.Screenshot("TP-MENU-05");
         }
 
@@ -172,15 +177,19 @@ namespace PlayModeTests
             yield return Driver.SetToggle("spawn-toggle", false);
             yield return Driver.Click("start-button");
             yield return Driver.WaitForGameplay();
-            Assert.AreEqual(1, BoardNotation.CountIndicators(Driver.Board()), "The starting indicator is there.");
+            // The starting indicator resolves on its own (CC-061) and, with the toggle off, nothing replaces it.
+            yield return GameDriver.WaitUntil(() => BoardNotation.CountIndicators(Driver.Board()) == 0, "the starting indicator to resolve");
+            Assert.AreEqual(1, Driver.Blocks(), "Only the resolved block is on the board.");
+            Assert.AreEqual(0, Driver.MoveCount);
 
             for (int move = 1; move <= 3; move++)
             {
                 yield return Driver.Move(Direction.Left);
                 Assert.AreEqual(0, BoardNotation.CountIndicators(Driver.Board()),
-                    $"After move {move} there is no indicator: the first move resolved it and none is spawned. Board: {Driver.Board()}");
+                    $"After move {move} there is no indicator: none is spawned. Board: {Driver.Board()}");
             }
             Assert.AreEqual(1, Driver.Blocks(), "Only the resolved block is on the board.");
+            Assert.AreEqual(3, Driver.MoveCount, "The block slid left three times from the centre.");
 
             yield return Driver.ReturnToMenu();
             Assert.IsFalse(Driver.Find<Toggle>("spawn-toggle").value, "The toggle is unticked on return.");

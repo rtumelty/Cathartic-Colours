@@ -373,7 +373,7 @@ namespace PlayModeTests
             Assert.AreEqual(1f, renderer.GridBrightness);
 
             float start = Time.realtimeSinceStartup;
-            yield return Driver.MoveWithoutSettling(Direction.Right);
+            yield return Driver.MoveWithoutSettling(CaseChecks.GameOverMove);
             Assert.IsTrue(Driver.IsGameOver);
             Assert.IsFalse(Driver.IsGameOverPanelShown, "The panel is not up the moment the game ends.");
             Assert.IsFalse(renderer.VisualsIdle, "The sequence counts as animating.");
@@ -428,7 +428,7 @@ namespace PlayModeTests
 
         IEnumerator AtOnceBody()
         {
-            yield return Driver.MoveWithoutSettling(Direction.Right);
+            yield return Driver.MoveWithoutSettling(CaseChecks.GameOverMove);
             yield return GameDriver.Frames(2);
             Assert.IsTrue(Driver.IsGameOver);
             Assert.IsTrue(Driver.IsGameOverPanelShown, "The panel shows at once.");

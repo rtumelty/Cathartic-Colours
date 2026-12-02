@@ -217,3 +217,6 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-02] approve | CC-007 | PR #137 squash-merged into develop as d0a3bda, identical to the branch tip a37cafb; #19 and sub-issues #130-#133 closed; removed from the roadmap
 ## [2026-12-02] plan | CC-063 | Quick-fix batch 3 planned: CC-053, CC-054, CC-061; Ronan's review added auto-resolving indicator-only boards, valid-move-only recorded games and invalid-swipe feedback (CC-064, #140)
 ## [2026-12-02] approve | CC-063 | Approved by Ronan; batch issue #139, sub-issues #115, #116, #135, #140; session starts now
+
+## [2026-12-02] implement | CC-061 | A move counts only when a block slides or merges; a board of only indicators resolves on its own
+Invalid moves change nothing and count nothing (D2); `BoardSimulation.Settle` resolves a board of only indicators without input (D5). Recorded-game hashes unchanged. Pages: merge-rules, ecs-frame-order, test-plan, CC-063 feature page.

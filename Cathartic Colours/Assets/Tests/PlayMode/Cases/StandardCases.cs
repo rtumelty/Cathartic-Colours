@@ -32,7 +32,7 @@ namespace PlayModeTests
         }
 
         [UnityTest, Category("TP_STD_01")]
-        public IEnumerator TP_STD_01_FirstMoveConvertsTheWhiteBlock()
+        public IEnumerator TP_STD_01_ANewGamesIndicatorResolvesOnItsOwn()
         {
             yield return CaseChecks.FirstMove(Driver, Mode, 6, 6, "TP-STD-01");
         }
@@ -69,18 +69,20 @@ namespace PlayModeTests
         [UnityTest, Category("TP_STD_03")]
         public IEnumerator TP_STD_03_WallsAndTheWhiteBlockStopMovement()
         {
-            // A block at the wall stays, and the press still counts.
+            // A block at the wall stays. Nothing else can move, so the press is invalid and isn't counted (CC-061).
             string atWall = BoardNotation.Build(4, 4, (3, 1, "Rs"));
             yield return Driver.ResumeWith(atWall, Mode);
             yield return Driver.Move(Direction.Right);
             Driver.AssertBoard(atWall, "The block is against the right wall");
-            Assert.AreEqual(1, Driver.MoveCount, "The extra press counts.");
-            Assert.AreEqual("Moves: 1", Driver.MovesText);
+            Assert.AreEqual(0, Driver.MoveCount, "A press that changes nothing isn't counted.");
+            Assert.AreEqual("Moves: 0", Driver.MovesText);
 
-            // A coloured block with the white block ahead: no move, no merge; the white block resolves in place.
-            yield return Driver.ResumeWith(BoardNotation.BottomRow(". . Rs i"), Mode);
+            // A coloured block with the indicator ahead: no move, no merge. The Blue block above slides, so the move is
+            // valid and the indicator resolves in place.
+            yield return Driver.ResumeWith(BoardNotation.Build(4, 4, (2, 0, "Rs"), (3, 0, "i"), (0, 1, "Bs")), Mode);
             yield return Driver.Move(Direction.Right);
-            Driver.AssertBoard(BoardNotation.BottomRow(". . Rs ?"), "The Red block neither moves into nor merges with the white block");
+            Driver.AssertBoard(BoardNotation.Build(4, 4, (2, 0, "Rs"), (3, 0, "?"), (1, 1, "Bs")),
+                "The Red block neither moves into nor merges with the indicator");
             Assert.AreEqual(1, Driver.MoveCount);
             Assert.AreEqual(0, Driver.Score);
             yield return Driver.Screenshot("TP-STD-03");

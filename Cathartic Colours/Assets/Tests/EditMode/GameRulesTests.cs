@@ -428,15 +428,15 @@ namespace Simulation.Tests
         public void Step_ResolvesBeforeSpawning_SoTheSpawnDrawsFromTheStateAfterTheColourRoll()
         {
             // One wildcard indicator, spawn on: colour roll first, then the spawn's cell draw (D4 order, CC-020),
-            // then the new indicator's colour (CC-007).
-            using (var run = StepRun.Execute(GameMode.Standard, ". . . .|i . . .", TestBoards.Up, TestBoards.WithSpawn, 41u))
+            // then the new indicator's colour (CC-007). The red block slides up to (2, 1), so the move is valid (CC-061).
+            using (var run = StepRun.Execute(GameMode.Standard, ". . . .|i . Rs .", TestBoards.Up, TestBoards.WithSpawn, 41u))
             {
                 var resolved = run.Of(SimEventType.IndicatorResolved);
                 var spawned = run.Of(SimEventType.IndicatorSpawned);
                 Assert.AreEqual(1, resolved.Count);
                 Assert.AreEqual(1, spawned.Count);
 
-                var replay = TestBoards.ReplaySpawn(41u, 4, 2, p => !(p.x == 0 && p.y == 0), colourDraws: 1, previewed: true);
+                var replay = TestBoards.ReplaySpawn(41u, 4, 2, p => !(p.x == 0 && p.y == 0) && !(p.x == 2 && p.y == 1), colourDraws: 1, previewed: true);
                 Assert.AreEqual(replay.Cell, spawned[0].Position);
                 Assert.AreEqual(replay.FinalState, run.Random.state);
 

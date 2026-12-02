@@ -248,8 +248,13 @@ namespace PlayModeTests
         public IEnumerator TP_SAVE_11_BackupsBelongToOneGame()
         {
             yield return Driver.StartFromMenu(Mode, 6, 6, true);
+            // A new game's indicator resolves on its own (CC-061); each move then picks a direction that moves a block.
+            yield return GameDriver.WaitUntil(() => Driver.Blocks() == 2, "the starting indicator to resolve");
             for (int i = 0; i < 3; i++)
-                yield return Driver.Move(Direction.Left);
+            {
+                yield return Driver.Move(CaseChecks.AnyValidDirection(Driver.Board()));
+                Assert.AreEqual(i + 1, Driver.MoveCount, "Each move moved a block and was counted.");
+            }
             var files = Driver.SaveFiles();
             CollectionAssert.Contains(files, "savegame.1.json");
             CollectionAssert.Contains(files, "savegame.2.json");
@@ -260,7 +265,11 @@ namespace PlayModeTests
             yield return Driver.SetSlider("height-slider", 4);
             yield return Driver.Click("start-button");
             yield return Driver.WaitForGameplay();
-            yield return Driver.Move(Direction.Left);
+            yield return GameDriver.WaitUntil(() => Driver.Blocks() == 2, "the new game's indicator to resolve");
+            CollectionAssert.IsSubsetOf(new[] { "savegame.1.json", "savegame.2.json" }, Driver.SaveFiles(),
+                "Resolving on its own saves nothing: the old game's files are still there.");
+            yield return Driver.Move(CaseChecks.AnyValidDirection(Driver.Board()));
+            Assert.AreEqual(1, Driver.MoveCount);
             CollectionAssert.AreEqual(new[] { "savegame.json" }, Driver.SaveFiles(), "Only the new game's first move is saved.");
 
             // Play to game over (cycling directions): every save file goes.

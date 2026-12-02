@@ -45,15 +45,15 @@ namespace PlayModeTests
         public IEnumerator Q2_KeyboardMove_GoesThroughGameInputHandler()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 6, 6, true);
-            Driver.AssertBoard(". . . . . .|. . . . . .|. . . i? . .|. . . . . .|. . . . . .|. . . . . .",
-                "A new 6x6 game has the indicator at (3,3).");
+            // A new 6x6 game's indicator at (3,3) resolves on its own into a Small primary (CC-061).
+            yield return GameDriver.WaitUntil(() => Driver.Blocks() == 2, "the starting indicator to resolve");
+            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(Driver.Board(), 3, 3))),
+                "The indicator resolved in place to a Small primary: " + Driver.Board());
 
-            yield return Driver.Move(Direction.Up);
+            yield return Driver.Move(CaseChecks.AnyValidDirection(Driver.Board()));
 
             Assert.AreEqual(1, Driver.MoveCount, "The arrow key made one move.");
-            var tokens = BoardNotation.Tokens(Driver.Board());
-            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(tokens[3, 3])),
-                "The indicator resolved in place to a Small primary: " + Driver.Board());
+            Assert.AreEqual(3, Driver.Blocks(), "The next indicator resolved and a new one appeared: " + Driver.Board());
         }
 
         [UnityTest]

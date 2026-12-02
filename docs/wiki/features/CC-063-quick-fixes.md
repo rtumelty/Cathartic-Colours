@@ -99,7 +99,17 @@ See the Scope table. The primary model does CC-061 itself and reviews every work
 2. **At PR review, swipe against a wall on the phone.** Judge whether the shake and sound feel right: strong enough to notice, not annoying when repeated. That's a feel judgement; the agent has already proved the rule with tests.
 
 ## Divergences
-_None yet._
+- **Order (2026-12-02):** the phone wasn't connected when CC-054 came up, so CC-061 was done first, as the kickoff allowed. CC-054 waits for the phone. No other change to scope.
+- **Environment:** two device-build leftovers (`ProjectSettings.asset`, a line-ending-only `UniversalRP.asset`) couldn't be discarded: the agent's permission settings blocked `git restore`. They stay uncommitted in the sandbox and are never staged (CC-065, #141).
+- **CC-053 evidence so far:** after `adb kill-server`, a captured `tools\device.ps1 state` and `run-playthrough.ps1 -Device -Case TP-STD-04` both return (exit 3, no phone attached) and the runner writes its report. The run with the phone attached is still to do.
+- **CC-061 in two commits (D3):** first the recorded games, recorded anew with valid moves only, using the step code from before the rule change. Then the rule change, which left all 600 hashes unchanged. With valid moves only, a recorded game never has a board of only indicators, and never makes an invalid move.
+- **CC-061 specifics:**
+  - `StepResult.InvalidMove` reports an invalid move, for CC-064's feedback.
+  - `BoardSimulation.Settle` does D5.
+  - `BoardStepSystem` settles a board of only indicators (new or resumed game) before handling a move. It counts no move, plays no sound and saves nothing, since a resumed game settles the same way again from the saved random state.
+  - Tests that relied on swipes changing nothing now use valid moves. A wall or blocked press is now asserted as an invalid move. A full board's failed spawn is tested on the spawn rule itself, since no valid move can reach it now.
+  - The PlayMode game-over board (`CaseChecks.AlmostFullCheckerboard`) is now coloured (x + 2y) mod 3 and ends the game with Left, which slides the bottom row.
+- **CC-061 edge, not a stop:** with the spawn toggle off, a board emptied by a clear would leave nothing to move. It can't be reached: with spawning off a game starts with one block, and blocks only ever get fewer through merges.
 
 ## Feature test plan
 1. Device run after `adb kill-server` returns with a report (CC-053).

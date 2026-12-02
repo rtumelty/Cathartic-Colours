@@ -15,7 +15,7 @@ namespace PlayModeTests
         /// <summary>
         /// A merge case: starts from <paramref name="start"/> (spawning off, no indicator, so the board is exact), presses
         /// <paramref name="direction"/> once and checks the board, that the score rose by <paramref name="points"/>, that the move
-        /// counter rose by one, and that the HUD labels show both. Saves a screenshot named <paramref name="shot"/> after the move.
+        /// counter rose by one (or stayed, when the board doesn't change: an invalid move, CC-061), and that the HUD labels show both. Saves a screenshot named <paramref name="shot"/> after the move.
         /// </summary>
         public static IEnumerator Merge(GameDriver driver, GameMode mode, string start, Direction direction, string expected, int points, string shot = null, string beforeShot = null)
         {
@@ -29,17 +29,21 @@ namespace PlayModeTests
 
             driver.AssertBoard(expected, $"{direction} from '{start}'");
             Assert.AreEqual(StartScore + points, driver.Score, $"Score after {direction} from '{start}'");
-            Assert.AreEqual(StartMoves + 1, driver.MoveCount, "The move counts, merge or not.");
+            // A press that slides and merges nothing is invalid since CC-061: it isn't counted.
+            int moves = expected == start ? StartMoves : StartMoves + 1;
+            Assert.AreEqual(moves, driver.MoveCount, expected == start ? "A press that changes nothing isn't counted." : "The move counts.");
             Assert.AreEqual($"Score: {StartScore + points}", driver.ScoreText);
-            Assert.AreEqual($"Moves: {StartMoves + 1}", driver.MovesText);
+            Assert.AreEqual($"Moves: {moves}", driver.MovesText);
             if (shot != null)
                 yield return driver.Screenshot(shot);
         }
 
         /// <summary>
-        /// The first-move case of every mode: a new game has one indicator at the centre cell (width / 2, height / 2) and
-        /// nothing else, showing a Red, Green or Blue tile (CC-007); the first move resolves it in place to a Small block
-        /// of exactly that colour, a new indicator appears in a different cell, and the counters read 1 and 0.
+        /// The first-move case of every mode. A new game starts with one indicator at the centre cell (width / 2, height / 2),
+        /// which resolves on its own, without input (CC-061 D5): the centre holds a Small Red, Green or Blue block, a new
+        /// indicator waits in a different cell, and the counters read 0 and 0. The first press, in a direction where the
+        /// centre block has an empty cell to slide into, moves it one cell, resolves the indicator, places the next one and
+        /// counts 1.
         /// </summary>
         public static IEnumerator FirstMove(GameDriver driver, GameMode mode, int width, int height, string shotPrefix)
         {
@@ -48,22 +52,30 @@ namespace PlayModeTests
             Assert.AreEqual(mode, driver.Mode);
             Assert.AreEqual(width, driver.GridWidth);
             Assert.AreEqual(height, driver.GridHeight);
+            yield return GameDriver.WaitUntil(() => !BoardNotation.IsIndicatorToken(BoardNotation.TokenAt(driver.Board(), cx, cy)),
+                "the starting indicator to resolve on its own");
+
             string start = driver.Board();
-            string indicator = BoardNotation.TokenAt(start, cx, cy);
-            Assert.IsTrue(indicator == "iR" || indicator == "iG" || indicator == "iB",
-                $"A new game's indicator at the centre shows a Red, Green or Blue tile. Board: {start}");
-            Assert.AreEqual(BoardNotation.Build(width, height, (cx, cy, indicator)), start, "A new game has only the indicator, at the centre.");
-            Assert.AreEqual(0, driver.MoveCount);
+            string centre = BoardNotation.TokenAt(start, cx, cy);
+            Assert.IsTrue(centre == "Rs" || centre == "Gs" || centre == "Bs",
+                $"The starting indicator became a Small Red, Green or Blue block at the centre. Board: {start}");
+            Assert.AreEqual(1, BoardNotation.CountIndicators(start), "The next indicator waits. Board: " + start);
+            Assert.AreEqual(2, driver.Blocks(), "Only the resolved block and the next indicator are on the board.");
+            Assert.AreEqual(0, driver.MoveCount, "Resolving on its own is not a move.");
+            Assert.AreEqual("Moves: 0", driver.MovesText);
+            Assert.AreEqual("Score: 0", driver.ScoreText);
             yield return driver.Screenshot(shotPrefix + "-before");
 
-            yield return driver.Move(Direction.Left);
+            // Left, unless the next indicator is in the way; then right.
+            bool blockedLeft = BoardNotation.TokenAt(start, cx - 1, cy) != ".";
+            var direction = blockedLeft ? Direction.Right : Direction.Left;
+            int tx = blockedLeft ? cx + 1 : cx - 1;
+            yield return driver.Move(direction);
 
             string after = driver.Board();
-            Assert.AreEqual(indicator[1] + "s", BoardNotation.TokenAt(after, cx, cy),
-                $"The indicator at ({cx},{cy}) stays and becomes a Small block of the colour it showed. Board: {after}");
-            Assert.AreEqual(1, BoardNotation.CountIndicators(after), "A new indicator appears. Board: " + after);
-            Assert.IsFalse(BoardNotation.IsIndicatorToken(BoardNotation.TokenAt(after, cx, cy)), "The new indicator is in a different cell.");
-            Assert.AreEqual(2, driver.Blocks(), "Only the resolved block and the new indicator are on the board.");
+            Assert.AreEqual(centre, BoardNotation.TokenAt(after, tx, cy), $"The centre block moved one cell {direction}. Board: {after}");
+            Assert.AreEqual(1, BoardNotation.CountIndicators(after), "The indicator resolved and a new one appears. Board: " + after);
+            Assert.AreEqual(3, driver.Blocks(), "The moved block, the resolved indicator and the new indicator.");
             Assert.AreEqual(1, driver.MoveCount);
             Assert.AreEqual(0, driver.Score);
             Assert.AreEqual("Moves: 1", driver.MovesText);
@@ -72,27 +84,71 @@ namespace PlayModeTests
         }
 
         /// <summary>
-        /// A 4x4 Standard board with one empty cell (bottom left), no indicator and a Red/Green checkerboard, so no two
-        /// neighbours are equal. Spawning on, any move that slides nothing puts the new indicator in the empty cell and the
-        /// board is full with no merge: game over. Pressing Right or Up slides nothing (the empty cell is at the wall they push away from).
+        /// A 4x4 Standard board with one empty cell (bottom left), no indicator, and colours (x + 2y) mod 3 (Red, Green,
+        /// Blue), so no two neighbours are equal, even after the bottom row slides one cell. Spawning on, <see cref="GameOverMove"/>
+        /// (Left) slides the bottom row, the new indicator fills the cell it frees at the right, and the board is full with
+        /// no merge: game over. Right and Up slide nothing, so they are invalid moves (CC-061).
         /// </summary>
-        public const string AlmostFullCheckerboard = "Gs Rs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|. Gs Rs Gs";
+        public const string AlmostFullCheckerboard = "Rs Gs Bs Rs|Gs Bs Rs Gs|Bs Rs Gs Bs|. Gs Bs Rs";
+
+        /// <summary>The press that ends the game on <see cref="AlmostFullCheckerboard"/>.</summary>
+        public const Direction GameOverMove = Direction.Left;
 
         /// <summary>
-        /// The checkerboard with the indicator in the free cell: full, no merge possible. As an expected board ("i?": any
-        /// indicator, since a spawned one shows its colour, CC-007); to write as a save, use <see cref="GameOverSave"/>.
+        /// The board after <see cref="GameOverMove"/>: full, no merge possible. As an expected board ("i?": any indicator,
+        /// since a spawned one shows its colour, CC-007); to write as a save, use <see cref="GameOverSave"/>.
         /// </summary>
-        public const string GameOverBoard = "Gs Rs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|i? Gs Rs Gs";
+        public const string GameOverBoard = "Rs Gs Bs Rs|Gs Bs Rs Gs|Bs Rs Gs Bs|Gs Bs Rs i?";
 
         /// <summary>The game over board with a concrete indicator, for writing a save.</summary>
-        public const string GameOverSave = "Gs Rs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|iR Gs Rs Gs";
+        public const string GameOverSave = "Rs Gs Bs Rs|Gs Bs Rs Gs|Bs Rs Gs Bs|Gs Bs Rs iR";
 
         /// <summary>Plays the move that ends the game on <see cref="AlmostFullCheckerboard"/> and checks the board is the game over board.</summary>
+        /// <summary>
+        /// The first of Left, Right, Up and Down in which the cell next to (x, y) is on the board and empty, so a block at
+        /// (x, y) slides and the move is valid (CC-061).
+        /// </summary>
+        public static Direction FreeDirection(string board, int x, int y)
+        {
+            int width = board.Split('|')[0].Trim().Split(' ').Length;
+            int height = board.Split('|').Length;
+            foreach (var (d, dx, dy) in new[] { (Direction.Left, -1, 0), (Direction.Right, 1, 0), (Direction.Up, 0, 1), (Direction.Down, 0, -1) })
+            {
+                int tx = x + dx, ty = y + dy;
+                if (tx >= 0 && tx < width && ty >= 0 && ty < height && BoardNotation.TokenAt(board, tx, ty) == ".")
+                    return d;
+            }
+            Assert.Fail($"No free cell next to ({x},{y}). Board: {board}");
+            return Direction.Left;
+        }
+
+        /// <summary>A direction in which some block (not an indicator) slides into an empty neighbour, so the move is
+        /// valid (CC-061). Merges are ignored: meant for sparse boards.</summary>
+        public static Direction AnyValidDirection(string board)
+        {
+            int width = board.Split('|')[0].Trim().Split(' ').Length;
+            int height = board.Split('|').Length;
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    string token = BoardNotation.TokenAt(board, x, y);
+                    if (token == "." || BoardNotation.IsIndicatorToken(token)) continue;
+                    foreach (var (d, dx, dy) in new[] { (Direction.Left, -1, 0), (Direction.Right, 1, 0), (Direction.Up, 0, 1), (Direction.Down, 0, -1) })
+                    {
+                        int tx = x + dx, ty = y + dy;
+                        if (tx >= 0 && tx < width && ty >= 0 && ty < height && BoardNotation.TokenAt(board, tx, ty) == ".")
+                            return d;
+                    }
+                }
+            Assert.Fail("No block can slide. Board: " + board);
+            return Direction.Left;
+        }
+
         public static IEnumerator ReachGameOver(GameDriver driver, int score = 0, int moves = 0)
         {
             yield return driver.ResumeWith(AlmostFullCheckerboard, GameMode.Standard, spawnNextColour: true, moveCount: moves, score: score);
-            yield return driver.Move(Direction.Right);
-            driver.AssertBoard(GameOverBoard, "Right slides nothing, so the new indicator fills the one free cell.");
+            yield return driver.Move(GameOverMove);
+            driver.AssertBoard(GameOverBoard, "Left slides the bottom row, so the new indicator fills the cell it frees.");
             Assert.IsTrue(driver.IsGameOver, "A full board with no merge is game over.");
         }
     }

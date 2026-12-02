@@ -93,8 +93,8 @@ Pass setup: fresh launch on the main menu with no save file (delete `savegame.js
 |---|---|
 | Id | `TP-MENU-05` |
 | Preconditions | Main menu showing, mode Standard, width 5 and height 7 |
-| Steps | 1. Tap Start. 2. Count the columns and rows of the board. 3. Find the indicator. |
-| Expected | The gameplay scene loads with a board of 5 columns and 7 rows. The score label reads "Score: 0" and the move label "Moves: 0". One indicator is on the board at (2, 3), the cell at half the width and half the height, rounded down, showing the colour and shape of the block that will appear there (CC-007). |
+| Steps | 1. Tap Start. 2. Count the columns and rows of the board. 3. Watch the centre cell without touching the screen. |
+| Expected | The gameplay scene loads with a board of 5 columns and 7 rows. The score label reads "Score: 0" and the move label "Moves: 0". The game starts with an indicator at (2, 3), the cell at half the width and half the height, rounded down. Without any input it turns into a Small Red, Green or Blue block, and a new indicator appears elsewhere, showing the colour and shape of the next block (CC-007, CC-061). The move label still reads "Moves: 0". |
 | Automated | `PlayModeTests.MenuCases.TP_MENU_05_StartLoadsABoardOfTheChosenSizeWithTheWhiteBlockInTheMiddle` — editor, device |
 | Roadmap id | — |
 
@@ -116,7 +116,7 @@ Pass setup: fresh launch on the main menu with no save file (delete `savegame.js
 | Id | `TP-MENU-07` |
 | Preconditions | Main menu open (after TP-MENU-06) |
 | Steps | 1. Choose the Standard 6x6 preset and look at the "Next colour indicator" toggle. 2. Untick it and tap Start. 3. Make three moves. 4. Return to the menu with the footer Main Menu button and tick the toggle again. |
-| Expected | Step 1: the toggle is ticked (the preset enables it). Step 3: the starting indicator shows a colour; the first move turns it into a block of that colour and no new indicator ever appears. Step 4: the toggle is unticked when you return, then ticked after you tick it. |
+| Expected | Step 1: the toggle is ticked (the preset enables it). Step 3: the starting indicator shows a colour and turns into a block of that colour on its own, before any input (CC-061); no new indicator ever appears. Step 4: the toggle is unticked when you return, then ticked after you tick it. |
 | Automated | `PlayModeTests.MenuCases.TP_MENU_07_NextColourIndicatorToggleOffMeansNoNewWhiteBlock` — editor, device |
 | Roadmap id | CC-027, CC-008 (re-run for CC-008: with the toggle off, the starting indicator resolves on the first move and no new block spawns), CC-007 (the starting indicator shows its colour even with the toggle off) |
 
@@ -135,15 +135,15 @@ Pass setup: fresh launch on the main menu with no save file (delete `savegame.js
 
 Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start. Keep the same game for TP-STD-01 to TP-STD-07 (return to the menu only if the board becomes full). TP-STD-08 and TP-STD-09 need a touch device and a gamepad. Since CC-006 the colour of each new block and the cell of the next indicator come from separate random draws, so they are independent: do not expect any pattern linking them. (Not reliably observable by hand, so there is no case for it.)
 
-### TP-STD-01 — First move converts the indicator
+### TP-STD-01 — A new game's indicator resolves on its own
 
 | Field | Content |
 |---|---|
 | Id | `TP-STD-01` |
-| Preconditions | New Standard 6x6 game, no moves made. One indicator at (3, 3) |
-| Steps | 1. Press the left arrow key once. |
-| Expected | Before the move the indicator shows the colour and shape of the block that will appear there (CC-007). The indicator stays in its cell and becomes a Small block of exactly that colour. A new indicator appears in a different, previously empty cell (always, while any cell is empty; CC-021), showing its own colour. Moves reads 1, Score reads 0. |
-| Automated | `PlayModeTests.StandardCases.TP_STD_01_FirstMoveConvertsTheWhiteBlock` — editor, device |
+| Preconditions | New Standard 6x6 game, no moves made |
+| Steps | 1. Watch the board as the game starts, without pressing anything. 2. Press the left arrow key once. |
+| Expected | Step 1: the game starts with one indicator at (3, 3) showing the colour and shape of the block that will appear there (CC-007). Without any input it turns into a Small block of exactly that colour, with the usual appear animation, and a new indicator appears in a different, previously empty cell, showing its own colour (CC-061: a board of only indicators resolves on its own). Moves reads 0, Score reads 0. Step 2: the block moves one cell left, the new indicator stays in its cell and becomes its block, another indicator appears in an empty cell, and Moves reads 1. |
+| Automated | `PlayModeTests.StandardCases.TP_STD_01_ANewGamesIndicatorResolvesOnItsOwn` — editor, device |
 | Roadmap id | CC-021 (fixed in CC-006), CC-007 (the indicator shows the incoming colour) |
 
 ### TP-STD-02 — One cell per move, all four directions
@@ -164,7 +164,7 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Id | `TP-STD-03` |
 | Preconditions | A game in progress with a coloured block on the board |
 | Steps | 1. Press one direction repeatedly until a coloured block is against the wall. 2. Press the same direction again and note the Moves label. 3. Set up a coloured block with the indicator directly ahead of it in its line, and press towards the indicator. |
-| Expected | A block at the wall does not move or leave the board. The move still counts: Moves increases by 1 on the extra press. A block next to the indicator does not move into it and does not merge with it, even when the indicator shows the same colour. The indicator stays in its cell and turns into the block it showed on that move, as on every move. |
+| Expected | A block at the wall does not move or leave the board. If no block can slide or merge in that direction, the extra press changes nothing: Moves, Score and the indicator stay the same, and no new indicator appears (CC-061). A block next to the indicator does not move into it and does not merge with it, even when the indicator shows the same colour. On a press that moves another block, the indicator stays in its cell and turns into the block it showed, as on every valid move. |
 | Automated | `PlayModeTests.StandardCases.TP_STD_03_WallsAndTheWhiteBlockStopMovement` — editor, device |
 | Roadmap id | — |
 
@@ -186,7 +186,7 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Id | `TP-STD-05` |
 | Preconditions | Two adjacent blocks in a line pressed against a wall that differ in colour (for example Rs next to Bs) or in size (a Small next to a Medium of the same colour) |
 | Steps | 1. Note the Score. 2. Press towards the wall, along the line of the pair. |
-| Expected | Neither block merges or changes. Score does not change. Moves increases by 1. |
+| Expected | Neither block merges or changes. Score does not change. If nothing else on the board could slide or merge, the press is invalid and Moves does not change (CC-061). |
 | Automated | `PlayModeTests.StandardCases.TP_STD_05_BlocksThatMustNotMergeStayAsTheyAre` — editor, device |
 | Roadmap id | — |
 
@@ -267,7 +267,7 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Id | `TP-CM-01` |
 | Preconditions | New Color Merge 4x4 game, no moves made |
 | Steps | 1. Count the cells. 2. Find the indicator. 3. Press any direction once. |
-| Expected | The board is 4 by 4. The indicator is at (2, 2), showing a colour. After the move it is a Small block of that colour, a new indicator appears in an empty cell, and Moves reads 1. |
+| Expected | The board is 4 by 4. The game starts with an indicator at (2, 2) showing a colour, which turns into a Small block of that colour on its own, without input; a new indicator appears in an empty cell (CC-061). After the press the block has moved one cell if it could (press another direction if it couldn't: an invalid press changes nothing), and Moves reads 1. |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_01_FourByFourBoardWhiteBlockAtTwoTwoAndFirstMove` — editor, device |
 | Roadmap id | — |
 
@@ -289,7 +289,7 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Id | `TP-CM-03` |
 | Preconditions | Two same-colour primaries adjacent in a line against a wall (`[Rs Rs . .]`) |
 | Steps | 1. Note the Score. 2. Press towards the wall. |
-| Expected | Nothing merges and the blocks stay as they are. Score does not change. Moves increases by 1. |
+| Expected | Nothing merges and the blocks stay as they are. Score does not change. If nothing else on the board could slide or merge, the press is invalid and Moves does not change (CC-061). |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_03_EqualColoursDoNotMerge` — editor, device |
 | Roadmap id | — |
 
@@ -320,9 +320,9 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Field | Content |
 |---|---|
 | Id | `TP-CM-06` |
-| Preconditions | A coloured block with the indicator directly ahead in its line |
+| Preconditions | A coloured block with the indicator directly ahead in its line, and another block that can slide in that direction |
 | Steps | 1. Press towards the indicator. |
-| Expected | The coloured block does not move into or merge with the indicator, and Score does not change. The indicator then becomes the block it showed on that same move (resolved by the move), and a new indicator appears elsewhere. |
+| Expected | The coloured block does not move into or merge with the indicator, and Score does not change. The other block slides, so the move is valid: the indicator then becomes the block it showed on that same move (resolved by the move), and a new indicator appears elsewhere. (If nothing else could slide or merge, the press would change nothing; CC-061.) |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_06_WhiteBlockNeverMerges` — editor, device |
 | Roadmap id | — |
 
@@ -348,7 +348,7 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Id | `TP-ACM-01` |
 | Preconditions | New Advanced Color Merge 6x6 game, no moves made |
 | Steps | 1. Press any direction once. |
-| Expected | The indicator at (3, 3) becomes a Small block of the colour it showed and a new indicator appears. Moves reads 1. |
+| Expected | Before any input, the indicator at (3, 3) becomes a Small block of the colour it showed and a new indicator appears; Moves reads 0 (CC-061). After the press the block has moved one cell if it could (an invalid press changes nothing; press another direction), and Moves reads 1. |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_01_SixBySixBoardAndFirstMove` — editor, device |
 | Roadmap id | — |
 
@@ -472,9 +472,9 @@ Pass setup: return to the main menu, choose the Standard 6x6 preset, tap Start a
 |---|---|
 | Id | `TP-HUD-04` |
 | Preconditions | New game, "Moves: 0" |
-| Steps | 1. Press an arrow key. 2. Press the same direction repeatedly until nothing on the board can move. 3. Press once more. |
-| Expected | Moves reads 1 after step 1 and rises by exactly 1 per key press, including presses where no block moves. |
-| Automated | `PlayModeTests.HudCases.TP_HUD_04_MoveCounterRisesByOnePerPressEvenWhenNothingMoves` — editor, device |
+| Steps | 1. Press an arrow key in which a block can move. 2. Press the same direction repeatedly until nothing on the board can move. 3. Press once more. |
+| Expected | Moves reads 1 after step 1 and rises by exactly 1 per key press that moves or merges a block. A press where no block moves or merges doesn't count (CC-061): at step 3 Moves stays the same. |
+| Automated | `PlayModeTests.HudCases.TP_HUD_04_MoveCounterRisesByOnePerMoveThatMovesABlock` — editor, device |
 | Roadmap id | — |
 
 ### TP-HUD-05 — Score label shows the running total
@@ -542,8 +542,8 @@ Pass setup: from the main menu choose Standard mode, width 4 and height 4 (a sma
 |---|---|
 | Id | `TP-OVER-07` |
 | Preconditions | Standard 4x4 game, played as in TP-OVER-01 while the board fills up. Repeat every time a move leaves exactly one empty cell |
-| Steps | 1. Make a move that slides or merges so that exactly one cell is empty just before the new indicator is placed (in practice: the board has one empty cell before the move, and your move merges nothing; sliding never changes the number of empty cells). 2. Check the board after that move. 3. If the board is now full but a merge is still possible, make a move that merges nothing (for example, towards a wall the blocks are already against) and check the board. |
-| Expected | Step 2: the new indicator appears in the one free cell, every time (before CC-021 it sometimes failed to appear). When two or more cells are free after a move, the indicator is in one of them, and over many moves it appears in different cells (not always the same one). Step 3: the board stays full, the indicator on it turns into the block it showed and no new indicator appears (there is no free cell); the move still counts (Moves rises by 1) and play continues while a merge is possible. Mark "not reached" if the board never has exactly one free cell after a move. |
+| Steps | 1. Make a move that slides or merges so that exactly one cell is empty just before the new indicator is placed (in practice: the board has one empty cell before the move, and your move merges nothing; sliding never changes the number of empty cells). 2. Check the board after that move. 3. If the board is now full but a merge is still possible, press a direction in which nothing merges (for example, towards a wall the blocks are already against) and check the board. |
+| Expected | Step 2: the new indicator appears in the one free cell, every time (before CC-021 it sometimes failed to appear). When two or more cells are free after a move, the indicator is in one of them, and over many moves it appears in different cells (not always the same one). Step 3: on a full board no block can slide, so a press that merges nothing changes nothing (CC-061): Moves, Score and the indicator stay the same. A merging move then always frees a cell for the next indicator, and play continues while a merge is possible. Mark "not reached" if the board never has exactly one free cell after a move. |
 | Automated | `PlayModeTests.GameOverCases.TP_OVER_07_AFreeCellAlwaysGetsTheNewWhiteBlock` — editor, device |
 | Roadmap id | CC-021 (fixed in CC-006) |
 
@@ -609,7 +609,7 @@ Pass setup: from the main menu choose Standard mode, width 4 and height 4 (a sma
 | Id | `TP-OVER-04` |
 | Preconditions | Game-over panel showing |
 | Steps | 1. Tap Restart once. |
-| Expected | The panel disappears. The board is empty apart from one indicator at (2, 2), showing a colour. Score reads 0 and Moves reads 0. The game accepts moves again. One click restarts once. |
+| Expected | The panel disappears. The new board starts with one indicator at (2, 2), showing a colour, which turns into its block on its own, and a new indicator appears (CC-061). Score reads 0 and Moves reads 0. The game accepts moves again. One click restarts once. |
 | Automated | `PlayModeTests.GameOverCases.TP_OVER_04_RestartStartsAFreshGame` — editor, device |
 | Roadmap id | CC-028 |
 

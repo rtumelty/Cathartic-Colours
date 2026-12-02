@@ -151,7 +151,8 @@ namespace ECS.Tests
         [Test]
         public void DecidedIndicator_ResolvesIntoItsColour_KeepingItsEntity()
         {
-            var w = Create(GameMode.Standard, "iG . . | . . . | . . .", spawnEnabled: false);
+            // The red block slides, so the move is valid and resolves the indicator (CC-061 D2).
+            var w = Create(GameMode.Standard, "iG . . | . . . | Rs . .", spawnEnabled: false);
             var indicator = w.InitialEntityAt(0, 2);
 
             w.Move(BoardStepTestWorld.Right);
@@ -165,12 +166,12 @@ namespace ECS.Tests
         [Test]
         public void SpawnDisabled_ResolvesTheIndicatorAndCreatesNoNewBlock()
         {
-            var w = Create(GameMode.Standard, "i . . | . . . | . . .", spawnEnabled: false);
+            var w = Create(GameMode.Standard, "i . . | . . . | Rs . .", spawnEnabled: false);
             var indicator = w.InitialEntityAt(0, 2);
 
             w.Move(BoardStepTestWorld.Right);
 
-            Assert.AreEqual(1, w.BlockCount, "no new indicator entity");
+            Assert.AreEqual(2, w.BlockCount, "no new indicator entity");
             Assert.AreEqual(0, w.IndicatorCount);
             Assert.AreEqual(indicator, w.EntityAt(0, 2));
             Assert.IsFalse(w.BlockOf(indicator).IsNextColorIndicator);
@@ -183,12 +184,12 @@ namespace ECS.Tests
         [TestCase(GameMode.AdvancedColorMerge)]
         public void Indicator_IsResolvedToASmallPrimary_AndANewIndicatorIsSpawned(GameMode mode)
         {
-            var w = Create(mode, ". . . | . i . | . . .", spawnEnabled: true);
+            var w = Create(mode, ". . . | . i . | Rs . .", spawnEnabled: true);
             var oldIndicator = w.InitialEntityAt(1, 1);
 
             w.Move(BoardStepTestWorld.Up);
 
-            Assert.AreEqual(2, w.BlockCount);
+            Assert.AreEqual(3, w.BlockCount, "the slider, the resolved indicator and the new indicator");
             Assert.AreEqual(oldIndicator, w.EntityAt(1, 1), "an indicator never moves; it is resolved in place");
 
             var resolved = w.BlockOf(oldIndicator);
@@ -200,6 +201,61 @@ namespace ECS.Tests
             foreach (var (entity, block) in w.Blocks())
                 if (block.IsNextColorIndicator)
                     Assert.AreNotEqual(oldIndicator, entity, "the new indicator is a new entity");
+        }
+
+        // ---- CC-061: invalid moves, and a board of only indicators ------------------------------------------
+
+        [Test]
+        public void InvalidMove_ChangesNothing_CountsNoMove_AndMakesNoSound()
+        {
+            // The red block is in the top-left corner and the indicator never slides: nothing can move up (D2).
+            var w = Create(GameMode.Standard, "Rs . . | . . . | . iG .", spawnEnabled: true);
+            var indicator = w.InitialEntityAt(1, 0);
+            var randomBefore = w.GameState.Random.state;
+
+            w.Move(BoardStepTestWorld.Up);
+
+            var state = w.GameState;
+            Assert.AreEqual(0, state.MoveCount);
+            Assert.IsTrue(state.WaitingForInput, "no move happened, so nothing is saved");
+            Assert.AreEqual(randomBefore, state.Random.state, "nothing drawn");
+            Assert.AreEqual(2, w.BlockCount, "nothing spawned");
+            Assert.IsTrue(w.BlockOf(indicator).IsNextColorIndicator, "the indicator did not resolve");
+            Assert.AreEqual(0, w.AudioPaths().Count, "no move sound");
+            Assert.AreEqual(0, w.Score.TotalScore);
+        }
+
+        [Test]
+        public void OnlyIndicators_ResolveOnTheirOwn_WithoutAMove()
+        {
+            // A new game's board: one decided indicator. It resolves on the first update, with no input (D5).
+            var w = Create(GameMode.Standard, ". . . | . iG . | . . .", spawnEnabled: true);
+            var indicator = w.InitialEntityAt(1, 1);
+
+            w.Update();
+
+            var resolved = w.BlockOf(indicator);
+            Assert.IsFalse(resolved.IsNextColorIndicator, "resolved in place, keeping its entity");
+            Assert.AreEqual(BlockColor.Green, resolved.Color);
+            Assert.AreEqual(2, w.BlockCount, "and the next indicator is placed");
+            Assert.AreEqual(1, w.IndicatorCount);
+
+            var state = w.GameState;
+            Assert.AreEqual(0, state.MoveCount, "not a move");
+            Assert.IsTrue(state.WaitingForInput, "not a move, so nothing is saved for it");
+            Assert.AreEqual(0, w.AudioPaths().Count, "no move sound");
+        }
+
+        [Test]
+        public void OnlyIndicators_WithAMoveInTheSameFrame_ResolveFirstThenTheMoveApplies()
+        {
+            var w = Create(GameMode.Standard, ". . . | . iG . | . . .", spawnEnabled: false);
+            var indicator = w.InitialEntityAt(1, 1);
+
+            w.Move(BoardStepTestWorld.Left);
+
+            Assert.AreEqual(indicator, w.EntityAt(0, 1), "resolved, then slid left by the move");
+            Assert.AreEqual(1, w.GameState.MoveCount);
         }
 
         // ---- Score, move count and game state ----------------------------------------------------------------
@@ -272,8 +328,9 @@ namespace ECS.Tests
         [Test]
         public void AcceptedMove_IncrementsMoveCountAndRecordsDirectionAndRandomState()
         {
-            // Spawn off, one indicator: it is resolved with a random draw, so the random state advances.
-            var w = Create(GameMode.Standard, ". . . | . i . | . . .");
+            // Spawn off, one wildcard indicator and a block that slides left: the indicator is resolved with a random
+            // draw, so the random state advances.
+            var w = Create(GameMode.Standard, ". . . | . i . | . . Rs");
             var seedState = new Unity.Mathematics.Random(BoardStepTestWorld.DefaultSeed).state;
 
             w.Move(BoardStepTestWorld.Left);

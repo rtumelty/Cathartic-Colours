@@ -353,17 +353,16 @@ namespace ECS.Tests
         }
 
         [Test]
-        public void AMoveThatChangesNothing_IsStillAcceptedCountedAndSaved()
+        public void AMoveThatChangesNothing_IsRejected_AndWritesNothing()
         {
-            // Current behaviour: BoardStepSystem accepts any move while the game waits for input, even one where no block
-            // can move, so it counts and SaveGameSystem saves it.
+            // Since CC-061 (D2) a move where no block can slide or merge is invalid: it isn't counted, so nothing is saved.
             InitializeGameManager(GameMode.Standard, 4, 4, true);
             var game = CreateWorld(GameMode.Standard, "Rs . . .|. . . .|. . . .|. . . .", spawnEnabled: false);
 
             game.MoveAndSave(BoardStepTestWorld.Left);
 
-            Assert.AreEqual(1, game.GameState.MoveCount);
-            Assert.IsTrue(File.Exists(savePath));
+            Assert.AreEqual(0, game.GameState.MoveCount);
+            Assert.IsFalse(File.Exists(savePath));
         }
 
         [Test]
@@ -1257,9 +1256,11 @@ namespace ECS.Tests
             Assert.AreEqual(before.Color, after.Color, "the indicator keeps its colour");
             Assert.AreEqual(before.GridPosition, after.GridPosition);
 
-            // On the next move it becomes exactly that colour.
+            // On the next move it becomes exactly that colour. The red block is at (1, 3) on the top row, so it slides
+            // down, or left if the indicator is right below it (an invalid move would resolve nothing, CC-061).
             var cell = after.GridPosition;
-            resumed.Move(BoardStepTestWorld.Up);
+            bool indicatorBelow = cell.x == 1 && cell.y == 2;
+            resumed.Move(indicatorBelow ? BoardStepTestWorld.Left : BoardStepTestWorld.Down);
             var resolved = resumed.BlockOf(resumed.EntityAt(cell.x, cell.y));
             Assert.IsFalse(resolved.IsNextColorIndicator);
             Assert.AreEqual(before.Color, resolved.Color);
@@ -1268,8 +1269,9 @@ namespace ECS.Tests
         [Test]
         public void SaveFromBeforeCC007_WhiteIndicator_ResumesAsAWildcard_AndResolvesWithOneDraw()
         {
-            // A save written before CC-007: the indicator is White. It loads as it is (a wildcard) and draws its
-            // colour on the next move, as it would have. The spawn toggle is off so that is the only draw.
+            // A save written before CC-007: the indicator is White. It loads as it is (a wildcard). It is the only block,
+            // so it resolves on its own on the first update (CC-061 D5), drawing its colour as it would have on a move.
+            // The spawn toggle is off so that is the only draw.
             const uint savedState = 0x9E3779B9u;
             var saveData = new SaveGameData
             {
@@ -1287,7 +1289,7 @@ namespace ECS.Tests
             Assert.AreEqual(BlockColor.White, indicator.Color, "loaded as saved");
             Assert.IsTrue(indicator.ToSimulationBlock().IsWildcardIndicator);
 
-            resumed.Move(BoardStepTestWorld.Right);
+            resumed.Update();
 
             var expected = new Unity.Mathematics.Random { state = savedState };
             int roll = expected.NextInt(0, 3);
