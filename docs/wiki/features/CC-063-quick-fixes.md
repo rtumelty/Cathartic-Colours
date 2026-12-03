@@ -101,7 +101,10 @@ See the Scope table. The primary model does CC-061 itself and reviews every work
 ## Divergences
 - **Order (2026-12-02):** the phone wasn't connected when CC-054 came up, so CC-061 was done first, as the kickoff allowed. CC-054 waits for the phone. No other change to scope.
 - **Environment:** two device-build leftovers (`ProjectSettings.asset`, a line-ending-only `UniversalRP.asset`) couldn't be discarded: the agent's permission settings blocked `git restore`. They stay uncommitted in the sandbox and are never staged (CC-065, #141).
-- **CC-053 evidence so far:** after `adb kill-server`, a captured `tools\device.ps1 state` and `run-playthrough.ps1 -Device -Case TP-STD-04` both return (exit 3, no phone attached) and the runner writes its report. The run with the phone attached is still to do.
+- **CC-053 evidence:**
+  - Without the phone (2026-12-02): after `adb kill-server`, a captured `tools\device.ps1 state` and `run-playthrough.ps1 -Device -Case TP-STD-04` both return (exit 3) and the runner writes its report.
+  - On the S23 (2026-12-03): after `adb kill-server`, `run-playthrough.ps1 -Device -Area STD` built the test app (11:27), passed all 10 automated cases and returned in 12.5 minutes with its report. Then, after another `adb kill-server`, `device.ps1 state` returned at once ("no answer from the state probe", since the game wasn't running) instead of hanging.
+- **CC-054 doesn't happen any more (2026-12-03):** three runs of `-Device -Case TP-SAVE-02` on the S23 (one build, then two runs reusing it with `-SkipBuild`) all passed. In each screenshot the 6x6 board is fitted to the width under the header, with the HUD and footer in place. The race the issue described was in the camera code that CC-018 rewrote. No code change, as the plan allows: the issue closes with this evidence.
 - **CC-061 in two commits (D3):** first the recorded games, recorded anew with valid moves only, using the step code from before the rule change. Then the rule change, which left all 600 hashes unchanged. With valid moves only, a recorded game never has a board of only indicators, and never makes an invalid move.
 - **CC-061 specifics:**
   - `StepResult.InvalidMove` reports an invalid move, for CC-064's feedback.
@@ -114,6 +117,7 @@ See the Scope table. The primary model does CC-061 itself and reviews every work
   - Missing FMOD events: `RuntimeManager.PlayOneShot` doesn't throw for an unknown path, but FMOD logs an error on every call, which also fails PlayMode tests. So `SafeOneShot` checks the path against the loaded banks' events first and skips a missing one with a single warning per path.
   - `InvalidMoveEffectsSystem` lives in `Gameplay/` with namespace `ECS.Systems`, as `MergeEffectsSystem` does.
   - The shake settings are under a new "Invalid swipe (CC-064)" header in `BoardStyle`, after the juice fields.
+- **MANUAL 1 moved out (Ronan, 2026-12-03):** the FMOD event `event:/SFX/InvalidMove` is a new backlog item, [CC-066](https://github.com/rtumelty/Cathartic-Colours/issues/142). CC-064 ships the shake and the audio call; until the event exists the call is skipped with one warning.
 - **CC-061 edge, not a stop:** with the spawn toggle off, a board emptied by a clear would leave nothing to move. It can't be reached: with spawning off a game starts with one block, and blocks only ever get fewer through merges.
 
 ## Feature test plan

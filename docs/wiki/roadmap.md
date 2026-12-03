@@ -45,3 +45,4 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-059 | [#122](https://github.com/rtumelty/Cathartic-Colours/issues/122) | Try a slight perspective camera to show tile depth |
 | CC-060 | [#134](https://github.com/rtumelty/Cathartic-Colours/issues/134) | Make the EditMode and PlayMode test runs faster |
 | CC-061 | [#135](https://github.com/rtumelty/Cathartic-Colours/issues/135) | Ignore moves that wouldn't change the board |
+| CC-066 | [#142](https://github.com/rtumelty/Cathartic-Colours/issues/142) | Add the invalid-move sound in FMOD |
