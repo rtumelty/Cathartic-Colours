@@ -222,3 +222,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 Invalid moves change nothing and count nothing (D2); `BoardSimulation.Settle` resolves a board of only indicators without input (D5). Recorded-game hashes unchanged. Pages: merge-rules, ecs-frame-order, test-plan, CC-063 feature page.
 ## [2026-12-02] implement | CC-064 | Invalid swipe gives a camera shake along the swipe and event:/SFX/InvalidMove; missing FMOD events skipped with one warning (SafeOneShot); sound waits for MANUAL 1
 ## [2026-12-03] implement | CC-053, CC-054 | Device proof: STD area on the S23 returns after adb kill-server; TP-SAVE-02 framed correctly in 3 runs, so CC-054 closes without a code change; CC-066 (#142) created for the invalid-move sound
+## [2026-12-03] implement | CC-063 | Feature test plan folded in (TP-TOOL-13, TP-SAVE-02, TP-STD-07); development build 9807 made; PR #143 opened

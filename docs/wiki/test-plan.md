@@ -208,7 +208,7 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Id | `TP-STD-07` |
 | Preconditions | Extended play. Two same-colour Medium blocks, front one against a wall; later two same-colour Large blocks, front one against a wall |
 | Steps | 1. Press towards the Medium pair. 2. Later, press towards the Large pair. |
-| Expected | Step 1: `[. . Rm Rm]` becomes `[. . . Rl]`, Score +50. Step 2: `[. . Rl Rl]` becomes `[. . . .]`, both blocks disappear, Score +100. |
+| Expected | Step 1: `[. . Rm Rm]` becomes `[. . . Rl]`, Score +50. Step 2: `[. . Rl Rl]` becomes `[. . . .]`, both blocks disappear, Score +100. If that clear leaves only the indicator on the board, the indicator turns into its block on its own, without another press, and a new indicator appears (CC-061). |
 | Automated | `PlayModeTests.StandardCases.TP_STD_07_MediumPairMakesLargeAndLargePairClears` — editor, device |
 | Roadmap id | — |
 
@@ -657,9 +657,9 @@ Pass setup: start on the main menu with no Resume button (the state after TP-OVE
 | Id | `TP-SAVE-02` |
 | Preconditions | Resume button showing; first start a new game, make several moves until you have a score above 0, and write down the Moves, Score and the position, colour and size of every coloured block, then tap Main Menu |
 | Steps | 1. On the menu select the Color Merge 4x4 preset. 2. Tap Resume. |
-| Expected | The saved game loads as a Standard 6x6 game, not as Color Merge 4x4. Moves and Score equal the noted values and every coloured block is in its noted position with its colour and size. |
-| Automated | `PlayModeTests.SaveCases.TP_SAVE_02_ResumeRestoresTheSavedGame` — editor, device |
-| Roadmap id | — |
+| Expected | The saved game loads as a Standard 6x6 game, not as Color Merge 4x4. Moves and Score equal the noted values and every coloured block is in its noted position with its colour and size. The board is fitted to the screen under the header from the first frame, not drawn at the wrong size and then corrected (CC-054). |
+| Automated | `PlayModeTests.SaveCases.TP_SAVE_02_ResumeRestoresTheSavedGame` — editor, device (check the device screenshot for the framing) |
+| Roadmap id | CC-054 |
 
 ### TP-SAVE-03 — The indicator is unchanged after resume
 
@@ -1189,6 +1189,17 @@ Pass setup: Unity Hub with editor **6000.6.9f1** installed, a clean checkout of 
 | Expected | Both checks exit 0: `OK: the state probe is absent` for the release `.aab`, and `OK: the state probe is present` for the development APK. |
 | Automated | manual — builds and scans release and development packages (the EditMode `ReleaseBuildProbeTests` cover the profile and the source guard) |
 | Roadmap id | CC-047 |
+
+### TP-TOOL-13 — Device runs return when adb starts its server
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-13` |
+| Preconditions | Editor closed. Phone connected, awake and unlocked. Run each script as `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <script>` |
+| Steps | 1. Run `adb kill-server`. 2. Run `tools\run-playthrough.ps1 -Device -Case TP-STD-04` and wait. 3. Run `adb kill-server` again, then `tools\device.ps1 state`. |
+| Expected | Step 2 returns on its own once the case has run (before CC-053 it could wait forever on the adb server it started) and writes `report.md`. Step 3 returns within seconds with the state, or with "No answer from the state probe" if the game isn't running. Neither leaves a hung window. A run that passes `-DeviceTimeoutMinutes` is stopped, exits 2 and still writes its report. |
+| Automated | manual — needs the adb server stopped first |
+| Roadmap id | CC-053 |
 
 ## Project tracking (TRACK)
 

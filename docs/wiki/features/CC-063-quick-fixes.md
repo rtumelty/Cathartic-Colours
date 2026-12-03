@@ -4,7 +4,7 @@
 |---|---|
 | Issue | [#139](https://github.com/rtumelty/Cathartic-Colours/issues/139) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-063-quick-fixes` (from `develop`, created by the planning session on approval) |
-| PR | — |
+| PR | [#143](https://github.com/rtumelty/Cathartic-Colours/pull/143) |
 | Precedent | [CC-052](CC-052-quick-fixes.md) and [CC-041](CC-041-quick-fixes.md): one branch, one commit per issue, one PR |
 | Related | [test-automation](../systems/test-automation.md), [merge-rules](../systems/merge-rules.md), [ui-layout](../systems/ui-layout.md), [presentation](../systems/presentation.md) |
 
@@ -130,3 +130,4 @@ See the Scope table. The primary model does CC-061 itself and reviews every work
 ## Status log
 - 2026-12-02: Planned
 - 2026-12-02: Approved by Ronan, with D2, D3, D5 and D6 from his review; CC-064 (#140) created; sub-issues #115, #116, #135, #140
+- 2026-12-03: All four items committed; device build 9807-dev; PR #143 opened
