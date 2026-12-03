@@ -370,7 +370,7 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Id | `TP-ACM-03` |
 | Preconditions | Against a wall: two Small blocks of different colours (`[. . Rs Gs]`), or a Small next to a Medium (`[. . Rs Rm]`) |
 | Steps | 1. Note the Score. 2. Press towards the wall. |
-| Expected | Nothing merges and Score does not change. (These are current rules; the dead ends are under review in CC-026.) |
+| Expected | Nothing merges and Score does not change. (Intended: these pairs never merge.) |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_03_SmallBlocksThatDoNotMergeStayAsTheyAre` — editor, device |
 | Roadmap id | — |
 
@@ -392,7 +392,7 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Id | `TP-ACM-05` |
 | Preconditions | Two Medium blocks of the same colour adjacent in a line against a wall (`[. . Rm Rm]`) |
 | Steps | 1. Note the Score. 2. Press towards the wall. |
-| Expected | Nothing merges and Score does not change. (Current rule; under review in CC-026.) |
+| Expected | Nothing merges and Score does not change. (Intended.) |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_05_SameColourMediumBlocksDoNotMerge` — editor, device |
 | Roadmap id | — |
 
