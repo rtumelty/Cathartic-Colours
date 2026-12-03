@@ -47,7 +47,7 @@ Each mode's merge rules are a struct implementing `IMergeRules` in the `Simulati
 
 **Color Merge** (`Assets/Scripts/Simulation/ColorMergeRules.cs`)
 - `CanMerge` is false for equal colours, for White or None on either side, and for indicators. Size is ignored. It is true for two different primaries, and for a secondary with the primary it lacks (the two share no bits and together make 7). Two secondaries never merge.
-- `MergeBlocks` ORs the colour bits. Result size is the **moving block's** size (blocks are only ever Small in this mode).
+- `MergeBlocks` ORs the colour bits. Result size is the **moving block's** size (blocks are only ever Small in this mode, so size never matters here).
 
 | Pair | Result | Tier |
 |---|---|---|
@@ -66,7 +66,7 @@ Each mode's merge rules are a struct implementing `IMergeRules` in the `Simulati
 | Large + Medium (either way round) | Large is secondary, Medium is the primary it lacks | Large White | Tier3 |
 | Large + Large | both White | both destroyed | Tier4 |
 
-Every other combination does not merge, including Small + Medium, Small of different colours, two Medium of the same colour, and a Large that is not secondary/White. Same-colour Medium pairs therefore have no merge path.
+Every other combination does not merge, including Small + Medium, Small of different colours, two Medium of the same colour, and a Large that is not secondary/White. Same-colour Medium pairs therefore have no merge path. This is intended (Ronan, 2026-12-03).
 
 ### Sliding and merging
 Source: `Assets/Scripts/Simulation/BoardSimulation.cs`, `Slide`.
@@ -192,10 +192,7 @@ A game mode is a `GameRules` value: one rule from each family, plus the rules' s
 
 ## Known issues
 - Move mechanics (one cell per move, furthest block first) are fixed in `BoardSimulation.Slide`, not a rule family.
-- The spawn colour is chosen only on the next move. [CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19)
 - `LevelComplete` is never set. [CC-019](https://github.com/rtumelty/Cathartic-Colours/issues/31)
-- Advanced Color Merge has unmergeable dead ends: two Medium blocks of the same colour, a Small and a Medium, and Small blocks of different colours never merge (`Assets/Scripts/Simulation/AdvancedColorMergeRules.cs`, `CanMerge`). [CC-026](https://github.com/rtumelty/Cathartic-Colours/issues/38)
-- Color Merge result size is the moving block's size and `CanMerge` ignores size; this works only because blocks are always Small in that mode (`Assets/Scripts/Simulation/ColorMergeRules.cs`). [CC-026](https://github.com/rtumelty/Cathartic-Colours/issues/38)
 
 ## Related test cases
 - [Standard](../test-plan.md#standard-mode-std): TP-STD-01 to TP-STD-07. [Color Merge](../test-plan.md#color-merge-mode-cm): TP-CM-01 to TP-CM-06. [Advanced Color Merge](../test-plan.md#advanced-color-merge-mode-acm): TP-ACM-01 to TP-ACM-07.

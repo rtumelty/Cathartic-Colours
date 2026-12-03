@@ -215,3 +215,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-01] implement | CC-007.3 | The ping indicator shows the incoming tile's shape, colour, size and style; wildcard stays neutral; per-ping property blocks; test plan wording updated
 ## [2026-12-01] implement | CC-007.4 | Feature test plan folded into the test plan; index and log
 ## [2026-12-02] approve | CC-007 | PR #137 squash-merged into develop as d0a3bda, identical to the branch tip a37cafb; #19 and sub-issues #130-#133 closed; removed from the roadmap
+## [2026-12-03] decision | CC-026 | Closed by Ronan: the Advanced Color Merge pairs that never merge are intended, and Color Merge's size handling is fine with Small-only blocks. Review notes removed from merge-rules and the test plan (TP-ACM); removed from the roadmap. Also dropped merge-rules' stale CC-007 known issue
