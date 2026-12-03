@@ -193,6 +193,18 @@ So spawn colours lean towards what the board needs, by an amount that grows with
   - `NewGameSetup` passes a temporary empty board of the grid's size and the centre cell, so a policy always has a board to read (an empty board means no need, so an even split).
   - A wildcard resolving in phase 2 asks the policy with the board as it is at that moment: earlier indicators in cell order are already blocks, and its own cell still holds the indicator. Only games saved before CC-007 have wildcards, so this matters little; noted for CC-035.3.
   - `SpawnBias` is an empty struct until CC-035.3 fills it.
+- **CC-035.2, danger scaled by fill (needs Ronan's approval).** D4's formula, `wFill × fill + wMerges × (1 − min(merges, M) / M)`, gives an empty board a danger of 0.5 with weights of 0.5 each: an empty board has no merges, so it looks as scarce as possible. That contradicts the plan's own test, "0 on an empty board". So the merge term is scaled by fill: `danger = fill × (wFill + wMerges × (1 − min(merges, M) / M))`.
+  - The new formula gives 0 on an empty board and 1 on a full board with no merges.
+  - It is unchanged for fill-only weights.
+  - Merge scarcity counts for more as the board fills. For example, a half-full board with no merges is 0.5 rather than 0.75 at 0.5 and 0.5.
+  - Weights are whole-number percentages (50 means 0.5), so danger is a whole-number 0–100. That is the index into D6's 101-step curve table.
+- **CC-035.2 specifics** (minor):
+  - Need counts each board block once per colour, at its nearest chain depth (4, 2 or 1), not the sum over depths.
+  - Indicators count for nothing, even decided ones.
+  - N3 with a cell outside the board counts nothing.
+  - Depth is clamped to 0–2.
+  - `DangerSettings.Default` is 50, 50 and a merge cap of 4. These are starting values for tuning in CC-035.6.
+- **CC-035.2 timing** (D3 budget): under Burst on the development PC, need plus danger per spawn is at most 0.8 µs (4x4), 3.2 µs (8x8) and 13.5 µs (16x16). Managed is about 3x slower. The budgets are 20, 50 and 200 µs. A parallel job isn't needed.
 
 ## Feature test plan
 1. Advanced Color Merge, a long game: when one secondary dominates, its missing primary comes noticeably more often as the board gets tight, but not every time.
