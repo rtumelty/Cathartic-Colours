@@ -205,6 +205,15 @@ So spawn colours lean towards what the board needs, by an amount that grows with
   - Depth is clamped to 0–2.
   - `DangerSettings.Default` is 50, 50 and a merge cap of 4. These are starting values for tuning in CC-035.6.
 - **CC-035.2 timing** (D3 budget): under Burst on the development PC, need plus danger per spawn is at most 0.8 µs (4x4), 3.2 µs (8x8) and 13.5 µs (16x16). Managed is about 3x slower. The budgets are 20, 50 and 200 µs. A parallel job isn't needed.
+- **CC-035.2 performance evidence (Ronan, 2026-12-03).** PC timings aren't evidence for mobile. They were accepted here only because the margin is large. Future performance decisions are made from profiling on the phone.
+- **CC-035.3 specifics** (minor):
+  - Both curves sit in one `FixedList512Bytes<ushort>`, because this Collections version has no 256-byte list. `GameRules` grows by about 0.6 KB.
+  - Strengths are per-mille, rounded to the nearest whole number when the curves are built.
+  - The comfort lean's "inverse need share" is `(total − need) / (2 × total)`, so a colour with all the need gets no extra share.
+  - Help wins where the help and comfort ranges overlap.
+  - Even weights are (1, 1, 1), so a calm need-biased game makes exactly the uniform draw.
+  - Thresholds and caps are clamped to 0–100, and exponents below 0 count as 0.
+  - The curves are built with `math.pow` once per game, outside Burst in the game. A test checks that Burst and managed builds give the same draws.
 
 ## Feature test plan
 1. Advanced Color Merge, a long game: when one secondary dominates, its missing primary comes noticeably more often as the board gets tight, but not every time.

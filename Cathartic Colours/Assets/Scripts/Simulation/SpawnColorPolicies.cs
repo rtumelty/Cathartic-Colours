@@ -9,17 +9,13 @@ namespace Simulation
     public enum SpawnColorPolicyKind : byte
     {
         /// <summary>One <c>NextInt(0, 3)</c>: Red, Green or Blue with equal odds. Every mode used it before CC-035.</summary>
-        Uniform = 0
+        Uniform = 0,
 
-        // NeedBiased comes in CC-035.3.
-    }
-
-    /// <summary>
-    /// The settings of the spawn colour policies. Empty for now: filled in by CC-035.3; copied from the mode's
-    /// profile, never saved.
-    /// </summary>
-    public struct SpawnBias
-    {
+        /// <summary>
+        /// Leans towards the colours the board needs as danger rises, capped, with an optional lean away while the
+        /// player is comfortable (CC-035.3, <see cref="NeedBiasedColorPolicy"/>).
+        /// </summary>
+        NeedBiased = 1
     }
 
     /// <summary>
@@ -42,6 +38,25 @@ namespace Simulation
             SpawnColorPolicies.PrimaryFromIndex(random.NextInt(0, 3));
     }
 
+    /// <summary>
+    /// Leans spawn colours towards what the board needs as the player gets into danger (CC-035 D3-D7). Need from
+    /// <see cref="SpawnNeed"/>, danger from <see cref="BoardDanger"/>, both with <c>rules.Bias.Settings</c>; whole-number
+    /// weights from <see cref="SpawnBias.Weights"/>. Exactly one draw, whatever the weights: <c>NextInt(0, total)</c>,
+    /// read as Red below the Red weight, Green below Red + Green, else Blue. With even weights (1, 1, 1) that is the
+    /// uniform draw exactly.
+    /// </summary>
+    public struct NeedBiasedColorPolicy : ISpawnColorPolicy
+    {
+        public BlockColor Decide(in BoardState board, int cellIndex, in GameRules rules, ref Random random)
+        {
+            int3 weights = SpawnColorPolicies.Weights(rules, board, cellIndex);
+            int roll = random.NextInt(0, weights.x + weights.y + weights.z);
+            if (roll < weights.x) return BlockColor.Red;
+            if (roll < weights.x + weights.y) return BlockColor.Green;
+            return BlockColor.Blue;
+        }
+    }
+
     /// <summary>Calls the colour policy a <see cref="SpawnColorPolicyKind"/> names. Unknown kinds use <see cref="UniformColorPolicy"/>.</summary>
     public static class SpawnColorPolicies
     {
@@ -50,9 +65,26 @@ namespace Simulation
         {
             switch (rules.SpawnColor)
             {
+                case SpawnColorPolicyKind.NeedBiased:
+                    return new NeedBiasedColorPolicy().Decide(board, cellIndex, rules, ref random);
                 case SpawnColorPolicyKind.Uniform:
                 default: return new UniformColorPolicy().Decide(board, cellIndex, rules, ref random);
             }
+        }
+
+        /// <summary>
+        /// The (Red, Green, Blue) weights a spawn at <paramref name="cellIndex"/> would be drawn with: (1, 1, 1) under
+        /// <see cref="SpawnColorPolicyKind.Uniform"/>, the need-biased weights under
+        /// <see cref="SpawnColorPolicyKind.NeedBiased"/>. Draws nothing. For the policy, the state probe and tuning.
+        /// </summary>
+        public static int3 Weights(in GameRules rules, in BoardState board, int cellIndex)
+        {
+            if (rules.SpawnColor != SpawnColorPolicyKind.NeedBiased)
+                return new int3(1);
+            var settings = rules.Bias.Settings;
+            int3 need = SpawnNeed.Compute(rules, board, cellIndex, settings.Need);
+            int danger = BoardDanger.Percent(rules, board, settings.Danger);
+            return rules.Bias.Weights(need, danger);
         }
 
         /// <summary>0 Red, 1 Green, anything else Blue.</summary>

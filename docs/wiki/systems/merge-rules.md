@@ -10,7 +10,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`). Coord
 |---|---|
 | `Assets/Scripts/Simulation/IMergeRules.cs`, `MergeResult.cs` | `IMergeRules` (`CanMerge`, `Merge`) and `MergeResult` |
 | `Assets/Scripts/Simulation/GameRules.cs` | `GameRules`: a mode as one rule per family plus settings; `GameRules.For(GameMode, StepSettings)` (since CC-008, replacing `MergeRulesFactory`) |
-| `Assets/Scripts/Simulation/SpawnRules.cs`, `SpawnColorPolicies.cs`, `SpawnNeed.cs`, `BoardDanger.cs`, `ScoringRules.cs`, `EndConditions.cs`, `GridMutations.cs`, `TimerRules.cs` | The other rule families: interface, rule structs, kind enum and dispatcher each ([ADR-005](../decisions/ADR-005-composable-rule-families.md)) |
+| `Assets/Scripts/Simulation/SpawnRules.cs`, `SpawnColorPolicies.cs`, `SpawnNeed.cs`, `BoardDanger.cs`, `SpawnBias.cs`, `ScoringRules.cs`, `EndConditions.cs`, `GridMutations.cs`, `TimerRules.cs` | The other rule families: interface, rule structs, kind enum and dispatcher each ([ADR-005](../decisions/ADR-005-composable-rule-families.md)) |
 | `Assets/Scripts/Simulation/StandardMergeRules.cs` | Standard rules |
 | `Assets/Scripts/Simulation/ColorMergeRules.cs` | Color Merge rules |
 | `Assets/Scripts/Simulation/AdvancedColorMergeRules.cs` | Advanced Color Merge rules |
@@ -129,7 +129,13 @@ Since CC-007 ([#19](https://github.com/rtumelty/Cathartic-Colours/issues/19)) an
   - `NoSpawn` (the spawn toggle off, `GameConfiguration.spawnNextColourSystem` false): resolves what is on the board and places nothing.
 - **Colour policy** (since CC-035, [ADR-009](../decisions/ADR-009-spawn-colour-policy.md)). Spawn rules decide where and when; *which colour* a spawn gets is asked of the game's colour policy (`GameRules.SpawnColor`, `SpawnColorPolicies.Decide`) through `SpawnRules.DecideColor(in GameRules, in BoardState, cellIndex, ref Random)`. It's asked in four places: the previewed rule's new indicator, a wildcard as it resolves (both spawn rules), and the first indicator. The policy sees the board and the cell that gets the colour, and makes exactly one draw per decision.
   - `UniformColorPolicy` (`SpawnColorPolicyKind.Uniform`), the policy of every mode today: one `random.NextInt(0, 3)` (0 Red, 1 Green, 2 Blue), ignoring the board. Exactly the draw made before CC-035, so no recorded game changed. Unknown kinds use it.
-  - The policy's settings are `GameRules.Bias` (`SpawnBias`), never saved.
+  - `NeedBiasedColorPolicy` (`SpawnColorPolicyKind.NeedBiased`, CC-035.3): leans towards the colours the board needs as danger rises. No mode uses it yet (CC-035.6 turns it on for Advanced Color Merge).
+    - It computes need and danger (below), turns them into whole-number weights with `SpawnBias.Weights`, then makes exactly one `random.NextInt(0, total)`. A roll below the Red weight is Red, below Red + Green is Green, otherwise Blue.
+    - **Help** above `HelpThreshold`: strength `s = HelpCap × ((danger − threshold) / (100 − threshold))^HelpExponent`. Each colour's probability is `(1 − s)/3 + s × need share`, so at the cap no colour falls below `(1 − cap)/3`.
+    - **Comfort** (two-way, off unless `ComfortEnabled`), below `ComfortThreshold`: strength `c = ComfortCap × ((threshold − danger) / threshold)^ComfortExponent`. Each colour's probability is `(1 − c)/3 + c × (total − need) / (2 × total)`, which leans away from need. Help wins if both apply.
+    - With no need, no strength or no curves, the weights are (1, 1, 1), so the one draw is `NextInt(0, 3)`, exactly the uniform draw.
+    - Integer weights: `(1000 − s) × total + 3 × s × need` (help) and `2 × (1000 − c) × total + 3 × c × (total − need)` (comfort). Strengths are per-mille.
+  - The policy's settings are `GameRules.Bias` (`SpawnBias`), never saved: the profile's values (`SpawnBiasSettings`) plus both strength curves, 101 steps each, built once by `SpawnBias.Create` (rounded to the nearest per-mille). A move then does no floating-point maths. Read the curves with `HelpStrength` and `ComfortStrength`, and the weights a spawn would get with `SpawnColorPolicies.Weights`.
   - **Need** (`SpawnNeed.Compute`, CC-035.2): how much the board needs Red, Green and Blue, as whole numbers, judged by the mode's own `CanMerge`.
     - Each primary's chain is its Small block, then what it becomes by merging with a copy of itself, up to `NeedSettings.Depth` merges (0 to 2, default 2). Advanced gives Small and Medium, Standard Small, Medium and Large, and Color Merge Small only.
     - Each board block that isn't empty or an indicator scores, per colour, the weight of the nearest chain block that merges with it either way: direct 4, one merge away 2, two away 1. Each block scores at most once per colour.
@@ -174,7 +180,7 @@ A game mode is a `GameRules` value: one rule from each family, plus the rules' s
 | Merge | `IMergeRules` | `StandardMergeRules`, `ColorMergeRules`, `AdvancedColorMergeRules` | `MergeRuleKind`, `BoardSimulation.Step` | 1 |
 | Scoring | `IScoringRule` | `TierPointsScoring` (uses `GameRules.Points`) | `ScoringRuleKind`, `ScoringRules` | 1 (each merge) |
 | Spawn | `ISpawnRule` | `PreviewedPrimarySpawn`, `WildcardPrimarySpawn`, `NoSpawn` | `SpawnRuleKind`, `SpawnRules` | 2 and 4 |
-| Spawn colour (CC-035) | `ISpawnColorPolicy` | `UniformColorPolicy` (settings `GameRules.Bias`) | `SpawnColorPolicyKind`, `SpawnColorPolicies` | whenever a spawn rule decides a colour (2 and 4, and the first indicator) |
+| Spawn colour (CC-035) | `ISpawnColorPolicy` | `UniformColorPolicy`, `NeedBiasedColorPolicy` (settings `GameRules.Bias`) | `SpawnColorPolicyKind`, `SpawnColorPolicies` | whenever a spawn rule decides a colour (2 and 4, and the first indicator) |
 | Grid change | `IGridMutation` | `NoGridMutation` | `GridMutationKind`, `GridMutations` | 3 |
 | End condition | `IEndCondition` | `NoMovesLeftEnd` | `EndConditionKind`, `EndConditions` | before the move, and 5 |
 | Timer | `ITimerRule` | `NoTimer` | `TimerRuleKind`, `TimerRules` | `BoardSimulation.Advance` |
