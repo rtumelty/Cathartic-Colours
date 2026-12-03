@@ -20,7 +20,7 @@ namespace Simulation.Tests
             yield return new TestCaseData(GameMode.Standard, "i . . .|. Rs Rs .|. . . Gs|Rs . . .", -1, 0, 99u).SetName("Determinism_Standard_Left");
             yield return new TestCaseData(GameMode.ColorMerge, ". . . .|Rs Gs . i|. . Bs .|. . . .", 0, 1, 12345u).SetName("Determinism_ColorMerge_Up");
             yield return new TestCaseData(GameMode.AdvancedColorMerge, ". Rm Bm .|. . . .|i . . .|Ml Gm . .", 0, -1, 7u).SetName("Determinism_Advanced_Down");
-            yield return new TestCaseData(GameMode.Standard, ". . . .|. . i .|. . . .|. . . .", 1, 0, 4242u).SetName("Determinism_Standard_LoneIndicator");
+            yield return new TestCaseData(GameMode.Standard, ". . . .|. . i .|. . . .|Rs . . .", 1, 0, 4242u).SetName("Determinism_Standard_IndicatorAndOneBlock");
         }
 
         static void AssertSameRuns(StepRun a, StepRun b)
@@ -59,7 +59,7 @@ namespace Simulation.Tests
             var seen = new HashSet<string>();
             for (uint seed = 1; seed <= 50; seed++)
             {
-                using (var run = StepRun.Execute(GameMode.Standard, ". . . .|. . i .|. . . .|. . . .", TestBoards.Right, TestBoards.WithSpawn, seed))
+                using (var run = StepRun.Execute(GameMode.Standard, ". . . .|. . i .|. . . .|Rs . . .", TestBoards.Right, TestBoards.WithSpawn, seed))
                     seen.Add(run.BoardText);
             }
             Assert.Greater(seen.Count, 1, "the random source must actually influence colour and spawn position");
@@ -70,7 +70,7 @@ namespace Simulation.Tests
         {
             string Play(uint seed)
             {
-                var board = TestBoards.Parse("i . . .|. . . .|. . . .|. . . .");
+                var board = TestBoards.Parse("i . . .|. . . .|. Rs . .|. . . ."); // a block to move, so each move is valid (CC-061)
                 var events = new Unity.Collections.NativeList<SimEvent>(Unity.Collections.Allocator.Persistent);
                 try
                 {

@@ -13,6 +13,7 @@ All paths below are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Scripts/ECS/Systems/BoardStepSystem.cs` | Runs a move through `BoardSimulation.Step` and writes the result back |
 | `Assets/Scripts/ECS/Systems/ClearMoveDirectionSystem.cs` | Removes the move command |
 | `Assets/Scripts/ECS/Systems/AudioSystem.cs` | Plays and destroys audio event entities |
+| `Assets/Scripts/Gameplay/InvalidMoveEffectsSystem.cs` | Turns an invalid-move event into a camera shake along the swipe axis and destroys it (Presentation assembly, namespace `ECS.Systems`, CC-064) |
 | `Assets/Scripts/Gameplay/MergeEffectsSystem.cs` | Turns merge events into particles and destroys them (Presentation assembly since CC-002; namespace still `ECS.Systems`) |
 | `Assets/Scripts/ECS/Systems/SaveGameSystem.cs` | Saves after a move; deletes the save once on game over |
 | `Assets/Scripts/ECS/Systems/EndFrameSystem.cs` | Sets `WaitingForInput` back to true |
@@ -32,6 +33,7 @@ All six systems are `partial struct ... : ISystem`, auto-created in the default 
 | `ClearMoveDirectionSystem` | Simulation | `[UpdateAfter(BoardStepSystem)]` | none | yes |
 | `AudioSystem` | Simulation | `[UpdateAfter(BoardStepSystem)]` | none | no: FMOD `RuntimeManager` |
 | `MergeEffectsSystem` | Presentation | `[UpdateBefore(SaveGameSystem)]` | `MergeEventComponent` | no: calls the `PointsParticleSpawner` MonoBehaviour and `GameRenderer.QueueMerge` |
+| `InvalidMoveEffectsSystem` | Presentation | `[UpdateBefore(SaveGameSystem)]` (CC-064) | `InvalidMoveEventComponent` | no: calls `GameRenderer.PlayInvalidMoveFeedback` |
 | `SaveGameSystem` | Presentation | none (ordered by `MergeEffectsSystem`'s attribute) | `GameStateComponent` | no: file I/O and `JsonUtility` |
 | `EndFrameSystem` | Presentation | `[UpdateAfter(SaveGameSystem)]` | `GameStateComponent` | yes |
 
@@ -62,6 +64,7 @@ Because `EndFrameSystem` is last, the `WaitingForInput = false` set by `BoardSte
 |---|---|---|
 | `MoveDirectionComponent` (`Direction`) | `GameInputHandler.SendMoveCommand` (only if no such entity exists) | read by `BoardStepSystem`; destroyed by `ClearMoveDirectionSystem` every frame it exists, whether or not the move was accepted |
 | `AudioEventComponent` (`EventPath`) | `BoardStepSystem`, only for an accepted move: one `Block_Move`, one merge sound per merge (`Block_Merge_Large` when both blocks are destroyed, otherwise by size: Small if mover or result is Small, else Medium if either is Medium, else Large), and `GameOver` when the move ends the game | `AudioSystem`: `RuntimeManager.PlayOneShot`, then `ecb.DestroyEntity` |
+| `InvalidMoveEventComponent` (`Direction`, CC-064) | `BoardStepSystem`, one when the step rejects a move as invalid (nothing could slide or merge); none for a move after game over, a valid move, or a settle. Created together with one `AudioEventComponent` for `event:/SFX/InvalidMove`. Nothing else changes | `InvalidMoveEffectsSystem`: calls `GameRenderer.PlayInvalidMoveFeedback(Direction)` (if a renderer exists) and always destroys the event |
 | `MergeEventComponent` (`Position` = the target's cell, `From` = the mover's cell since CC-018.4, `Tier`, `Color`, `Points`) | `BoardStepSystem`, one per merge in an accepted move (including merges that destroy both blocks) | `MergeEffectsSystem`: hands the mover and target cells to `GameRenderer.QueueMerge` for the merge animation (since CC-018.4), emits particles if the spawner and renderer exist, and always destroys the event. Score is already applied, so a missing spawner only loses the effect |
 
 ### Structural changes
@@ -72,6 +75,7 @@ Because `EndFrameSystem` is last, the `WaitingForInput = false` set by `BoardSte
 | `ClearMoveDirectionSystem` | Direct `EntityManager.DestroyEntity` |
 | `AudioSystem` | ECB: `DestroyEntity` |
 | `MergeEffectsSystem` | ECB: `DestroyEntity` |
+| `InvalidMoveEffectsSystem` | ECB: `DestroyEntity` |
 | `SaveGameSystem` | None (file I/O only) |
 | `EndFrameSystem` | None (writes `GameStateComponent`) |
 
@@ -93,13 +97,13 @@ Because `EndFrameSystem` is last, the `WaitingForInput = false` set by `BoardSte
 A move takes one ECS frame, starting from `WaitingForInput == true`, `GameOver == false`.
 
 1. **Outside ECS.** A keyboard action (`GameInputHandler.OnMove`) or a swipe (`GameInputHandler.OnSwipe`) calls `SendMoveCommand`, which creates a `MoveDirectionComponent` entity unless one already exists.
-2. **`BoardStepSystem`.** Resets `CurrentFrameScore` to 0. With no move command it stops. If `WaitingForInput` is false or `GameOver` is true, the move is **rejected**: nothing changes and no events are created. Otherwise it copies the block entities into a `BoardState`, calls `BoardSimulation.Step` with the `GameRules` singleton (slide, merge, score, resolve the indicator, spawn the next, end check; see [merge-rules.md](merge-rules.md)) and, if the step was accepted:
+2. **`BoardStepSystem`.** Resets `CurrentFrameScore` to 0. If the game isn't over and every block entity is an indicator (a new or resumed game), it first lets the board **resolve on its own** through `BoardSimulation.Settle` (CC-061 D5): the indicator turns into its block and the next one is placed, written back like a move but with no move counted, no sound and `WaitingForInput` left true, so nothing is saved for it. With no move command it then stops. If `WaitingForInput` is false or `GameOver` is true, the move is **rejected**: nothing changes and no events are created. A move in which no block slides or merges is **invalid** (CC-061 D2) and is rejected the same way. Otherwise it copies the block entities into a `BoardState`, calls `BoardSimulation.Step` with the `GameRules` singleton (slide, merge, score, resolve the indicator, spawn the next, end check; see [merge-rules.md](merge-rules.md)) and, if the step was accepted:
    - stores the new random state, increments `MoveCount`, sets `LastMoveDirection` and sets `WaitingForInput = false` (the "a move happened" signal for `SaveGameSystem`);
    - if the board is now game over, sets `GameOver = true` and `WaitingForInput = true`;
    - adds the score delta to `ScoreComponent`;
    - writes the board back to the entities (see Entity identity) and creates the audio and merge event entities.
 3. **`ClearMoveDirectionSystem`** destroys the move command. **`AudioSystem`** plays this frame's audio events.
-4. **Presentation: `MergeEffectsSystem`** emits particles for each merge event and destroys the events.
+4. **Presentation: `MergeEffectsSystem`** emits particles for each merge event and destroys the events. **`InvalidMoveEffectsSystem`** (CC-064) shakes the camera for an invalid-move event and destroys it.
 5. **`SaveGameSystem`** saves the game if `WaitingForInput` is false and the game is not over. When `GameOver` (or `LevelComplete`) first becomes true it deletes the save file, once.
 6. **`EndFrameSystem`** sets `WaitingForInput = true`.
 

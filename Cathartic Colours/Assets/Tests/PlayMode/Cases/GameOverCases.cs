@@ -31,21 +31,19 @@ namespace PlayModeTests
         [UnityTest, Category("TP_OVER_07")]
         public IEnumerator TP_OVER_07_AFreeCellAlwaysGetsTheNewWhiteBlock()
         {
-            // Step 1 and 2: one empty cell, nothing slides, so the new white block must land in that cell.
+            // Step 1 and 2: one empty cell; the move slides the bottom row, so exactly one cell is free for the new indicator.
             yield return Driver.ResumeWith(CaseChecks.AlmostFullCheckerboard, Mode, spawnNextColour: true);
-            yield return Driver.Move(Direction.Right);
+            yield return Driver.Move(CaseChecks.GameOverMove);
             Driver.AssertBoard(CaseChecks.GameOverBoard, "The new indicator is in the one free cell");
             Assert.AreEqual(1, Driver.MoveCount);
 
-            // Step 3: a full board with the white block on it and a merge still possible. A press that merges nothing
-            // (up: no equal pair is in a column) resolves the white block and spawns nothing; the game goes on.
+            // Step 3: a full board with the indicator on it and a merge still possible. Nothing can slide on a full board,
+            // so a press that merges nothing (up: no equal pair is in a column) is invalid and changes nothing (CC-061).
             yield return Driver.ResumeWith(FullWithAMerge, Mode, spawnNextColour: true, moveCount: 5, score: 20);
             yield return Driver.Move(Direction.Up);
 
-            string after = Driver.Board();
-            Driver.AssertBoard("Bs Bs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|Rs Gs Rs ?", "The white block turns coloured in place");
-            Assert.AreEqual(0, BoardNotation.CountIndicators(after), "There is no free cell, so no new indicator. Board: " + after);
-            Assert.AreEqual(6, Driver.MoveCount, "The move still counts.");
+            Driver.AssertBoard(FullWithAMerge, "Nothing changes: the indicator stays an indicator");
+            Assert.AreEqual(5, Driver.MoveCount, "The press isn't counted.");
             Assert.AreEqual(20, Driver.Score);
             Assert.IsFalse(Driver.IsGameOver, "A merge is still possible.");
             yield return GameDriver.Frames(2);
@@ -78,7 +76,7 @@ namespace PlayModeTests
             yield return Driver.ResumeWith(CaseChecks.AlmostFullCheckerboard, Mode, spawnNextColour: true, moveCount: 7, score: 30);
             Assert.IsFalse(Driver.IsGameOverPanelShown);
 
-            yield return Driver.Move(Direction.Right);
+            yield return Driver.Move(CaseChecks.GameOverMove);
             yield return GameDriver.Frames(2);
 
             Driver.AssertBoard(CaseChecks.GameOverBoard);
@@ -140,7 +138,13 @@ namespace PlayModeTests
             yield return GameDriver.Frames(3);
 
             Assert.IsFalse(Driver.IsGameOverPanelShown, "The panel disappears.");
-            Driver.AssertBoard(BoardNotation.Build(4, 4, (2, 2, "i?")), "Only the indicator at (2,2)");
+            // The new game's indicator at (2, 2) resolves on its own and the next one appears (CC-061).
+            yield return GameDriver.WaitUntil(() => !BoardNotation.IsIndicatorToken(BoardNotation.TokenAt(Driver.Board(), 2, 2)),
+                "the new game's indicator to resolve");
+            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(Driver.Board(), 2, 2))),
+                "A Small Red, Green or Blue block at (2,2). Board: " + Driver.Board());
+            Assert.AreEqual(1, BoardNotation.CountIndicators(Driver.Board()), "And the next indicator.");
+            Assert.AreEqual(2, Driver.Blocks());
             Assert.AreEqual("Score: 0", Driver.ScoreText);
             Assert.AreEqual("Moves: 0", Driver.MovesText);
             Assert.AreEqual(0, Driver.Score);
@@ -148,7 +152,7 @@ namespace PlayModeTests
             Assert.IsFalse(Driver.IsGameOver);
             yield return Driver.Screenshot("TP-OVER-04");
 
-            yield return Driver.Move(Direction.Left);
+            yield return Driver.Move(CaseChecks.FreeDirection(Driver.Board(), 2, 2));
             Assert.AreEqual(1, Driver.MoveCount, "The game accepts moves again.");
         }
 

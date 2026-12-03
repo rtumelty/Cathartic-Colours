@@ -45,38 +45,47 @@ namespace PlayModeTests
         public IEnumerator Q2_KeyboardMove_GoesThroughGameInputHandler()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 6, 6, true);
-            Driver.AssertBoard(". . . . . .|. . . . . .|. . . i? . .|. . . . . .|. . . . . .|. . . . . .",
-                "A new 6x6 game has the indicator at (3,3).");
+            // A new 6x6 game's indicator at (3,3) resolves on its own into a Small primary (CC-061).
+            yield return GameDriver.WaitUntil(() => Driver.Blocks() == 2, "the starting indicator to resolve");
+            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(Driver.Board(), 3, 3))),
+                "The indicator resolved in place to a Small primary: " + Driver.Board());
 
-            yield return Driver.Move(Direction.Up);
+            yield return Driver.Move(CaseChecks.AnyValidDirection(Driver.Board()));
 
             Assert.AreEqual(1, Driver.MoveCount, "The arrow key made one move.");
-            var tokens = BoardNotation.Tokens(Driver.Board());
-            Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(tokens[3, 3])),
-                "The indicator resolved in place to a Small primary: " + Driver.Board());
+            Assert.AreEqual(3, Driver.Blocks(), "The next indicator resolved and a new one appeared: " + Driver.Board());
         }
 
         [UnityTest]
         public IEnumerator Q2_TouchSwipe_GoesThroughSwipeDetector()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 6, 6, true);
+            yield return GameDriver.WaitUntil(() => Driver.Blocks() == 2, "the starting indicator to resolve");
+            // Swipe in a direction that slides a block, so the move isn't rejected as invalid (CC-061).
+            var swipe = CaseChecks.AnyValidDirection(Driver.Board()) switch
+            {
+                Direction.Left => new Vector2(-200f, 0f),
+                Direction.Right => new Vector2(200f, 0f),
+                Direction.Up => new Vector2(0f, 200f),
+                _ => new Vector2(0f, -200f),
+            };
 
             // queueEventOnly: the events are processed by the player loop's input update, as on a device.
             var start = new Vector2(Screen.width / 2f, Screen.height / 2f);
             Driver.Input.BeginTouch(1, start, queueEventOnly: true, screen: Driver.Touchscreen);
             yield return null;
             yield return null;
-            Driver.Input.EndTouch(1, start + new Vector2(-200f, 0f), queueEventOnly: true, screen: Driver.Touchscreen);
+            Driver.Input.EndTouch(1, start + swipe, queueEventOnly: true, screen: Driver.Touchscreen);
             yield return GameDriver.Frames(4);
 
-            Assert.AreEqual(1, Driver.MoveCount, "The left swipe made one move.");
+            Assert.AreEqual(1, Driver.MoveCount, "The swipe made one move.");
         }
 
         [UnityTest]
         public IEnumerator Q3_Screenshot_HoldsTheRenderedBoardAndUi()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 6, 6, true);
-            yield return Driver.Move(Direction.Up);
+            yield return CaseChecks.ValidMove(Driver);
 
             yield return Driver.Screenshot("CC046-Q3");
 
@@ -89,9 +98,10 @@ namespace PlayModeTests
         public IEnumerator Q4_AudioEvents_AreRecordedBeforeAudioSystemPlaysThem()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 6, 6, true);
+            yield return GameDriver.WaitUntil(() => Driver.Blocks() == 2, "the starting indicator to resolve");
             Driver.AudioEvents(); // nothing before the first move
 
-            yield return Driver.Move(Direction.Up);
+            yield return CaseChecks.ValidMove(Driver);
 
             CollectionAssert.Contains(Driver.AudioEvents(), "event:/Block_Move");
             Assert.AreEqual(0, PlayModeTestSupport.Count<ECS.Components.AudioEventComponent>(), "AudioSystem still consumed the event.");

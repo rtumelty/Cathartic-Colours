@@ -130,7 +130,9 @@ namespace PlayModeTests
             yield return GameDriver.WaitForVisualsIdle(); // CC-018.4: slides, merges and appears finish first
             AssertEveryBlockHasOneMatchingVisual("At the start");
             var renderer = PresentationRegistry.ActiveGameRenderer;
-            Assert.IsTrue(renderer.TileVisuals.Values.Single().IsIndicator, "the first block is the indicator");
+            // The starting indicator resolves on its own (CC-061): a block and the next indicator.
+            Assert.AreEqual(2, renderer.TileVisuals.Count, "the resolved block and the next indicator");
+            Assert.AreEqual(1, renderer.TileVisuals.Values.Count(v => v.IsIndicator), "one of them is the indicator");
             int made = renderer.TilePool.TotalCount;
 
             renderer.RestartGame();

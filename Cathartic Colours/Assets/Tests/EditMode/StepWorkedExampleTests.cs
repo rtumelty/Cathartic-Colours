@@ -56,9 +56,13 @@ namespace Simulation.Tests
                 GameMode.AdvancedColorMerge, ". . Rm Rm", 1, 0, ". . Rm Rm", ScoreTier.None, 0);
         }
 
-        static void AssertExample(StepRun run, string after, ScoreTier tier, int points)
+        static void AssertExample(StepRun run, string before, string after, ScoreTier tier, int points)
         {
-            Assert.IsTrue(run.Result.Accepted, "the step should be accepted");
+            // An example that changes nothing is an invalid move since CC-061: rejected, with the board as it was.
+            if (before == after)
+                Assert.IsTrue(run.Result.InvalidMove, "nothing slides or merges, so the move is invalid");
+            else
+                Assert.IsTrue(run.Result.Accepted, "the step should be accepted");
             TestBoards.AssertBoard(after, run.Board);
             Assert.AreEqual(points, run.Result.ScoreDelta, "ScoreDelta");
             var merged = run.Of(SimEventType.Merged);
@@ -78,14 +82,14 @@ namespace Simulation.Tests
         public void WorkedExample_ViaGameRules(GameMode mode, string before, int dx, int dy, string after, ScoreTier tier, int points)
         {
             using (var run = StepRun.Execute(mode, before, new int2(dx, dy), TestBoards.NoSpawn))
-                AssertExample(run, after, tier, points);
+                AssertExample(run, before, after, tier, points);
         }
 
         [TestCaseSource(nameof(Examples))]
         public void WorkedExample_ViaGenericStep(GameMode mode, string before, int dx, int dy, string after, ScoreTier tier, int points)
         {
             using (var run = StepRun.ExecuteGeneric(mode, before, new int2(dx, dy), TestBoards.NoSpawn))
-                AssertExample(run, after, tier, points);
+                AssertExample(run, before, after, tier, points);
         }
 
         [Test]

@@ -153,6 +153,58 @@ namespace Gameplay.Tests
             Assert.IsFalse(shake.Tick(1.31f));
         }
 
+        [Test]
+        public void AnAxisShake_OffsetsOnlyAlongItsAxis_AndEndsAtZero()
+        {
+            var horizontal = new CameraShake();
+            horizontal.Start(1f, 0.2f, 0.1f, 20f, Vector2.right);
+            var vertical = new CameraShake();
+            vertical.Start(1f, 0.2f, 0.1f, 20f, new Vector2(0f, -3f)); // not normalised: the axis is normalised
+            float biggestX = 0f, biggestY = 0f;
+            for (float t = 1.001f; t < 1.2f; t += 0.003f)
+            {
+                Vector2 h = horizontal.Offset(t);
+                Vector2 v = vertical.Offset(t);
+                Assert.AreEqual(0f, h.y, "A horizontal shake never moves y.");
+                Assert.AreEqual(0f, v.x, "A vertical shake never moves x.");
+                biggestX = Mathf.Max(biggestX, Mathf.Abs(h.x));
+                biggestY = Mathf.Max(biggestY, Mathf.Abs(v.y));
+            }
+            Assert.Greater(biggestX, 0.01f);
+            Assert.LessOrEqual(biggestX, 0.1f);
+            Assert.Greater(biggestY, 0.01f);
+            Assert.LessOrEqual(biggestY, 0.1f);
+            Assert.AreEqual(Vector2.zero, horizontal.Offset(1.2f));
+            Assert.AreEqual(Vector2.zero, vertical.Offset(1.2f));
+        }
+
+        [Test]
+        public void TheOldShakeOverload_StillWobblesInBothAxes()
+        {
+            var shake = new CameraShake();
+            shake.Start(1f, 0.2f, 0.1f, 20f);
+            var same = new CameraShake();
+            same.Start(1f, 0.2f, 0.1f, 20f, Vector2.zero);
+            bool movedY = false;
+            for (float t = 1.001f; t < 1.2f; t += 0.003f)
+            {
+                Assert.AreEqual(shake.Offset(t), same.Offset(t), "A zero axis is the 2D wobble.");
+                movedY |= Mathf.Abs(shake.Offset(t).y) > 0.001f;
+            }
+            Assert.IsTrue(movedY);
+        }
+
+        [Test]
+        public void ARunningShake_KeepsItsAxis_WhenAnotherStarts()
+        {
+            var shake = new CameraShake();
+            shake.Start(1f, 0.2f, 0.05f, 20f, Vector2.right);
+            shake.Start(1.05f, 0.2f, 0.08f, 20f, Vector2.up);
+            for (float t = 1.001f; t < 1.25f; t += 0.003f)
+                Assert.AreEqual(0f, shake.Offset(t).y);
+            Assert.AreEqual(0.08f, shake.LargestAmplitude, 1e-6f);
+        }
+
         // ------------------------------------------------------------------ game over
 
         [Test]

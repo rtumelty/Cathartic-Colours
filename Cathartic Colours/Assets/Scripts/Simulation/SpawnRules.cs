@@ -65,7 +65,7 @@ namespace Simulation
     /// <c>NextInt(0, 3)</c> per wildcard indicator, in cell index order (0 Red, 1 Green, 2 Blue); then one
     /// <c>NextInt(0, emptyCount)</c> picking the new indicator's cell among the empty cells counted in index order
     /// (x + y * Width). The new indicator is a White wildcard. Nothing is drawn for the spawn when no cell is empty
-    /// (CC-006.4, CC-020, CC-021). Its recorded games are the hashes from before CC-007, unchanged.
+    /// (CC-006.4, CC-020, CC-021). Its recorded games were recorded anew with valid moves only in CC-061.
     /// </summary>
     public struct WildcardPrimarySpawn : ISpawnRule
     {

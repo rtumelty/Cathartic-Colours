@@ -133,8 +133,8 @@ namespace Simulation.Tests
         public void Step_FillingTheLastCellWithTheIndicator_WhenNothingCanMerge_IsGameOver(GameMode mode)
         {
             // Row "Rs Gs ." in the mode where Rs and Gs cannot merge (Standard, Advanced) ... for Color Merge use equal colours.
-            string board = mode == GameMode.ColorMerge ? "Rs Rs ." : "Rs Gs .";
-            // Nothing can move left on this row (x0 at the wall, neighbours cannot merge), so the free cell stays x2.
+            string board = mode == GameMode.ColorMerge ? ". Rs Rs" : ". Rs Gs";
+            // Both blocks slide left one cell and can't merge, so the one free cell is x2, where the indicator goes.
             const uint seed = 1u;
 
             using (var run = StepRun.Execute(mode, board, TestBoards.Left, TestBoards.WithSpawn, seed))

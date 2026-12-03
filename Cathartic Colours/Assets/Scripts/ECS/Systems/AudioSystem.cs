@@ -1,8 +1,7 @@
 using ECS.Components;
-using FMODUnity;
+using ECS.Utilities;
 using Unity.Collections;
 using Unity.Entities;
-using UnityEngine;
 
 namespace ECS.Systems
 {
@@ -18,7 +17,7 @@ namespace ECS.Systems
             foreach (var (audioEvent, entity) in SystemAPI.Query<RefRO<AudioEventComponent>>().WithEntityAccess())
             {
                 // Play the FMOD event
-                RuntimeManager.PlayOneShot(audioEvent.ValueRO.EventPath.ToString(), Vector3.zero);
+                SafeOneShot.Play(audioEvent.ValueRO.EventPath.ToString());
                 ecb.DestroyEntity(entity);
             }
 
