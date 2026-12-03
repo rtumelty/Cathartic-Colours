@@ -223,3 +223,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-03] implement | CC-053, CC-054 | Device proof: STD area on the S23 returns after adb kill-server; TP-SAVE-02 framed correctly in 3 runs, so CC-054 closes without a code change; CC-066 (#142) created for the invalid-move sound
 ## [2026-12-03] implement | CC-063 | Feature test plan folded in (TP-TOOL-13, TP-SAVE-02, TP-STD-07); development build 9807 made; PR #143 opened
 ## [2026-12-03] approve | CC-063 | PR #143 squash-merged into develop as f1694a8, identical to the branch tip 704afde; #139 and sub-issues #115, #116, #135, #140 closed and Done; removed from the roadmap. CC-065 (#141) and CC-067 (#144) added to the id table; CC-066 (#142, the FMOD sound) stays open in Polish
+## [2026-12-03] plan | CC-068 | FMOD event path test planned at Ronan's request from the CC-063 session: FMOD Studio API reads every bank in every platform folder; any missing path fails, with no allowed exceptions; stops if CC-066 isn't merged at start
+## [2026-12-03] approve | CC-068 | Approved by Ronan, with every platform folder checked; sub-issue #153
