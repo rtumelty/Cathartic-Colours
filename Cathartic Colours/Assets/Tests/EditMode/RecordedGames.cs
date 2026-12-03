@@ -82,7 +82,7 @@ namespace Simulation.Tests
             {
                 FillStartingBoard(ref board, ref setup);
                 if (spawn == RecordedSpawn.PreviewedOn || spawn == RecordedSpawn.PreviewedOff)
-                    DecideStartingIndicator(ref board, RulesFor(mode, spawn).Spawn, ref random);
+                    DecideStartingIndicator(ref board, RulesFor(mode, spawn), ref random);
 
                 ulong hash = Fnv.Offset;
                 hash = Fnv.Add(hash, seed);
@@ -185,11 +185,11 @@ namespace Simulation.Tests
         }
 
         /// <summary>The previewed games start like a new game since CC-007: the indicator's colour is drawn from the game's random state.</summary>
-        static void DecideStartingIndicator(ref BoardState board, SpawnRuleKind kind, ref Random random)
+        static void DecideStartingIndicator(ref BoardState board, in GameRules rules, ref Random random)
         {
             for (int i = 0; i < board.Cells.Length; i++)
                 if (board.Cells[i].IsIndicator)
-                    board.Cells[i] = SpawnRules.FirstIndicator(kind, ref random);
+                    board.Cells[i] = SpawnRules.FirstIndicator(rules, board, i, ref random);
         }
 
         static void HashBoard(ref ulong hash, BoardState board)

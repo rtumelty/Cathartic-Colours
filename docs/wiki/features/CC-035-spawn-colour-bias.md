@@ -188,7 +188,11 @@ So spawn colours lean towards what the board needs, by an amount that grows with
 2. **At PR review, play several Advanced Color Merge games on the phone.** Judge whether late games feel rescued just in time rather than easy, and early games still feel tense. That's a feel judgement; the agent has already checked the numbers.
 
 ## Divergences
-_None yet._
+- **CC-035.1 implementation specifics** (minor, no change of scope):
+  - `ISpawnRule` methods and `SpawnRules.ResolveIndicators`, `Spawn` and `FirstIndicator` take `in GameRules` in place of the spawn kind, so the policy can see the rules. `FirstIndicator` also takes the board and the cell.
+  - `NewGameSetup` passes a temporary empty board of the grid's size and the centre cell, so a policy always has a board to read (an empty board means no need, so an even split).
+  - A wildcard resolving in phase 2 asks the policy with the board as it is at that moment: earlier indicators in cell order are already blocks, and its own cell still holds the indicator. Only games saved before CC-007 have wildcards, so this matters little; noted for CC-035.3.
+  - `SpawnBias` is an empty struct until CC-035.3 fills it.
 
 ## Feature test plan
 1. Advanced Color Merge, a long game: when one secondary dominates, its missing primary comes noticeably more often as the board gets tight, but not every time.

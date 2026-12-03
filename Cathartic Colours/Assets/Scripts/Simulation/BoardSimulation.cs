@@ -112,9 +112,9 @@ namespace Simulation
         private static bool ResolveAndSpawn(ref BoardState board, in GameRules rules, ref Random random,
             NativeList<SimEvent> events)
         {
-            SpawnRules.ResolveIndicators(rules.Spawn, ref board, ref random, events);
+            SpawnRules.ResolveIndicators(rules, ref board, ref random, events);
             GridMutations.Apply(rules.Grid, ref board, ref random, events);
-            return SpawnRules.Spawn(rules.Spawn, ref board, ref random, events);
+            return SpawnRules.Spawn(rules, ref board, ref random, events);
         }
 
         /// <summary>
