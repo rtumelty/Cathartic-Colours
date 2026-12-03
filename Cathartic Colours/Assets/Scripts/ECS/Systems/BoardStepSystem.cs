@@ -12,8 +12,10 @@ namespace ECS.Systems
     /// Runs one player move through the pure simulation (<see cref="BoardSimulation"/>, ADR-001).
     /// Copies the block entities into a <see cref="BoardState"/>, calls the step, writes the board back while
     /// keeping each surviving block's entity, updates game state and score, and turns the step's events into
-    /// audio and merge event entities. A rejected move (game over, or not waiting for input) changes nothing
-    /// and creates no events.
+    /// audio and merge event entities. A rejected move (game over or not waiting for input) changes nothing and creates no
+    /// events. An invalid move that slides and merges nothing (CC-061) changes nothing either, but raises an audio event
+    /// and an <see cref="InvalidMoveEventComponent"/> for feedback (CC-064). A board of only indicators resolves
+    /// on its own through <see cref="BoardSimulation.Settle"/> (CC-061 D5), without counting a move.
     /// </summary>
     [BurstCompile]
     [UpdateInGroup(typeof(SimulationSystemGroup))]
@@ -39,20 +41,97 @@ namespace ECS.Systems
             var score = SystemAPI.GetSingletonRW<ScoreComponent>();
             score.ValueRW.CurrentFrameScore = 0;
 
-            if (!SystemAPI.TryGetSingleton<MoveDirectionComponent>(out var move))
-                return;
-
             var gameState = SystemAPI.GetSingletonRW<GameStateComponent>();
-            if (!gameState.ValueRO.WaitingForInput || gameState.ValueRO.GameOver)
+            if (gameState.ValueRO.GameOver)
                 return;
 
             var grid = SystemAPI.GetSingleton<GridConfigComponent>();
             var rules = SystemAPI.GetSingleton<GameRulesComponent>().Rules;
 
-            var entities = blockQuery.ToEntityArray(Allocator.Temp);
+            // A board of only indicators (a new or resumed game) resolves on its own, before any move (CC-061 D5).
+            // It isn't a move: no move is counted and WaitingForInput stays true, so nothing is saved for it. A
+            // resumed game resolves the same way again, since the random state is saved.
+            if (OnlyIndicators())
+            {
+                Settle(ref state, ref gameState.ValueRW, grid, rules);
+                // Settling plays back structural changes, which invalidate the component references taken above.
+                gameState = SystemAPI.GetSingletonRW<GameStateComponent>();
+                score = SystemAPI.GetSingletonRW<ScoreComponent>();
+            }
+
+            if (!SystemAPI.TryGetSingleton<MoveDirectionComponent>(out var move))
+                return;
+            if (!gameState.ValueRO.WaitingForInput || gameState.ValueRO.GameOver)
+                return;
+
+            Load(grid, out var entities, out var board, out var occupants);
+            var events = new NativeList<SimEvent>(32, Allocator.Temp);
+            var random = gameState.ValueRO.Random;
+            var result = BoardSimulation.Step(ref board, move.Direction, rules, ref random, events);
+
+            // An invalid move (nothing could slide or merge, CC-061 D2) changes nothing and isn't counted.
+            if (result.Accepted)
+            {
+                ApplyGameState(ref gameState.ValueRW, ref score.ValueRW, result, random, move.Direction);
+                WriteBack(ref state, board, entities, occupants, events, true);
+            }
+            else if (result.InvalidMove)
+            {
+                // Nothing changes, but the player is told (CC-064): a sound and a camera shake along the swipe.
+                var ecb = new EntityCommandBuffer(Allocator.Temp);
+                AddAudioEvent(ref ecb, FMODEventPaths.InvalidMove);
+                var invalid = ecb.CreateEntity();
+                ecb.AddComponent(invalid, new InvalidMoveEventComponent { Direction = move.Direction });
+                ecb.Playback(state.EntityManager);
+                ecb.Dispose();
+            }
+
+            events.Dispose();
+            occupants.Dispose();
+            board.Dispose();
+            entities.Dispose();
+        }
+
+        // True when at least one block exists and every block is an indicator. Cheap: no board is built otherwise.
+        private bool OnlyIndicators()
+        {
             var blocks = blockQuery.ToComponentDataArray<BlockComponent>(Allocator.Temp);
-            var board = new BoardState(grid.Width, grid.Height, Allocator.Temp);
-            var occupants = new NativeArray<int>(grid.Width * grid.Height, Allocator.Temp);
+            bool only = blocks.Length > 0;
+            for (int i = 0; i < blocks.Length && only; i++)
+                only = blocks[i].IsNextColorIndicator;
+            blocks.Dispose();
+            return only;
+        }
+
+        private void Settle(ref SystemState state, ref GameStateComponent gameState, in GridConfigComponent grid,
+            in GameRules rules)
+        {
+            Load(grid, out var entities, out var board, out var occupants);
+            var events = new NativeList<SimEvent>(8, Allocator.Temp);
+            var random = gameState.Random;
+            var result = BoardSimulation.Settle(ref board, rules, ref random, events);
+            if (result.Accepted)
+            {
+                gameState.Random = random;
+                if (result.GameOver)
+                    gameState.GameOver = true;
+                WriteBack(ref state, board, entities, occupants, events, false);
+            }
+
+            events.Dispose();
+            occupants.Dispose();
+            board.Dispose();
+            entities.Dispose();
+        }
+
+        // Copies the block entities into a board, with each cell's index into entities (OccupantTracking.None if empty).
+        private void Load(in GridConfigComponent grid, out NativeArray<Entity> entities, out BoardState board,
+            out NativeArray<int> occupants)
+        {
+            entities = blockQuery.ToEntityArray(Allocator.Temp);
+            var blocks = blockQuery.ToComponentDataArray<BlockComponent>(Allocator.Temp);
+            board = new BoardState(grid.Width, grid.Height, Allocator.Temp);
+            occupants = new NativeArray<int>(grid.Width * grid.Height, Allocator.Temp);
             for (int i = 0; i < occupants.Length; i++)
                 occupants[i] = OccupantTracking.None;
 
@@ -65,22 +144,7 @@ namespace ECS.Systems
                 board[position] = blocks[i].ToSimulationBlock();
                 occupants[board.IndexOf(position)] = i;
             }
-
-            var events = new NativeList<SimEvent>(32, Allocator.Temp);
-            var random = gameState.ValueRO.Random;
-            var result = BoardSimulation.Step(ref board, move.Direction, rules, ref random, events);
-
-            if (result.Accepted)
-            {
-                ApplyGameState(ref gameState.ValueRW, ref score.ValueRW, result, random, move.Direction);
-                WriteBack(ref state, board, entities, occupants, events);
-            }
-
-            events.Dispose();
-            occupants.Dispose();
-            board.Dispose();
             blocks.Dispose();
-            entities.Dispose();
         }
 
         private static void ApplyGameState(ref GameStateComponent gameState, ref ScoreComponent score,
@@ -104,11 +168,12 @@ namespace ECS.Systems
         }
 
         private static void WriteBack(ref SystemState state, in BoardState board, NativeArray<Entity> entities,
-            NativeArray<int> occupants, NativeList<SimEvent> events)
+            NativeArray<int> occupants, NativeList<SimEvent> events, bool moveSound)
         {
             var ecb = new EntityCommandBuffer(Allocator.Temp);
 
-            AddAudioEvent(ref ecb, FMODEventPaths.BlockMove);
+            if (moveSound)
+                AddAudioEvent(ref ecb, FMODEventPaths.BlockMove);
             for (int i = 0; i < events.Length; i++)
             {
                 var e = events[i];

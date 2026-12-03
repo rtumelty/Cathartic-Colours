@@ -37,7 +37,7 @@ namespace TestSupport
         /// Plays up to <paramref name="maxMoves"/> moves (stopping at game over), cycling through the four directions in an
         /// order that is shuffled each round (fixed <paramref name="orderSeed"/>, so the same moves are tried every run;
         /// the game's own spawns are random). After every move it checks:
-        /// the move was counted; the cell that held the indicator now holds a resolved Small primary; there is at most one
+        /// the move was counted (or, when the board didn't change, that it wasn't: an invalid move, CC-061); the cell that held the indicator now holds a resolved Small primary; there is at most one
         /// indicator, and exactly one when a cell is empty; the score rose by a multiple of 10 (never fell); the game
         /// is over exactly when the board is full and no neighbouring pair can merge in <paramref name="mode"/>.
         /// A failed check names the move, the direction and the boards before and after.
@@ -69,8 +69,16 @@ namespace TestSupport
                 string after = driver.Board();
                 string context = $"move {move} ({direction})\n  before: {before}\n  after:  {after}";
 
-                Assert.AreEqual(movesBefore + 1, driver.MoveCount, "The move was counted. " + context);
-                CheckIndicator(before, after, context);
+                if (after == before)
+                {
+                    // Nothing slid or merged: an invalid move, which changes nothing and isn't counted (CC-061).
+                    Assert.AreEqual(movesBefore, driver.MoveCount, "A press that changes nothing isn't counted. " + context);
+                }
+                else
+                {
+                    Assert.AreEqual(movesBefore + 1, driver.MoveCount, "The move was counted. " + context);
+                    CheckIndicator(before, after, context);
+                }
                 int delta = driver.Score - scoreBefore;
                 Assert.GreaterOrEqual(delta, 0, "The score never falls. " + context);
                 Assert.AreEqual(0, delta % 10, "A move scores a sum of tier points, so a multiple of 10. " + context);

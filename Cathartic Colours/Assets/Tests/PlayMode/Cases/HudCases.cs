@@ -45,7 +45,7 @@ namespace PlayModeTests
             Assert.AreEqual("Your turn...", Driver.StatusText, "The game waits for input.");
             yield return Driver.Screenshot("TP-HUD-03-waiting");
 
-            yield return Driver.Move(Direction.Right);
+            yield return Driver.Move(CaseChecks.GameOverMove);
             yield return GameDriver.Frames(2);
 
             Assert.IsTrue(Driver.IsGameOver);
@@ -54,28 +54,27 @@ namespace PlayModeTests
         }
 
         [UnityTest, Category("TP_HUD_04")]
-        public IEnumerator TP_HUD_04_MoveCounterRisesByOnePerPressEvenWhenNothingMoves()
+        public IEnumerator TP_HUD_04_MoveCounterRisesByOnePerMoveThatMovesABlock()
         {
+            // Spawning off: the starting indicator resolves on its own at (2, 2) and is the only block (CC-061).
             yield return Driver.StartFromMenu(GameMode.Standard, 4, 4, false);
+            yield return GameDriver.WaitUntil(() => BoardNotation.CountIndicators(Driver.Board()) == 0, "the starting indicator to resolve");
             Assert.AreEqual("Moves: 0", Driver.MovesText);
 
+            // The block walks to the left wall, then keeps being pressed against it.
             yield return Driver.Move(Direction.Left);
+            Driver.AssertBoard(BoardNotation.Build(4, 4, (1, 2, "?")));
             Assert.AreEqual("Moves: 1", Driver.MovesText);
-
-            // The resolved block walks to the left wall, then keeps being pressed against it.
-            string expected = BoardNotation.Build(4, 4, (1, 2, "?"));
-            yield return Driver.Move(Direction.Left);
-            Driver.AssertBoard(expected);
             yield return Driver.Move(Direction.Left);
             Driver.AssertBoard(BoardNotation.Build(4, 4, (0, 2, "?")), "The block reached the wall");
-            Assert.AreEqual("Moves: 3", Driver.MovesText);
+            Assert.AreEqual("Moves: 2", Driver.MovesText);
 
             yield return Driver.Move(Direction.Left);
             Driver.AssertBoard(BoardNotation.Build(4, 4, (0, 2, "?")), "Nothing can move");
-            Assert.AreEqual("Moves: 4", Driver.MovesText, "A press where nothing moves still counts.");
+            Assert.AreEqual("Moves: 2", Driver.MovesText, "A press where nothing moves isn't counted (CC-061).");
             yield return Driver.Move(Direction.Left);
-            Assert.AreEqual("Moves: 5", Driver.MovesText);
-            Assert.AreEqual(5, Driver.MoveCount);
+            Assert.AreEqual("Moves: 2", Driver.MovesText);
+            Assert.AreEqual(2, Driver.MoveCount);
             yield return Driver.Screenshot("TP-HUD-04");
         }
 

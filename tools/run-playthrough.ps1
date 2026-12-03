@@ -2,7 +2,7 @@
 # Runs the PlayMode playthrough tests for test-plan cases (CC-046) and writes a report for people and agents.
 # Targets Windows PowerShell 5.1.
 #
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-Device [-Serial <id>] [-SkipBuild <apk>]] [-UnityExe <path>] [-OutDir <dir>]
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-Device [-Serial <id>] [-SkipBuild <apk>] [-DeviceTimeoutMinutes <n>]] [-UnityExe <path>] [-OutDir <dir>]
 #
 # Choose exactly one selection:
 #   -Case  one or more test-plan case ids, comma-separated or repeated (TP-STD-04, TP-STD-05)
@@ -37,6 +37,8 @@
 #   -Serial     the phone's adb serial when more than one is connected (only with -Device)
 #   -SkipBuild  an APK from an earlier run to install instead of building (only with -Device). The APK runs the tests
 #               built into it (its own selection); the report still lists only this run's selected cases.
+#   -DeviceTimeoutMinutes  hard limit for the device-tests.ps1 run, default 120 (only with -Device). When it passes, the
+#               script stops that process and its children, writes the report with a setup problem and exits 2 (CC-053).
 # The phone must be connected over USB with USB debugging on, awake and unlocked. device-tests.ps1 does its own checks
 # (phone ready, project not open in the editor); this script skips the editor run and its lock-file check with -Device.
 #
@@ -53,6 +55,7 @@ param(
     [switch]$Device,
     [string]$Serial,
     [string]$SkipBuild,
+    [int]$DeviceTimeoutMinutes = 120,
     [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe',
     [string]$OutDir
 )
@@ -69,7 +72,7 @@ $AutomatedAreas = @('MENU', 'STD', 'CM', 'ACM', 'HUD', 'OVER', 'SAVE', 'AUDIO')
 $AllCategories = 'TP_MENU;TP_STD;TP_CM;TP_ACM;TP_HUD;TP_OVER;TP_SAVE;TP_AUDIO'
 
 function Show-Usage {
-    Write-Host 'Usage: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-Device [-Serial <id>] [-SkipBuild <apk>]] [-UnityExe <path>] [-OutDir <dir>]'
+    Write-Host 'Usage: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-playthrough.ps1 (-Case TP-STD-04[,TP-STD-05] | -Area STD | -All) [-Device [-Serial <id>] [-SkipBuild <apk>] [-DeviceTimeoutMinutes <n>]] [-UnityExe <path>] [-OutDir <dir>]'
     Write-Host '  -Case  one or more test-plan case ids, e.g. TP-STD-04'
     Write-Host '  -Area  one area code, e.g. STD or MENU'
     Write-Host '  -All   every case in the automated areas: MENU STD CM ACM HUD OVER SAVE AUDIO'
@@ -250,6 +253,7 @@ $unityExit = $null
 $duration = $null
 $setupProblem = ''
 $phoneNotReady = $false
+$timedOut = $false
 $summaryFile = Join-Path $OutDir 'summary.txt'
 $phoneText = ''
 if ($toRun.Count -gt 0 -and $Device) {
@@ -262,8 +266,17 @@ if ($toRun.Count -gt 0 -and $Device) {
     Write-Host "Running PlayMode tests on the phone for $selectionText (categories $runCategories)"
     Write-Host "Output: $OutDir"
     $started = Get-Date
-    $process = Start-Process -FilePath 'powershell.exe' -ArgumentList $childArgs -Wait -PassThru -NoNewWindow
-    $unityExit = $process.ExitCode
+    # No -Wait: it also waits for every process the child started, and an adb server started during the run outlives it (CC-053).
+    $process = Start-Process -FilePath 'powershell.exe' -ArgumentList $childArgs -PassThru -NoNewWindow
+    $null = $process.Handle # PowerShell 5.1 only reports ExitCode if the handle was opened before the process exits
+    $timedOut = -not $process.WaitForExit($DeviceTimeoutMinutes * 60 * 1000)
+    if ($timedOut) {
+        & taskkill.exe /T /F /PID $process.Id 2>&1 | Out-Null
+        $process.WaitForExit(30000) | Out-Null
+        $unityExit = 2
+    } else {
+        $unityExit = $process.ExitCode
+    }
     $duration = (Get-Date) - $started
     $unityRan = $true
 
@@ -275,7 +288,9 @@ if ($toRun.Count -gt 0 -and $Device) {
         if ($summaryLine -match '^Phone:\s*(.+)$') { $phoneText = $Matches[1].Trim(); break }
     }
     $lastSummary = if ($summaryLines.Count -gt 0) { $summaryLines[$summaryLines.Count - 1].Trim() } else { '' }
-    if ($unityExit -eq 3) {
+    if ($timedOut) {
+        $setupProblem = "tools\device-tests.ps1 did not finish within $DeviceTimeoutMinutes minutes; stopped it. Last line of summary.txt: $lastSummary"
+    } elseif ($unityExit -eq 3) {
         $phoneNotReady = $true
         $setupProblem = "Phone not ready. $lastSummary"
     } elseif ($unityExit -eq 2 -or $unityExit -eq 4) {

@@ -239,6 +239,16 @@ namespace ECS.Tests
             return list;
         }
 
+        public List<InvalidMoveEventComponent> InvalidMoveEvents()
+        {
+            var list = new List<InvalidMoveEventComponent>();
+            using var query = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<InvalidMoveEventComponent>());
+            using var events = query.ToComponentDataArray<InvalidMoveEventComponent>(Allocator.TempJob);
+            for (int i = 0; i < events.Length; i++)
+                list.Add(events[i]);
+            return list;
+        }
+
         public bool HasMoveCommand
         {
             get

@@ -14,6 +14,7 @@ namespace Gameplay.Board
         float end;
         float amplitude;
         float frequencyHz;
+        Vector2 axis; // zero = the 2D wobble
 
         /// <summary>True from <see cref="Start"/> until <see cref="Tick"/> sees the end (or <see cref="Cancel"/>).</summary>
         public bool Active { get; private set; }
@@ -25,6 +26,13 @@ namespace Gameplay.Board
         public float LargestAmplitude { get; private set; }
 
         public void Start(float startTime, float seconds, float amplitudeWorld, float frequency)
+            => Start(startTime, seconds, amplitudeWorld, frequency, Vector2.zero);
+
+        /// <summary>
+        /// Starts a shake. A non-zero <paramref name="shakeAxis"/> restricts the offset to that axis (the invalid-swipe
+        /// shake, CC-064); zero gives the 2D wobble. A shake already running keeps its own axis.
+        /// </summary>
+        public void Start(float startTime, float seconds, float amplitudeWorld, float frequency, Vector2 shakeAxis)
         {
             if (Active)
             {
@@ -37,6 +45,7 @@ namespace Gameplay.Board
                 end = startTime + seconds;
                 amplitude = amplitudeWorld;
                 frequencyHz = frequency;
+                axis = shakeAxis.sqrMagnitude > 1e-8f ? shakeAxis.normalized : Vector2.zero;
                 Active = true;
             }
             LargestAmplitude = Mathf.Max(LargestAmplitude, amplitudeWorld);
@@ -51,6 +60,8 @@ namespace Gameplay.Board
             float t = (now - start) / (end - start);
             float decay = (1f - t) * (1f - t);
             float angle = (now - start) * frequencyHz * 2f * Mathf.PI;
+            if (axis != Vector2.zero)
+                return axis * (amplitude * decay * Mathf.Sin(angle));
             return amplitude * decay * new Vector2(Mathf.Sin(angle), Mathf.Sin(angle * 1.31f + 1.7f));
         }
 

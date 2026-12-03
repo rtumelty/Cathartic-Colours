@@ -77,6 +77,17 @@ function Invoke-Adb {
     return Invoke-Native -Exe $Adb -Arguments ($all + $Arguments)
 }
 
+# Starts the adb server detached, with no redirected output (CC-053). A server that a captured adb call starts inherits the
+# output pipe and the call never returns. Does nothing if the server is already running. Exit 2 if it doesn't start in 30 s.
+function Start-AdbServer {
+    $p = Start-Process -FilePath $Adb -ArgumentList 'start-server' -WindowStyle Hidden -PassThru
+    $null = $p.Handle # PowerShell 5.1 only reports ExitCode if the handle was opened before the process exits
+    if (-not $p.WaitForExit(30000)) {
+        Write-Summary 'adb start-server did not finish within 30 seconds.'
+        exit 2
+    }
+}
+
 function Invoke-Git {
     param([string[]]$GitArgs)
     return Invoke-Native -Exe 'git' -Arguments (@('-C', $RepoRoot) + $GitArgs)
@@ -128,6 +139,7 @@ if (-not (Test-Path -LiteralPath $Adb -PathType Leaf)) {
     Write-Host "adb not found at $Adb. Install Unity's Android module, or pass -UnityExe for the editor that has it." -ForegroundColor Red
     exit 2
 }
+Start-AdbServer
 $devices = @((Invoke-Adb @('devices')).Output -split "`n" | Where-Object { $_ -match "^\S+\s+device\s*$" } | ForEach-Object { ($_ -split '\s+')[0] })
 if ($Serial) { $devices = @($devices | Where-Object { $_ -eq $Serial }) }
 if ($devices.Count -ne 1) {
@@ -212,6 +224,9 @@ if ($SkipBuild) {
     }
     Write-Summary ('Build: {0:mm\:ss} ({1})' -f $buildTime, $apk)
 }
+
+# Unity's Android build can restart adb and kill the server. Start it again detached before the next captured adb call.
+Start-AdbServer
 
 # 3. Only ever install the test app.
 $aapt = Get-ChildItem -Path (Join-Path $SdkDir 'build-tools') -Filter 'aapt.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1

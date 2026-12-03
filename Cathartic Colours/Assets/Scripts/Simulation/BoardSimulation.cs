@@ -33,10 +33,12 @@ namespace Simulation
         /// 2. resolve the indicators (spawn rule);
         /// 3. grid change (grid rule);
         /// 4. spawn (spawn rule);
-        /// 5. end check (end condition).
+        /// 5. if only indicators are left, phases 2 to 4 again without input (CC-061 D5, <see cref="Settle"/>);
+        /// 6. end check (end condition).
         /// <see cref="GameRules.Merge"/> is ignored here: the caller passes the merge rule struct itself.
-        /// Rejected (nothing changes, no events) if <paramref name="direction"/> is not one of the four unit
-        /// directions or the game is already over. Events are appended to <paramref name="events"/>.
+        /// Rejected (nothing changes, nothing is drawn, no events) if <paramref name="direction"/> is not one of the
+        /// four unit directions, the game is already over, or no block can slide or merge that way (an invalid move,
+        /// CC-061 D2: <see cref="StepResult.InvalidMove"/>). Events are appended to <paramref name="events"/>.
         /// </summary>
         public static StepResult Step<TMerge>(ref BoardState board, int2 direction, in TMerge merge,
             in GameRules rules, ref Random random, NativeList<SimEvent> events)
@@ -47,17 +49,72 @@ namespace Simulation
             if (!IsUnitDirection(direction) || EndConditions.IsGameOver(rules.End, board, merge))
                 return result;
 
+            // Phase 1 changes the board only by sliding or merging, so when it reports no change nothing was touched,
+            // and returning here leaves the board, random state and events as they were.
+            result.ScoreDelta = Slide(ref board, direction, merge, rules, events, out bool changed);
+            if (!changed)
+            {
+                result.InvalidMove = true;
+                return result;
+            }
+
             result.Accepted = true;
-            result.ScoreDelta = Slide(ref board, direction, merge, rules, events);
-            SpawnRules.ResolveIndicators(rules.Spawn, ref board, ref random, events);
-            GridMutations.Apply(rules.Grid, ref board, ref random, events);
-            result.SpawnFailed = SpawnRules.Spawn(rules.Spawn, ref board, ref random, events);
+            result.SpawnFailed = ResolveAndSpawn(ref board, rules, ref random, events);
+            if (HasOnlyIndicators(board))
+                result.SpawnFailed = ResolveAndSpawn(ref board, rules, ref random, events);
 
             result.GameOver = EndConditions.IsGameOver(rules.End, board, merge);
             if (result.GameOver)
                 events.Add(new SimEvent { Type = SimEventType.GameOver });
 
             return result;
+        }
+
+        /// <summary>
+        /// A board whose only blocks are indicators resolves on its own (CC-061 D5): phases 2 to 4 of a move without
+        /// the slide, then the end check. Callers run it when a game starts or is resumed; <see cref="Step"/> runs it
+        /// itself after a move. Random draws are the spawn rule's, in its documented order. Not a move: the result is
+        /// <see cref="StepResult.Accepted"/> when the board changed, and nothing happens (nothing drawn, no events)
+        /// unless <see cref="HasOnlyIndicators"/> and the game isn't over.
+        /// </summary>
+        public static StepResult Settle(ref BoardState board, in GameRules rules, ref Random random,
+            NativeList<SimEvent> events)
+        {
+            var result = new StepResult();
+            if (!HasOnlyIndicators(board) || IsGameOver(board, rules))
+                return result;
+
+            result.Accepted = true;
+            result.SpawnFailed = ResolveAndSpawn(ref board, rules, ref random, events);
+            result.GameOver = IsGameOver(board, rules);
+            if (result.GameOver)
+                events.Add(new SimEvent { Type = SimEventType.GameOver });
+            return result;
+        }
+
+        /// <summary>True when the board holds at least one indicator and no other block (CC-061 D5).</summary>
+        public static bool HasOnlyIndicators(in BoardState board)
+        {
+            bool anyIndicator = false;
+            for (int i = 0; i < board.Cells.Length; i++)
+            {
+                var cell = board.Cells[i];
+                if (cell.IsEmpty)
+                    continue;
+                if (!cell.IsIndicator)
+                    return false;
+                anyIndicator = true;
+            }
+            return anyIndicator;
+        }
+
+        // Phases 2 to 4. Returns true when a spawn was due but the board had no room.
+        private static bool ResolveAndSpawn(ref BoardState board, in GameRules rules, ref Random random,
+            NativeList<SimEvent> events)
+        {
+            SpawnRules.ResolveIndicators(rules.Spawn, ref board, ref random, events);
+            GridMutations.Apply(rules.Grid, ref board, ref random, events);
+            return SpawnRules.Spawn(rules.Spawn, ref board, ref random, events);
         }
 
         /// <summary>
@@ -140,15 +197,17 @@ namespace Simulation
         /// Every non-indicator block moves at most one cell, furthest along the direction first, so a block
         /// can move into a cell vacated earlier in the same move. A block merges into the occupied cell ahead
         /// when the merge rule allows it and that cell has not been merged into already this move. Each merge
-        /// is scored by the scoring rule of <paramref name="rules"/>. Returns the points.
+        /// is scored by the scoring rule of <paramref name="rules"/>. Returns the points; <paramref name="changed"/> is
+        /// true when any block slid or merged. With no change the board is untouched and no event is added.
         /// </summary>
         private static int Slide<TMerge>(ref BoardState board, int2 direction, in TMerge merge,
-            in GameRules rules, NativeList<SimEvent> events)
+            in GameRules rules, NativeList<SimEvent> events, out bool changed)
             where TMerge : struct, IMergeRules
         {
             int width = board.Width;
             int height = board.Height;
             int score = 0;
+            changed = false;
             var mergedInto = new NativeArray<bool>(width * height, Allocator.Temp, NativeArrayOptions.ClearMemory);
 
             // Visiting cells in order of decreasing progress along the direction processes each original block
@@ -178,6 +237,7 @@ namespace Simulation
                         board[to] = mover;
                         board[from] = Block.Empty;
                         events.Add(new SimEvent { Type = SimEventType.Moved, From = from, Position = to });
+                        changed = true;
                         continue;
                     }
 
@@ -192,6 +252,7 @@ namespace Simulation
                     board[from] = Block.Empty;
                     board[to] = result.DestroysBoth ? Block.Empty : Block.Of(result.Color, result.Size);
                     mergedInto[targetIndex] = true;
+                    changed = true;
 
                     events.Add(new SimEvent
                     {

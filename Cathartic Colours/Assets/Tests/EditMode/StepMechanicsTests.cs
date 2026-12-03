@@ -20,7 +20,8 @@ namespace Simulation.Tests
         {
             using (var run = StepRun.Execute(GameMode.Standard, board, new int2(dx, dy), NoSpawn))
             {
-                Assert.IsTrue(run.Result.Accepted, "a move that changes nothing is still accepted");
+                Assert.IsFalse(run.Result.Accepted, "a move that changes nothing is invalid (CC-061)");
+                Assert.IsTrue(run.Result.InvalidMove);
                 TestBoards.AssertBoard(board, run.Board);
                 Assert.AreEqual(0, run.Events.Length, "no Moved/Merged events for a blocked block");
                 Assert.AreEqual(0, run.Result.ScoreDelta);
@@ -35,7 +36,7 @@ namespace Simulation.Tests
         {
             using (var run = StepRun.Execute(GameMode.Standard, board, new int2(dx, dy), NoSpawn))
             {
-                Assert.IsTrue(run.Result.Accepted);
+                Assert.IsTrue(run.Result.InvalidMove, "nothing can move: invalid (CC-061)");
                 TestBoards.AssertBoard(board, run.Board);
                 Assert.AreEqual(0, run.Events.Length);
             }
@@ -182,13 +183,17 @@ namespace Simulation.Tests
         [TestCase(GameMode.AdvancedColorMerge, TestName = "Indicator_StaysWhereItIs_Advanced")]
         public void Indicator_IsImmovable_ItOnlyResolvesInPlace(GameMode mode)
         {
+            // The red block in the top row slides either way, so the move is valid (CC-061); only it moves.
             foreach (var dir in new[] { TestBoards.Right, TestBoards.Left })
             {
-                using (var run = StepRun.Execute(mode, ". . . .|. i . .", dir, NoSpawn))
+                using (var run = StepRun.Execute(mode, ". Rs . .|. i . .", dir, NoSpawn))
                 {
                     Assert.IsTrue(run.Result.Accepted);
-                    TestBoards.AssertBoard(". . . .|. ? . .", run.Board, "direction " + dir);
-                    Assert.AreEqual(0, run.Of(SimEventType.Moved).Count, "the indicator must not move");
+                    string expected = dir.x > 0 ? ". . Rs .|. ? . ." : "Rs . . .|. ? . .";
+                    TestBoards.AssertBoard(expected, run.Board, "direction " + dir);
+                    var moved = run.Of(SimEventType.Moved);
+                    Assert.AreEqual(1, moved.Count, "only the red block moves");
+                    Assert.AreEqual(new int2(1, 1), moved[0].From, "the indicator must not move");
                 }
             }
         }
@@ -198,10 +203,13 @@ namespace Simulation.Tests
         [TestCase(GameMode.AdvancedColorMerge)]
         public void Indicator_BlocksMovement_BlockStopsInFrontOfIt(GameMode mode)
         {
-            using (var run = StepRun.Execute(mode, ". Rs i .", TestBoards.Right, NoSpawn))
+            // The blue block in the bottom row slides, so the move is valid (CC-061).
+            using (var run = StepRun.Execute(mode, ". Rs i .|Bs . . .", TestBoards.Right, NoSpawn))
             {
-                TestBoards.AssertBoard(". Rs ? .", run.Board);
-                Assert.AreEqual(0, run.Of(SimEventType.Moved).Count);
+                TestBoards.AssertBoard(". Rs ? .|. Bs . .", run.Board);
+                var moved = run.Of(SimEventType.Moved);
+                Assert.AreEqual(1, moved.Count, "only the blue block moves");
+                Assert.AreEqual(new int2(0, 0), moved[0].From);
                 Assert.AreEqual(0, run.Of(SimEventType.Merged).Count);
             }
         }
@@ -210,9 +218,9 @@ namespace Simulation.Tests
         public void Indicator_IsNotMergedInto_EvenByAWhiteSmallInStandard()
         {
             // In Standard a White Small would otherwise merge with another White Small (same colour and size).
-            using (var run = StepRun.Execute(GameMode.Standard, ". . Ws i", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, ". . Ws i|Bs . . .", TestBoards.Right, NoSpawn))
             {
-                TestBoards.AssertBoard(". . Ws ?", run.Board);
+                TestBoards.AssertBoard(". . Ws ?|. Bs . .", run.Board);
                 Assert.AreEqual(0, run.Of(SimEventType.Merged).Count);
                 Assert.AreEqual(0, run.Result.ScoreDelta);
             }
@@ -221,9 +229,9 @@ namespace Simulation.Tests
         [Test]
         public void Indicator_DoesNotMergeAsMover_EvenIntoAWhiteSmallInStandard()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, ". . i Ws", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, ". . i Ws|Bs . . .", TestBoards.Right, NoSpawn))
             {
-                TestBoards.AssertBoard(". . ? Ws", run.Board);
+                TestBoards.AssertBoard(". . ? Ws|. Bs . .", run.Board);
                 Assert.AreEqual(0, run.Of(SimEventType.Merged).Count);
             }
         }
@@ -368,15 +376,22 @@ namespace Simulation.Tests
         }
 
         [Test]
-        public void FullBoardWithAMergeablePair_StillAcceptsMoves_AndIsNotGameOver()
+        public void FullBoardWithAMergeablePair_IsNotGameOver_AndOnlyTheMergeIsValid()
         {
-            // Full 2x2 board with a mergeable pair (top row). Moving up changes nothing, but the move is legal.
+            // Full 2x2 board with a mergeable pair (top row). Moving up changes nothing, so it is invalid (CC-061);
+            // moving right merges the pair.
             using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Gs Bs", TestBoards.Up, NoSpawn))
             {
-                Assert.IsTrue(run.Result.Accepted);
+                Assert.IsTrue(run.Result.InvalidMove);
                 Assert.IsFalse(run.Result.GameOver);
                 Assert.AreEqual(0, run.Of(SimEventType.GameOver).Count);
                 TestBoards.AssertBoard("Rs Rs|Gs Bs", run.Board);
+            }
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Gs Bs", TestBoards.Right, NoSpawn))
+            {
+                Assert.IsTrue(run.Result.Accepted);
+                Assert.IsFalse(run.Result.GameOver);
+                TestBoards.AssertBoard(". Rm|Gs Bs", run.Board);
             }
         }
 
@@ -444,11 +459,12 @@ namespace Simulation.Tests
         }
 
         [Test]
-        public void NoOpMove_OnAnEmptyBoard_IsAcceptedWithNoEvents()
+        public void NoOpMove_OnAnEmptyBoard_IsInvalidWithNoEvents()
         {
             using (var run = StepRun.Execute(GameMode.Standard, ". . . .", TestBoards.Right, NoSpawn))
             {
-                Assert.IsTrue(run.Result.Accepted);
+                Assert.IsFalse(run.Result.Accepted);
+                Assert.IsTrue(run.Result.InvalidMove, "nothing slides or merges (CC-061)");
                 Assert.AreEqual(0, run.Events.Length);
                 Assert.IsFalse(run.Result.GameOver);
             }

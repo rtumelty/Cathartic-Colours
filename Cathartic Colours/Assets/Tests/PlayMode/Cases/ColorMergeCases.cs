@@ -53,7 +53,8 @@ namespace PlayModeTests
         [UnityTest, Category("TP_CM_06")]
         public IEnumerator TP_CM_06_WhiteBlockNeverMerges()
         {
-            yield return Driver.ResumeWith(Row(". Rs i ."), Mode, spawnNextColour: true, moveCount: 3, score: 40);
+            // The Blue block above slides right, so the move is valid (CC-061); the Red block is stopped by the indicator.
+            yield return Driver.ResumeWith(BoardNotation.Build(4, 4, (1, 0, "Rs"), (2, 0, "i"), (0, 1, "Bs")), Mode, spawnNextColour: true, moveCount: 3, score: 40);
 
             yield return Driver.Move(Direction.Right);
 
@@ -62,7 +63,7 @@ namespace PlayModeTests
             Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(after, 2, 0))),
                 "The white block became a coloured block in place. Board: " + after);
             Assert.AreEqual(1, BoardNotation.CountIndicators(after), "A new indicator appears. Board: " + after);
-            Assert.AreEqual(3, Driver.Blocks(), "Two coloured blocks and the new white one.");
+            Assert.AreEqual(4, Driver.Blocks(), "Three coloured blocks and the new indicator.");
             Assert.AreEqual(40, Driver.Score, "Score does not change.");
             Assert.AreEqual(4, Driver.MoveCount);
             yield return Driver.Screenshot("TP-CM-06");

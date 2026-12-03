@@ -8,7 +8,8 @@ Unity paths are relative to the Unity project folder (`Cathartic Colours/`); FMO
 ## Key files
 | File | Role |
 |---|---|
-| `Assets/Scripts/ECS/Utilities/FMODEventPaths.cs` | The five event path constants |
+| `Assets/Scripts/ECS/Utilities/FMODEventPaths.cs` | The event path constants (five in the FMOD project, plus `InvalidMove` since CC-064, not yet in the banks) |
+| `Assets/Scripts/ECS/Utilities/SafeOneShot.cs` | Plays a one-shot without throwing; reports a missing event once per path (CC-064) |
 | `Assets/Scripts/ECS/Components/AudioEventComponent.cs` | Event entity component (`FixedString64Bytes EventPath`) |
 | `Assets/Scripts/ECS/Systems/AudioSystem.cs` | Plays and destroys audio event entities |
 | `Assets/Scripts/ECS/Systems/BoardStepSystem.cs` | Emits move, merge and game-over sounds for accepted moves (since CC-006.3) |
@@ -25,20 +26,21 @@ Unity paths are relative to the Unity project folder (`Cathartic Colours/`); FMO
 
 ### Event entities and `AudioSystem`
 - `AudioEventComponent` holds one field, `FixedString64Bytes EventPath` (`Assets/Scripts/ECS/Components/AudioEventComponent.cs`).
-- `AudioSystem` is `partial struct AudioSystem : ISystem` in `SimulationSystemGroup`, with no ordering attributes and no `RequireForUpdate`. Each frame it queries every `AudioEventComponent`, calls `RuntimeManager.PlayOneShot(path.ToString(), Vector3.zero)` and queues `DestroyEntity` on an `EntityCommandBuffer` (`Assets/Scripts/ECS/Systems/AudioSystem.cs`). All sounds therefore play at the origin; there is no 3D positioning, parameter setting or event-instance handle.
+- `AudioSystem` is `partial struct AudioSystem : ISystem` in `SimulationSystemGroup`, with no ordering attributes and no `RequireForUpdate`. Each frame it queries every `AudioEventComponent`, calls `SafeOneShot.Play(path.ToString())` (since CC-064; it wraps `RuntimeManager.PlayOneShot` at the origin) and queues `DestroyEntity` on an `EntityCommandBuffer` (`Assets/Scripts/ECS/Systems/AudioSystem.cs`). All sounds therefore play at the origin; there is no 3D positioning, parameter setting or event-instance handle.
 - It is unordered against the systems that create events, so a sound may play in the frame it was created or one frame later ([ecs-frame-order.md](ecs-frame-order.md)).
-- `RuntimeManager.PlayOneShot(string, Vector3)` catches `EventNotFoundException` and logs the warning `"[FMOD] Event not found: <path>"` (`Packages/com.fmod.fmod-for-unity.v204/src/RuntimeManager.cs`). Whether an unknown path actually reaches that exception inside `PathToGUID` was not checked, so treat the missing-event behaviour as unverified.
+- **Missing events (CC-064).** `RuntimeManager.PlayOneShot(string, Vector3)` catches `EventNotFoundException` (thrown by `PathToGUID` when the path is not in the loaded banks) and logs `"[FMOD] Event not found: <path>"` on every call (`Packages/com.fmod.fmod-for-unity.v204/src/RuntimeManager.cs`). It does not throw, but a sound that is not in the banks yet would flood the Console. `SafeOneShot.Play` (`Assets/Scripts/ECS/Utilities/SafeOneShot.cs`) looks the path up itself, then plays the GUID; any failure (missing event, FMOD not ready) is caught and logged as one `[Audio] Could not play <path>` warning per path for the rest of the session, and later failures are silent. The event entity is destroyed either way. The once-per-path bookkeeping is `SafeOneShot.ShouldReport` (pure, tested in `SafeOneShotTests`).
 
 ### Event paths and where they are emitted
 `Assets/Scripts/ECS/Utilities/FMODEventPaths.cs` (`static class`, each member a `FixedString64Bytes` property):
 
 | Constant | Path | Emitted by |
 |---|---|---|
-| `BlockMove` | `event:/Block_Move` | `BoardStepSystem`, once per accepted move (a rejected move makes no sound since CC-006.3) |
+| `BlockMove` | `event:/Block_Move` | `BoardStepSystem`, once per accepted move (a move that is rejected because the game is over or not waiting for input makes no sound; an invalid move makes only the `InvalidMove` sound, CC-064) |
 | `BlockMergeSmall` | `event:/Block_Merge_Small` | `BoardStepSystem.MergeAudioPath` |
 | `BlockMergeMedium` | `event:/Block_Merge_Medium` | `BoardStepSystem.MergeAudioPath` |
 | `BlockMergeLarge` | `event:/Block_Merge_Large` | `BoardStepSystem.MergeAudioPath`; also directly when a merge destroys both blocks (`SimEvent.DestroysBoth`) |
 | `GameOver` | `event:/GameOver` | `BoardStepSystem`, when the move ends the game |
+| `InvalidMove` | `event:/SFX/InvalidMove` | `BoardStepSystem`, once for an invalid move (a swipe where nothing can slide or merge, CC-064). **The event is not in the FMOD project or banks yet: Ronan adds it in FMOD Studio** (path `SFX/InvalidMove`, assigned to the Master bank, then rebuild the banks). Until then it is skipped with one warning |
 
 `MergeAudioPath(moverSize, resultSize)` is called with the moving block's size before the merge and the merge result's size. It returns Small if either is Small, else Medium if either is Medium, else Large. Because a merge result is never smaller than the input, the sound is effectively chosen by the moving block's original size: Small blocks merging gives the Small sound, Medium the Medium sound, Large the Large sound. A merge that clears both blocks always plays the Large sound (`Assets/Scripts/ECS/Systems/BoardStepSystem.cs`, `WriteBack`).
 

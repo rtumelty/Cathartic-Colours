@@ -47,3 +47,4 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-062 | [#138](https://github.com/rtumelty/Cathartic-Colours/issues/138) | Move new-game setup from GameRenderer into Core |
 | CC-063 | [#139](https://github.com/rtumelty/Cathartic-Colours/issues/139) | Quick-fix batch 3 |
 | CC-064 | [#140](https://github.com/rtumelty/Cathartic-Colours/issues/140) | Shake the camera and play a sound when a swipe can't move anything |
+| CC-066 | [#142](https://github.com/rtumelty/Cathartic-Colours/issues/142) | Add the invalid-move sound in FMOD |

@@ -9,8 +9,8 @@ using Random = Unity.Mathematics.Random;
 namespace Simulation.Tests
 {
     /// <summary>
-    /// Which spawn rule a recorded game uses (CC-007). The wildcard games are the games recorded before CC-007, with
-    /// their hashes unchanged; the previewed games use today's default spawn rule.
+    /// Which spawn rule a recorded game uses (CC-007). The wildcard games use the spawn rule from before CC-007; the
+    /// previewed games use today's default spawn rule. Both were recorded anew with valid moves only in CC-061.
     /// </summary>
     public enum RecordedSpawn
     {
@@ -89,9 +89,15 @@ namespace Simulation.Tests
                 HashBoard(ref hash, board);
 
                 int moves = 0;
+                var valid = new NativeList<int2>(4, Allocator.Temp);
                 for (int i = 0; i < MaxMoves; i++)
                 {
-                    var dir = Directions[setup.NextInt(0, 4)];
+                    // Only moves that change the board (CC-061 D3): no recorded game relies on a swipe that slides
+                    // and merges nothing. One setup draw picks among them.
+                    ValidDirections(mode, board, spawn, random, valid);
+                    if (valid.Length == 0)
+                        break;
+                    var dir = valid[setup.NextInt(0, valid.Length)];
                     events.Clear();
                     var result = StepOnce(mode, ref board, dir, spawn, ref random, events);
                     if (!result.Accepted)
@@ -114,6 +120,7 @@ namespace Simulation.Tests
                     if (result.GameOver)
                         break;
                 }
+                valid.Dispose();
 
                 return new RecordedGame { Moves = moves, Hash = hash };
             }
@@ -122,6 +129,36 @@ namespace Simulation.Tests
                 events.Dispose();
                 board.Dispose();
             }
+        }
+
+        /// <summary>
+        /// The directions, in <see cref="Directions"/> order, in which at least one block slides or merges. Found by
+        /// stepping a copy of the board with a copy of the random state and looking for a Moved or Merged event, so it
+        /// doesn't depend on how the step treats a move that changes nothing.
+        /// </summary>
+        static void ValidDirections(GameMode mode, in BoardState board, RecordedSpawn spawn, Random random,
+            NativeList<int2> valid)
+        {
+            valid.Clear();
+            var trialEvents = new NativeList<SimEvent>(32, Allocator.Temp);
+            foreach (var dir in Directions)
+            {
+                var trial = board.Clone(Allocator.Temp);
+                var trialRandom = random;
+                trialEvents.Clear();
+                StepOnce(mode, ref trial, dir, spawn, ref trialRandom, trialEvents);
+                for (int e = 0; e < trialEvents.Length; e++)
+                {
+                    var type = trialEvents[e].Type;
+                    if (type == SimEventType.Moved || type == SimEventType.Merged)
+                    {
+                        valid.Add(dir);
+                        break;
+                    }
+                }
+                trial.Dispose();
+            }
+            trialEvents.Dispose();
         }
 
         static void FillStartingBoard(ref BoardState board, ref Random setup)

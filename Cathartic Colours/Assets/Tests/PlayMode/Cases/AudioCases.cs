@@ -61,7 +61,7 @@ namespace PlayModeTests
             yield return Driver.ResumeWith(CaseChecks.AlmostFullCheckerboard, Mode, spawnNextColour: true);
             Driver.AudioEvents();
 
-            yield return Driver.Move(Direction.Right);
+            yield return Driver.Move(CaseChecks.GameOverMove);
 
             var events = Driver.AudioEvents();
             Assert.IsTrue(Driver.IsGameOver);
@@ -118,7 +118,7 @@ namespace PlayModeTests
 
                 yield return Driver.ResumeWith(CaseChecks.AlmostFullCheckerboard, Mode, spawnNextColour: true);
                 Driver.AudioEvents();
-                yield return Driver.Move(Direction.Right);
+                yield return Driver.Move(CaseChecks.GameOverMove);
                 raised.AddRange(Driver.AudioEvents());
                 yield return GameDriver.Frames(10);
             }
