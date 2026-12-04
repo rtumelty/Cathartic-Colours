@@ -1,0 +1,19 @@
+# Spawn tuning profiles (CC-035.4). One profile per line: <name> key=value key=value ...
+# Keys: measure=MergePotential|Local depth= fill= merges= mergecap= help= helpexp= helpcap=
+#       comfort=on|off comfortat= comfortexp= comfortcap=
+# Missing keys take the defaults: MergePotential depth 2, danger fill 50 / merges 50 / merge cap 4,
+# help 30 / 1.5 / 50, comfort off (when on: 25 / 1 / 30).
+# 'uniform' is today's game; the report always includes it, first, even if it is left out here.
+
+uniform
+
+# Help starts at 30% danger, cap 50%.
+help30-cap50
+# Earlier, gentler help.
+help20-cap40 help=20 helpcap=40
+# Later, stronger help.
+help40-cap60 help=40 helpcap=60
+# The Local need measure (same row and column as the spawn cell) with the default help.
+local-help30 measure=Local
+# Help plus comfort: a harder game when the board is nearly empty.
+comfort-help30 comfort=on comfortat=25 comfortcap=30

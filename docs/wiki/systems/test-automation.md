@@ -317,6 +317,25 @@ Verdict against the case's Expected: the app starts without a debugger, swipes m
 #### Phone safety
 Never uninstall the game, clear its data or change phone settings. Install only the development APK or the test app. Back up the save before any move on the owner's game, and restore it afterwards.
 
+## Spawn tuning (CC-035.4)
+A headless tool for tuning the need-biased spawn colour policy ([merge rules](merge-rules.md), [ADR-009](../decisions/ADR-009-spawn-colour-policy.md)). A greedy bot plays seeded games on the pure simulation, for every profile in a list, and the tool reports how each profile changes the game. It never runs in the normal suites.
+- **Run:** `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-spawn-tuning.ps1 [-Games 200] [-Modes AdvancedColorMerge,ColorMerge,Standard] [-Profiles tools\spawn-tuning\profiles.txt] [-TimeoutMinutes 20]`. Close the editor first: the script refuses to run while the project is open. It has a hard time limit, stops Unity when it passes, and exits non-zero. From Git Bash, quote the path with forward slashes (`-File 'tools/run-spawn-tuning.ps1'`).
+- **Output:** `TestResults\spawn-tuning\<timestamp>\report.md` (one table per mode, with Uniform first, then each profile's settings and a "How to read this" section), plus `games.csv` (one row per game), `results.xml` and `unity.log`.
+- **Profiles:** `tools/spawn-tuning/profiles.txt`, one per line: `<name> key=value ...`. Keys: `measure=MergePotential|Local depth= fill= merges= mergecap= help= helpexp= helpcap= comfort=on|off comfortat= comfortexp= comfortcap=`. Missing keys take the defaults in the file's header. `uniform` is today's game and is always reported first.
+- **How a game is played:** each mode's real board size (Advanced Color Merge 6x6, Color Merge 4x4, Standard 6x6). It starts as a new game does: an empty board, the first indicator in the centre cell, then one settle. The bot tries each direction on a copy of the board and the random state, and takes the one with the most merges; ties are broken by its own seeded random state. Every profile plays the same seeds 1..N. A game stops at game over, with no valid move, or at 1000 moves.
+- **Measures:**
+  - At each spawn the tool recomputes need and danger on the board the policy saw (the step's final board with the new indicator's cell cleared).
+  - **Drought:** the longest run of spawns that weren't the single most-needed colour.
+  - **Danger mean.**
+  - **Spawns near cap %:** help at 75% or more of its maximum. The maximum itself needs 100% danger, so it is never reached in practice.
+  - **Spawns helped %.**
+  - **Hopeless %:** games that end in game over with one colour making up at least half the blocks.
+  - **Move cap %.**
+- **Code:** `Assets/Tests/EditMode/SpawnTuning/` in `CatharticColours.Simulation.Tests`:
+  - `GreedyBot`, `SpawnTuningRunner`, `SpawnTuningProfile` (the parser), `SpawnTuningReport`.
+  - `SpawnTuningTests`. The long run is `RunTuning`, which is Explicit and also needs `CC_SPAWN_TUNING=1`, so a class-wide filter can't start it. The fast tests run in the normal suite: the bot is deterministic, the report has a row per profile, a 10-game run stays within its time limit (a PC regression guard, not phone evidence), the parser, and Uniform equals the plain rules.
+- **Limits:** the bot isn't a person. It plays long Advanced Color Merge games, and some reach the move cap. Use the report to compare profiles against Uniform, not as absolute numbers. Phone feel is judged by Ronan (CC-035 MANUAL 2).
+
 ## Related
 - [ADR-006](../decisions/ADR-006-official-test-tools.md): why the official packages, and the gaps the support code fills.
 - [Assemblies](assemblies.md): the test assemblies and the command lines that run them.

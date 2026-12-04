@@ -214,6 +214,18 @@ So spawn colours lean towards what the board needs, by an amount that grows with
   - Even weights are (1, 1, 1), so a calm need-biased game makes exactly the uniform draw.
   - Thresholds and caps are clamped to 0–100, and exponents below 0 count as 0.
   - The curves are built with `math.pow` once per game, outside Burst in the game. A test checks that Burst and managed builds give the same draws.
+- **CC-035.4 specifics** (minor; how to run it is in [test automation](../systems/test-automation.md#spawn-tuning-cc-0354)):
+  - A game starts as a real new game does: an empty board, the centre indicator, then one settle (as `BoardStepSystem` does), at each mode's real board size. Moves stop at 1000.
+  - The tool measures what the policy saw at each spawn by clearing the new indicator's cell on the step's final board. If one step makes two spawns (only in a settle), each is measured on the final board, so that rare case is approximate.
+  - "How often the bias hits its cap" is reported as **spawns near cap**, meaning help at 75% or more of its maximum. The maximum itself needs 100% danger (a full board with no merges), so an exact "at cap" count read 0 in every row. The report also gives the mean danger at a spawn.
+  - **Drought:** spawns with no single most-needed colour are skipped. That includes the first indicator, on an empty board.
+  - **Profiles file:** a `uniform` line is replaced by the baseline, which always comes first. Duplicate names are a parse error. With `comfort=on` and no values, comfort is 25 / 1 / 30.
+  - **Early reading for CC-035.6** (50 games per profile, starting profiles only, nothing tuned yet):
+    - **Advanced Color Merge 6x6:** the greedy bot never reaches a hopeless ending. Uniform games average about 400 moves, and 8% reach the move cap.
+    - **Color Merge 4x4:** Uniform ends hopeless in 46% of games. The starting profiles give 36–48%, and games run 40–65% longer.
+    - **Drought:** about the same as Uniform in every mode.
+    - **Why the bias barely shows:** the mean danger at a spawn is about 50. With threshold 30, exponent 1.5 and cap 50, help at danger 50 is only about 8%, so the starting profiles lean very little.
+    - **For CC-035.6:** tuning will look at lower exponents and thresholds and higher caps. Advanced Color Merge needs a measure that separates profiles for this bot (for example drought or game length), or a judgement call. Both are raised at MANUAL 1.
 
 ## Feature test plan
 1. Advanced Color Merge, a long game: when one secondary dominates, its missing primary comes noticeably more often as the board gets tight, but not every time.
