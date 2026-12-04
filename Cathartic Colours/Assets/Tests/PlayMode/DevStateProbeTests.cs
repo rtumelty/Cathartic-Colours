@@ -56,12 +56,14 @@ namespace PlayModeTests
             profile.helpExponent = 0f;
             profile.helpCap = 100;
             var menuConfiguration = (Data.GameConfiguration)null;
+            Data.SpawnBiasProfile previous = null;
             try
             {
                 Driver.WriteSave("Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
                 yield return Driver.OpenMenu();
                 yield return GameDriver.WaitUntil(() => Driver.IsShown("resume-game-button"), "the Resume button to show");
                 menuConfiguration = GameManager.MenuConfiguration; // a runtime copy of Default.asset, so the asset is never touched
+                previous = menuConfiguration.advancedColorMergeSpawnBias;
                 menuConfiguration.advancedColorMergeSpawnBias = profile;
                 yield return Driver.Click("resume-game-button");
                 yield return Driver.WaitForGameplay();
@@ -77,15 +79,16 @@ namespace PlayModeTests
             finally
             {
                 if (menuConfiguration != null)
-                    menuConfiguration.advancedColorMergeSpawnBias = null; // leave the configuration as it was
+                    menuConfiguration.advancedColorMergeSpawnBias = previous; // leave the configuration as it was
                 Object.DestroyImmediate(profile);
             }
         }
 
+        // CC-035.6: Standard's slot stays empty, so its games keep the even split.
         [UnityTest]
         public IEnumerator Probe_ShowsAnEvenSplit_WhenTheModesSlotIsEmpty()
         {
-            yield return Driver.ResumeWith("Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
+            yield return Driver.ResumeWith(BoardNotation.BottomRow(". . Rs Rs"), GameMode.Standard);
 
             var game = DevStateProbe.Capture("spawn-uniform").game;
 
@@ -93,6 +96,18 @@ namespace PlayModeTests
             Assert.AreEqual(1, game.spawnWeights.red);
             Assert.AreEqual(1, game.spawnWeights.green);
             Assert.AreEqual(1, game.spawnWeights.blue);
+        }
+
+        // CC-035.6: Advanced Color Merge ships with a need-biased profile on Default.asset, so a resumed game uses it.
+        [UnityTest]
+        public IEnumerator Probe_ShowsTheShippedProfile_ForAdvancedColorMerge()
+        {
+            yield return Driver.ResumeWith("Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
+
+            var game = DevStateProbe.Capture("spawn-shipped").game;
+
+            Assert.AreEqual("NeedBiased", game.spawnPolicy);
+            Assert.Greater(game.danger, 0, "Danger");
         }
     }
 }

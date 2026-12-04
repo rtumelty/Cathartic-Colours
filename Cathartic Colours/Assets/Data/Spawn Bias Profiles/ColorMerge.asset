@@ -18,9 +18,9 @@ MonoBehaviour:
   dangerFillWeight: 50
   dangerMergeWeight: 50
   dangerMergeCap: 4
-  helpThreshold: 30
-  helpExponent: 1.5
-  helpCap: 50
+  helpThreshold: 20
+  helpExponent: 1
+  helpCap: 60
   comfortEnabled: 0
   comfortThreshold: 25
   comfortExponent: 1

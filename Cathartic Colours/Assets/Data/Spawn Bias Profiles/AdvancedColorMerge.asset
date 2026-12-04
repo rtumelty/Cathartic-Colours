@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: AdvancedColorMerge
   m_EditorClassIdentifier: CatharticColours.Core::Data.SpawnBiasProfile
   policy: 1
-  needMeasure: 0
+  needMeasure: 1
   needDepth: 2
   dangerFillWeight: 50
   dangerMergeWeight: 50
   dangerMergeCap: 4
-  helpThreshold: 30
-  helpExponent: 1.5
-  helpCap: 50
+  helpThreshold: 0
+  helpExponent: 1
+  helpCap: 60
   comfortEnabled: 0
   comfortThreshold: 25
   comfortExponent: 1

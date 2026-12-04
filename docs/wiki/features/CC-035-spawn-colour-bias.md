@@ -233,12 +233,26 @@ So spawn colours lean towards what the board needs, by an amount that grows with
   - **Editor script:** a small editor-only assembly, `CatharticColours.SpawnBias.Editor` (`Assets/Editor/SpawnBias/`), creates the profile assets. The build editor assembly references nothing in Core.
   - **Probe:** it reports danger under `Uniform` with the default danger settings, so the field stays useful there. It computes the weights at the indicator's cell, or the centre cell when there is no indicator.
   - **Release builds:** the probe changes are inside the existing development-only `#if`, and `ReleaseBuildProbeTests` pass. `tools/check-probe.ps1` on a release APK runs with the device build at the PR (CC-035.7).
+- **CC-035.6 tuning result** (`tools/spawn-tuning/cc035-6-grid.txt`, 16 profiles, 200 seeded games each, greedy bot):
+  - **Color Merge 4x4:** Uniform ends hopeless in 45.5% of games. The bias lowers that to 10–32%; stronger profiles push more games to the 1000-move cap (up to 51%), which reads as too easy.
+  - **Advanced Color Merge 6x6:** the bot never reaches a hopeless ending, even on Uniform, so this mode can't show a reduction (the stop rule's measure). Ronan judged it on game length and drought instead. Every profile lengthens games (330 moves on Uniform, 456–543 with bias); only the `Local` profiles shorten the longest drought (12.0 to about 9.8 spawns).
+  - **Two-way (comfort)** made no measurable difference: help starts at danger 20 or below and the mean danger at a spawn is about 50, so comfort hardly ever applies.
+  - **Need depth 1 vs 2** gave identical games: the Color Merge and Advanced chains are too short for depth 2 to add a block.
+- **CC-035.6 choice (Ronan, MANUAL 1, 2026-12-04):** the recommended set.
+  - **Advanced Color Merge:** `Local` need, help from danger 0, exponent 1, cap 60 (`local-t0-e1-c60`: 469 moves, drought 9.9, 9% at the move cap).
+  - **Color Merge:** whole-board need, help from danger 20, exponent 1, cap 60 (`t20-e1-c60`: hopeless 24%, 4% at the move cap). So D10's "Color Merge only if it helps" is yes.
+  - **Comfort off; Standard stays `Uniform`.**
+- **CC-035.6, no re-record (minor divergence).** The plan expected the recorded games of the enabled modes to be re-recorded. They don't change: recorded games build their rules with `GameRules.For` (always `Uniform`) or the fixed `RecordedGames.TestBias`, never from `Default.asset`. Turning the profiles on is a configuration change only, so every recorded hash stays as it is.
+- **CC-035.6 tests:** `ShippedSpawnBiasTests` (EditMode) pins the shipped values on `Default.asset`. The PlayMode probe test for an even split now uses Standard, since Advanced Color Merge's slot is no longer empty, and a new test checks that a resumed Advanced game reports `NeedBiased`. The probe test that swaps in its own profile now restores the slot's previous value.
 
 ## Feature test plan
 1. Advanced Color Merge, a long game: when one secondary dominates, its missing primary comes noticeably more often as the board gets tight, but not every time.
 2. Early game, empty board: colours look evenly mixed.
 3. Standard mode: unchanged.
 4. Resume an Advanced game: the bias continues (the probe shows the same weights before and after).
+5. Advanced Color Merge, Magenta-heavy resumed board (CC-035.6): over several spawns Green comes more often than an even split; the probe shows `spawnPolicy` `NeedBiased` and Green with the largest weight. Because the profile is `Local`, the weights depend on the indicator's row and column.
+6. Advanced Color Merge, new game: the first spawns on a near-empty board look evenly mixed; the probe shows danger near 0 and weights close to even.
+7. Color Merge, a long game: when the board fills, the colour it needs comes more often than an even split (probe: `NeedBiased`, the needed colour has the largest weight once danger passes 20).
 
 ## Status log
 - 2026-12-03: Options discussed with Ronan; plan drafted with D1–D10 from his review; CC-067 (#144) created for the drought guard
