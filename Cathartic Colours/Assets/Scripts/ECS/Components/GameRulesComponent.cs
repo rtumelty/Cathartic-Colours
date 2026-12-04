@@ -30,7 +30,17 @@ namespace ECS.Components
                 },
                 SpawnEnabled = config.spawnNextColourSystem
             };
-            return new GameRulesComponent { Rules = GameRules.For(config.gameMode, settings) };
+            var rules = GameRules.For(config.gameMode, settings);
+
+            // CC-035: the mode's spawn bias profile, as it is now. Never saved, so a resume picks up the current one.
+            // An empty slot, or a Uniform profile, leaves the even split.
+            var profile = config.ProfileFor(config.gameMode);
+            if (profile != null && profile.policy == SpawnColorPolicyKind.NeedBiased)
+            {
+                rules.SpawnColor = SpawnColorPolicyKind.NeedBiased;
+                rules.Bias = SpawnBias.Create(profile.ToSettings());
+            }
+            return new GameRulesComponent { Rules = rules };
         }
     }
 }

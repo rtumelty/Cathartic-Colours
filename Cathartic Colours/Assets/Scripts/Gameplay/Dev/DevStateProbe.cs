@@ -97,6 +97,18 @@ namespace Gameplay.Dev
         public int moves;
         public bool gameOver;
         public bool waitingForInput;
+        /// <summary>The spawn colour policy of the running game ("Uniform" or "NeedBiased", CC-035.5); empty with no game.</summary>
+        public string spawnPolicy = "";
+        /// <summary>How much danger the board is in, 0 to 100, as the colour policy measures it; -1 with no game or rules.</summary>
+        public int danger = -1;
+        /// <summary>The weights the next spawn's colour is drawn with, (1, 1, 1) under Uniform; zeros with no game or rules.</summary>
+        public ProbeWeights spawnWeights = new ProbeWeights();
+    }
+
+    [Serializable]
+    public class ProbeWeights
+    {
+        public int red, green, blue;
     }
 
     [Serializable]
@@ -188,7 +200,45 @@ namespace Gameplay.Dev
                 game.score = scoreQuery.GetSingleton<ScoreComponent>().TotalScore;
             if (modeQuery.CalculateEntityCount() == 1)
                 game.mode = modeQuery.GetSingleton<GameModeComponent>().Mode.ToString();
+
+            using var rulesQuery = em.CreateEntityQuery(ComponentType.ReadOnly<GameRulesComponent>());
+            if (rulesQuery.CalculateEntityCount() == 1)
+                CaptureSpawn(game, rulesQuery.GetSingleton<GameRulesComponent>().Rules, grid.Width, grid.Height, blocks);
             return game;
+        }
+
+        /// <summary>
+        /// Fills the spawn colour fields (CC-035.5) from the rules and the board, with the same calls the colour
+        /// policy makes. The weights are for the cell of the current next-colour indicator if the board has one, else
+        /// the centre cell (<c>Width / 2 + Height / 2 * Width</c>, where a new game puts its first indicator), because
+        /// only the Local need measure looks at the cell.
+        /// </summary>
+        public static void CaptureSpawn(ProbeGame game, in GameRules rules, int width, int height, NativeArray<BlockComponent> blocks)
+        {
+            if (width <= 0 || height <= 0)
+                return;
+            var board = new BoardState(width, height, Allocator.Temp);
+            int cell = width / 2 + height / 2 * width;
+            bool foundIndicator = false;
+            foreach (var b in blocks)
+            {
+                if (!board.InBounds(b.GridPosition))
+                    continue;
+                board[b.GridPosition] = b.ToSimulationBlock();
+                if (b.IsNextColorIndicator && !foundIndicator)
+                {
+                    cell = board.IndexOf(b.GridPosition);
+                    foundIndicator = true;
+                }
+            }
+
+            game.spawnPolicy = rules.SpawnColor.ToString();
+            // Under Uniform the bias settings are empty, so show danger by the default measure to stay informative.
+            var dangerSettings = rules.Bias.HasCurves ? rules.Bias.Settings.Danger : DangerSettings.Default;
+            game.danger = BoardDanger.Percent(rules, board, dangerSettings);
+            var weights = SpawnColorPolicies.Weights(rules, board, cell);
+            game.spawnWeights = new ProbeWeights { red = weights.x, green = weights.y, blue = weights.z };
+            board.Dispose();
         }
 
         /// <summary>The view of the board (CC-049); present is false without a renderer, a camera or a game.</summary>

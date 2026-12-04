@@ -12,6 +12,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
 
 namespace Gameplay.Tests
 {
@@ -231,6 +232,82 @@ namespace Gameplay.Tests
             {
                 Directory.Delete(folder, true);
             }
+        }
+
+        // ---- CC-035.5: spawn colour fields
+
+        static NativeArray<BlockComponent> MagentaHeavyBoard() => new NativeArray<BlockComponent>(new[]
+        {
+            B(BlockColor.Magenta, BlockSize.Large, 0, 3), B(BlockColor.Magenta, BlockSize.Large, 1, 3), B(BlockColor.Magenta, BlockSize.Large, 2, 3),
+            B(BlockColor.Magenta, BlockSize.Large, 0, 2), B(BlockColor.Magenta, BlockSize.Large, 1, 2), B(BlockColor.Red, BlockSize.Small, 2, 2),
+            B(BlockColor.Blue, BlockSize.Medium, 0, 1)
+        }, Allocator.Temp);
+
+        [Test]
+        public void CaptureSpawn_Uniform_ReportsEvenWeightsAndTheBoardsDanger()
+        {
+            using var blocks = MagentaHeavyBoard();
+            var game = new ProbeGame();
+
+            DevStateProbe.CaptureSpawn(game, GameRules.For(GameMode.AdvancedColorMerge, StepSettings.Default), 4, 4, blocks);
+
+            Assert.AreEqual("Uniform", game.spawnPolicy);
+            Assert.AreEqual(1, game.spawnWeights.red);
+            Assert.AreEqual(1, game.spawnWeights.green);
+            Assert.AreEqual(1, game.spawnWeights.blue);
+            Assert.Greater(game.danger, 0);
+            Assert.LessOrEqual(game.danger, 100);
+        }
+
+        [Test]
+        public void CaptureSpawn_NeedBiased_ReportsTheWeightsThePolicyWouldDrawWith()
+        {
+            var profile = ScriptableObject.CreateInstance<Data.SpawnBiasProfile>();
+            profile.helpThreshold = 0;
+            profile.helpExponent = 0f;
+            profile.helpCap = 100;
+            var config = ScriptableObject.CreateInstance<Data.GameConfiguration>();
+            config.gameMode = GameMode.AdvancedColorMerge;
+            config.advancedColorMergeSpawnBias = profile;
+            var rules = GameRulesComponent.From(config).Rules;
+            using var blocks = MagentaHeavyBoard();
+            var game = new ProbeGame();
+
+            DevStateProbe.CaptureSpawn(game, rules, 4, 4, blocks);
+
+            Assert.AreEqual("NeedBiased", game.spawnPolicy);
+            Assert.Greater(game.spawnWeights.green, game.spawnWeights.red);
+            Assert.Greater(game.spawnWeights.green, game.spawnWeights.blue);
+            Object.DestroyImmediate(config);
+            Object.DestroyImmediate(profile);
+        }
+
+        [Test]
+        public void CaptureSpawn_WithNoGame_LeavesTheDefaults()
+        {
+            var game = new ProbeGame();
+
+            Assert.AreEqual("", game.spawnPolicy);
+            Assert.AreEqual(-1, game.danger);
+            Assert.AreEqual(0, game.spawnWeights.red + game.spawnWeights.green + game.spawnWeights.blue);
+        }
+
+        [Test]
+        public void SpawnFields_AreInTheSerialisedState()
+        {
+            var state = new ProbeState();
+            state.game.spawnPolicy = "NeedBiased";
+            state.game.danger = 42;
+            state.game.spawnWeights = new ProbeWeights { red = 3, green = 5, blue = 7 };
+
+            var back = JsonUtility.FromJson<ProbeState>(JsonUtility.ToJson(state));
+
+            Assert.AreEqual("NeedBiased", back.game.spawnPolicy);
+            Assert.AreEqual(42, back.game.danger);
+            Assert.AreEqual(3, back.game.spawnWeights.red);
+            Assert.AreEqual(5, back.game.spawnWeights.green);
+            Assert.AreEqual(7, back.game.spawnWeights.blue);
+            StringAssert.Contains("\"spawnWeights\"", JsonUtility.ToJson(state));
         }
     }
 }

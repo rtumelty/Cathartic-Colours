@@ -226,6 +226,13 @@ So spawn colours lean towards what the board needs, by an amount that grows with
     - **Drought:** about the same as Uniform in every mode.
     - **Why the bias barely shows:** the mean danger at a spawn is about 50. With threshold 30, exponent 1.5 and cap 50, help at danger 50 is only about 8%, so the starting profiles lean very little.
     - **For CC-035.6:** tuning will look at lower exponents and thresholds and higher caps. Advanced Color Merge needs a measure that separates profiles for this bot (for example drought or game length), or a judgement call. Both are raised at MANUAL 1.
+- **CC-035.5 specifics** (minor):
+  - **Slots:** three named slots on `GameConfiguration` (`standardSpawnBias`, `colorMergeSpawnBias` and `advancedColorMergeSpawnBias`) with `ProfileFor(GameMode)`.
+  - **Policy:** a profile whose policy is `Uniform` counts as an empty slot.
+  - **Presets:** `LoadPreset` copies only a preset's non-empty slots, through `CopySpawnBiasSlotsFrom`, which can be tested without UI. So CC-035.6 sets the tuned profile on `Default.asset`, which the menu and the resume path both copy.
+  - **Editor script:** a small editor-only assembly, `CatharticColours.SpawnBias.Editor` (`Assets/Editor/SpawnBias/`), creates the profile assets. The build editor assembly references nothing in Core.
+  - **Probe:** it reports danger under `Uniform` with the default danger settings, so the field stays useful there. It computes the weights at the indicator's cell, or the centre cell when there is no indicator.
+  - **Release builds:** the probe changes are inside the existing development-only `#if`, and `ReleaseBuildProbeTests` pass. `tools/check-probe.ps1` on a release APK runs with the device build at the PR (CC-035.7).
 
 ## Feature test plan
 1. Advanced Color Merge, a long game: when one secondary dominates, its missing primary comes noticeably more often as the board gets tight, but not every time.

@@ -23,6 +23,38 @@ namespace Data
         [SerializeField] public int tier3Points = 100;  // High complexity merges
         [SerializeField] public int tier4Points = 200;  // Special/rare merges
 
+        [Header("Spawn colour bias (CC-035)")]
+        [Tooltip("Empty means an even split, as before. Never saved: a resumed game uses the slot as it is now.")]
+        public SpawnBiasProfile standardSpawnBias;
+        [Tooltip("Empty means an even split, as before.")]
+        public SpawnBiasProfile colorMergeSpawnBias;
+        [Tooltip("Empty means an even split, as before.")]
+        public SpawnBiasProfile advancedColorMergeSpawnBias;
+
+        /// <summary>The spawn bias profile in the slot for <paramref name="mode"/>; null (an even split) when the slot is empty.</summary>
+        public SpawnBiasProfile ProfileFor(GameMode mode)
+        {
+            return mode switch
+            {
+                GameMode.Standard => standardSpawnBias,
+                GameMode.ColorMerge => colorMergeSpawnBias,
+                GameMode.AdvancedColorMerge => advancedColorMergeSpawnBias,
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Copies each non-empty spawn bias slot of <paramref name="source"/> into this configuration. An empty slot
+        /// in the source leaves this configuration's profile alone, so a preset without a profile never wipes one.
+        /// </summary>
+        public void CopySpawnBiasSlotsFrom(GameConfiguration source)
+        {
+            if (source == null) return;
+            if (source.standardSpawnBias != null) standardSpawnBias = source.standardSpawnBias;
+            if (source.colorMergeSpawnBias != null) colorMergeSpawnBias = source.colorMergeSpawnBias;
+            if (source.advancedColorMergeSpawnBias != null) advancedColorMergeSpawnBias = source.advancedColorMergeSpawnBias;
+        }
+
         public int GetPointsForTier(ScoreTier tier)
         {
             return tier switch

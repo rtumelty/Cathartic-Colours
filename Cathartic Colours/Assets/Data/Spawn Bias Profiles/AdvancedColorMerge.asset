@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ea49e080aead2947894b09c3ba6dbc8, type: 3}
+  m_Name: AdvancedColorMerge
+  m_EditorClassIdentifier: CatharticColours.Core::Data.SpawnBiasProfile
+  policy: 1
+  needMeasure: 0
+  needDepth: 2
+  dangerFillWeight: 50
+  dangerMergeWeight: 50
+  dangerMergeCap: 4
+  helpThreshold: 30
+  helpExponent: 1.5
+  helpCap: 50
+  comfortEnabled: 0
+  comfortThreshold: 25
+  comfortExponent: 1
+  comfortCap: 30

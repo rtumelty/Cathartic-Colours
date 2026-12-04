@@ -37,6 +37,20 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 
 `GetPointsForTier(ScoreTier)` maps a tier to those values (0 for `None`). Since CC-006.3 the game scores through `GameRulesComponent` (since CC-008.3, built from these fields at game start or resume by `GameRulesComponent.From`; before that, `ScoringConfigComponent`) instead, and `GetPointsForTier` has no callers.
 
+**Spawn colour bias (since CC-035.5).** The header "Spawn colour bias (CC-035)" holds one `SpawnBiasProfile` slot per mode: `standardSpawnBias`, `colorMergeSpawnBias` and `advancedColorMergeSpawnBias`. `ProfileFor(GameMode)` reads a slot. An empty slot means the even colour split, as before.
+- `GameRulesComponent.From` reads the slot for `gameMode`. If the slot holds a profile whose policy is `NeedBiased`, `From` sets `GameRules.SpawnColor` and builds `GameRules.Bias` with `SpawnBias.Create(profile.ToSettings())`. An empty slot or a `Uniform` profile leaves the even split.
+- The profile is read on every start and resume and is never saved, the same as tier points. A resumed game uses the slot as it is now.
+- `CopySpawnBiasSlotsFrom` copies only the preset's non-empty slots, so a preset without a profile never wipes one.
+
+**`SpawnBiasProfile`** (`Assets/Scripts/Data/SpawnBiasProfile.cs`, ScriptableObject, menu `CatharticColors/Spawn Bias Profile`) holds:
+- the policy (`Uniform` or `NeedBiased`);
+- need: the measure (`MergePotential` or `Local`) and the depth (0 to 2);
+- danger: the fill weight, the merge weight and the merge cap;
+- help: the threshold, exponent and cap;
+- comfort: on or off, with its threshold, exponent and cap.
+
+Its defaults match the simulation's defaults. What each value does is in [merge rules](merge-rules.md) and the [CC-035 feature page](../features/CC-035-spawn-colour-bias.md).
+
 ### ColorProfile
 `[CreateAssetMenu(fileName = "ColorProfile", menuName = "CatharticColors/ColorProfile")]` (`Assets/Scripts/Data/ColorProfile.cs`).
 
@@ -58,9 +72,12 @@ Found by matching the `.cs.meta` guids of the two scripts against `m_Script` in 
 | `Assets/Data/Game Configs/Standard_6x6.asset` | GameConfiguration | Standard, 6x6, spawn on |
 | `Assets/Data/Game Configs/ColorMerge_4x4.asset` | GameConfiguration | Color Merge, 4x4, spawn on |
 | `Assets/Data/Game Configs/AdvancedColorMerge_6x6.asset` | GameConfiguration | Advanced Color Merge, 6x6, spawn on |
+| `Assets/Data/Spawn Bias Profiles/AdvancedColorMerge.asset`, `ColorMerge.asset` | SpawnBiasProfile | Default values, policy `NeedBiased`. Not yet in any slot (CC-035.6 assigns the tuned one). Created by `CatharticColours.SpawnBias.SpawnBiasProfileAssets.CreateDefaultProfiles` (`-executeMethod` or menu `CatharticColors/Create Default Spawn Bias Profiles`), which never overwrites an existing file |
 | `Assets/Data/Color Profiles/DefaultColorProfile.asset` | ColorProfile | background (0.827, 0.827, 0.827), grid background (0.663, 0.663, 0.663), `uiTreeAsset` = `Assets/UI/GameUI.uxml`; Red (1, 0.15, 0.2), Green (0.2, 1, 0.35), Blue (0.15, 0.35, 1), Yellow (1, 0.922, 0.016), Magenta (1, 0.2, 0.95) (the neon palette since CC-018.3, ADR-008), Cyan (0,1,1), White (1,1,1), None transparent |
 
 None of the four configuration assets serializes the `tier*Points` fields, so they take the field defaults (10 / 50 / 100 / 200).
+
+Where a spawn bias profile has to go: the menu's `defaultConfiguration` is `Default.asset`. `GameManager.Initialize` makes a runtime copy of it, and the resume path instantiates that copy as its template. So a profile set on `Default.asset` covers new games and resumes. The presets' slots are empty, so picking a preset keeps the profile set on `Default.asset` (CC-035.5).
 
 Wiring:
 - `MainMenu.unity`: `MainMenuController.defaultConfiguration` = `Default.asset`, `defaultColorProfile` = `DefaultColorProfile.asset`, `presetConfigurations` = AdvancedColorMerge_6x6, ColorMerge_4x4, Standard_6x6 (in that order), `gameSceneName` = "Gameplay scene" (matches `Assets/Scenes/Gameplay scene.unity`; the field's code default is the same since CC-025).
@@ -94,7 +111,7 @@ Wiring:
    - mode dropdown ("Standard", "Color Merge", "Advanced Color Merge") sets `gameMode`;
    - sliders set `gridWidth` and `gridHeight` (range 4 to 10 in `Assets/UI/MainMenu.uxml`);
    - the "Next colour indicator" toggle (`spawn-toggle`, since CC-027) sets `spawnNextColourSystem`;
-   - the preset dropdown ("Custom" plus each preset asset's name) calls `LoadPreset`, which copies every gameplay field of the preset (`gameMode`, `gridWidth`, `gridHeight`, `spawnNextColourSystem`, `tier1Points` to `tier4Points`) into the menu's runtime copy and refreshes the controls (including the toggle).
+   - the preset dropdown ("Custom" plus each preset asset's name) calls `LoadPreset`, which copies every gameplay field of the preset (`gameMode`, `gridWidth`, `gridHeight`, `spawnNextColourSystem`, `tier1Points` to `tier4Points`, and since CC-035.5 any non-empty spawn bias slot) into the menu's runtime copy and refreshes the controls (including the toggle).
    The menu does not expose the tier points or the colour profile.
 3. **New game.** `StartGame` calls `GameManager.UseMenuConfiguration()` (so a new game after a resume uses the menu's settings), then `SceneManager.LoadScene(gameSceneName)`.
 4. **Gameplay scene.** `GameRenderer.Awake` registers itself in `GameManager` and calls `LoadConfigs`, which initializes `GameManager` from the prefab's fallback assets if the menu was skipped (for example when running the gameplay scene directly in the editor). `GameRenderer.Start` calls `SetupUI` (camera background from the profile, then `GameUIManager.SetupUI`, which assigns `ActiveColorProfile.UITreeAsset` to its `UIDocument`) and `InitializeGame`.

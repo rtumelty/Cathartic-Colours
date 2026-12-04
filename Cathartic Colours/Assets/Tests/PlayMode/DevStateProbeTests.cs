@@ -7,7 +7,9 @@ using Gameplay.Dev;
 using NUnit.Framework;
 using Simulation;
 using TestSupport;
+using UnityEngine;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace PlayModeTests
 {
@@ -42,6 +44,55 @@ namespace PlayModeTests
 
             Assert.IsTrue(state.audio.Any(a => a.EndsWith(" event:/Block_Move")), "The move event was recorded: " + string.Join(", ", state.audio));
             Assert.IsTrue(state.audio.Any(a => a.EndsWith(" event:/Block_Merge_Small")), "The merge event was recorded: " + string.Join(", ", state.audio));
+        }
+
+        // CC-035.5: a resumed game takes the profile in the configuration's slot for its mode, and the probe shows the weights.
+        [UnityTest]
+        public IEnumerator Probe_ShowsTheSpawnWeightsOfAResumedGame_WithAProfileInTheAdvancedSlot()
+        {
+            var profile = ScriptableObject.CreateInstance<Data.SpawnBiasProfile>();
+            profile.policy = SpawnColorPolicyKind.NeedBiased;
+            profile.helpThreshold = 0;
+            profile.helpExponent = 0f;
+            profile.helpCap = 100;
+            var menuConfiguration = (Data.GameConfiguration)null;
+            try
+            {
+                Driver.WriteSave("Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
+                yield return Driver.OpenMenu();
+                yield return GameDriver.WaitUntil(() => Driver.IsShown("resume-game-button"), "the Resume button to show");
+                menuConfiguration = GameManager.MenuConfiguration; // a runtime copy of Default.asset, so the asset is never touched
+                menuConfiguration.advancedColorMergeSpawnBias = profile;
+                yield return Driver.Click("resume-game-button");
+                yield return Driver.WaitForGameplay();
+
+                var game = DevStateProbe.Capture("spawn-test").game;
+
+                Assert.IsTrue(game.present);
+                Assert.AreEqual("NeedBiased", game.spawnPolicy);
+                Assert.Greater(game.danger, 0, "Danger");
+                Assert.Greater(game.spawnWeights.green, game.spawnWeights.red, "Green over Red: " + JsonUtility.ToJson(game.spawnWeights));
+                Assert.Greater(game.spawnWeights.green, game.spawnWeights.blue, "Green over Blue: " + JsonUtility.ToJson(game.spawnWeights));
+            }
+            finally
+            {
+                if (menuConfiguration != null)
+                    menuConfiguration.advancedColorMergeSpawnBias = null; // leave the configuration as it was
+                Object.DestroyImmediate(profile);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Probe_ShowsAnEvenSplit_WhenTheModesSlotIsEmpty()
+        {
+            yield return Driver.ResumeWith("Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
+
+            var game = DevStateProbe.Capture("spawn-uniform").game;
+
+            Assert.AreEqual("Uniform", game.spawnPolicy);
+            Assert.AreEqual(1, game.spawnWeights.red);
+            Assert.AreEqual(1, game.spawnWeights.green);
+            Assert.AreEqual(1, game.spawnWeights.blue);
         }
     }
 }

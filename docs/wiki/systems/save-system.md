@@ -52,7 +52,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`). Frame
 
 **Indicator colour (since CC-007).** An indicator's `color` is the colour it will become (Red, Green or Blue), so a resumed indicator keeps it and resolves into it. Before CC-007 every indicator was saved White, which still means a **wildcard**: it loads as it is and draws its colour on the next move, as it would have. So old saves need no conversion and the save version is unchanged ([CC-007](https://github.com/rtumelty/Cathartic-Colours/issues/19), [merge rules](merge-rules.md#spawning)).
 
-Not saved: tier points and any other `GameConfiguration` fields beyond the four above (they come from the current runtime copy on resume), pending event entities, the pending `MoveDirectionComponent`, and `GameStateComponent.LastMoveDirection` (presentation only).
+Not saved: tier points, the spawn bias profiles (CC-035.5: a resume uses the mode's current profile), and any other `GameConfiguration` fields beyond the four above (they come from the current runtime copy on resume), pending event entities, the pending `MoveDirectionComponent`, and `GameStateComponent.LastMoveDirection` (presentation only).
 
 ### `SaveGameManager`
 `Assets/Scripts/SaveSystem/SaveGameManager.cs` (`static class`, namespace `SaveSystem`).
