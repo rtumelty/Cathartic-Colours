@@ -15,6 +15,8 @@
 #   tap <element-name | x,y>       Tap a visible UI element by name (centre of its rectangle), or a screen point
 #   swipe up|down|left|right       From the screen centre; [-Distance 600] [-DurationMs 150]. Up = finger moves up the screen
 #   key back|home                  The only two keys this script will ever send
+#   tilt <x> <y> | tilt off        Hold the camera's tilt at x, y degrees (the probe's override, so screenshots are repeatable),
+#                                  or give it back to the phone. Prints the tilt, the override and the sensor source (CC-059.3)
 #   screenshot <name>              Save screenshots\<name>.png (binary-safe)
 #   logcat [-Tag Unity]            Save logcat.txt for the run, from the first launch of the run if one was recorded
 #   save-backup                    Stop the app and copy its savegame* files to <run>\save-backup\ (refuses to overwrite one)
@@ -35,6 +37,7 @@
 param(
     [Parameter(Position = 0)][string]$Command,
     [Parameter(Position = 1)][string]$Target,
+    [Parameter(Position = 2)][string]$Extra,
     [string]$Run,
     [string]$Serial,
     [string]$Package = 'com.catharticcolours.game',
@@ -63,7 +66,7 @@ $Utf8 = New-Object Text.UTF8Encoding($false)
 function Show-Usage {
     Write-Host 'Usage: tools\device.ps1 <command> [arg] [-Run <dir>] [-Serial <id>] [-Package <id>]'
     Write-Host '  commands: new-run [name] | install [apk] | launch | stop | state | tap <name|x,y> | swipe up|down|left|right'
-    Write-Host '            key back|home | screenshot <name> | logcat [-Tag Unity] | save-backup | save-restore | wait-for <scene|element>'
+    Write-Host '            key back|home | tilt <x> <y>|off | screenshot <name> | logcat [-Tag Unity] | save-backup | save-restore | wait-for <scene|element>'
     Write-Host '  options:  -Distance 600 -DurationMs 150 -TimeoutSeconds 15 -Force (save-backup only)'
 }
 
@@ -298,7 +301,7 @@ function Get-SaveFileNames {
 }
 
 # 0. Arguments.
-$commands = @('new-run', 'install', 'launch', 'stop', 'state', 'tap', 'swipe', 'key', 'screenshot', 'logcat', 'save-backup', 'save-restore', 'wait-for')
+$commands = @('new-run', 'install', 'launch', 'stop', 'state', 'tap', 'swipe', 'key', 'tilt', 'screenshot', 'logcat', 'save-backup', 'save-restore', 'wait-for')
 if ([string]::IsNullOrWhiteSpace($Command) -or $commands -notcontains $Command) {
     Show-Usage
     exit 2
@@ -307,7 +310,7 @@ if ($Package -ne $GameId -and $Package -ne $TestAppId) {
     Write-Host "Refusing -Package ${Package}: only $GameId and $TestAppId are allowed." -ForegroundColor Red
     exit 2
 }
-$needsTarget = @('tap', 'swipe', 'key', 'screenshot', 'wait-for')
+$needsTarget = @('tap', 'swipe', 'key', 'tilt', 'screenshot', 'wait-for')
 if ($needsTarget -contains $Command -and [string]::IsNullOrWhiteSpace($Target)) {
     Show-Usage
     exit 2
@@ -319,6 +322,14 @@ if (-not (Test-Path -LiteralPath $Adb -PathType Leaf)) {
 Start-AdbServer
 if ($Command -eq 'swipe' -and @('up', 'down', 'left', 'right') -notcontains $Target) { Show-Usage; exit 2 }
 if ($Command -eq 'key' -and @('back', 'home') -notcontains $Target) { Show-Usage; exit 2 }
+$TiltRequest = $null
+if ($Command -eq 'tilt') {
+    $number = '-?\d+(\.\d+)?'
+    if ($Target -eq 'off' -and [string]::IsNullOrWhiteSpace($Extra)) { $TiltRequest = 'tilt off' }
+    elseif ($Target -match "^($number),($number)$") { $TiltRequest = "tilt $($Matches[1]) $($Matches[3])" }
+    elseif ($Target -match "^$number$" -and $Extra -match "^$number$") { $TiltRequest = "tilt $Target $Extra" }
+    else { Show-Usage; exit 2 }
+}
 if ($Command -eq 'screenshot' -and $Target -notmatch '^[A-Za-z0-9._-]+$') {
     Write-Host 'Screenshot names may only use letters, digits, dot, dash and underscore.' -ForegroundColor Red
     exit 2
@@ -466,6 +477,24 @@ switch ($Command) {
         if ($r.Code -ne 0) { Complete-Step $false "input keyevent failed: $($r.Output)" }
         Start-Sleep -Milliseconds 500
         Complete-Step $true "Sent $code"
+    }
+
+    'tilt' {
+        # The probe applies the request, and the camera follows on the next frame, so ask again for the state it then reports.
+        $first = Join-Path $RunDir "state-$Step-request.json"
+        $answer = Get-ProbeState -Id $TiltRequest -OutFile $first
+        if ($null -eq $answer) { Complete-Step $false 'No answer from the state probe. The app may not be running, or may not be a development build.' }
+        Start-Sleep -Milliseconds 400
+        $stateFile = Join-Path $RunDir "state-$Step.json"
+        $state = Get-ProbeState -Id $StepId -OutFile $stateFile
+        if ($null -eq $state) { Complete-Step $false 'No answer from the state probe after the tilt request.' }
+        Save-StateLatest $stateFile
+        $t = Get-Prop $state 'tilt'
+        if ($null -eq $t -or (Get-Prop $t 'present' $false) -ne $true) { Complete-Step $false 'The probe reports no tilt: is the game scene showing?' }
+        $summary = "{0}: tilt {1:N1}, {2:N1}; override {3}; tilt enabled {4}; sensor {5}; phone {6:N1}, {7:N1}" -f $TiltRequest,
+            (Get-Prop $t 'x' 0), (Get-Prop $t 'y' 0), (Get-Prop $t 'overrideActive' $false), (Get-Prop $t 'enabled' $false),
+            (Get-Prop $t 'source' '?'), (Get-Prop $t 'phoneX' 0), (Get-Prop $t 'phoneY' 0)
+        Complete-Step $true $summary
     }
 
     'screenshot' {

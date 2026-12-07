@@ -141,6 +141,12 @@ Approval stop after each one, as usual.
   - The camera's field of view and the tilt clamp are `BoardStyle` fields now (`cameraFieldOfView` 30°, `tiltMaxDegrees` 10°), because the fit needs the clamp before CC-059.3 adds the rest of the tilt settings.
   - `GameRenderer.FitFor` gives the test driver the game's own fit. The background quad is sized from the frustum with 10% overscan.
   - **Width check (stop rule):** on a phone the board is 1–7% narrower than the orthographic fit across 15°–60°. The narrowest is a 5x7 board at 60°, at 92.8%. That is inside the 10% limit.
+- **CC-059.3 (minor, implementation specifics):**
+  - **Phone angles come from the direction of gravity in the phone's frame**, from the attitude sensor or the gravity sensor. Both sensors are turned on while the gameplay scene runs. The attitude reading is used only when it agrees with gravity about which way is down (within about 60°), to guard against a convention mismatch that can't be checked without the phone.
+  - **Limitation:** gravity can't see a turn about the phone's vertical axis while it is upright, like a door. Side to side responds to lowering one edge of the phone. If that feels dead on the S23, a follow-up can turn the camera from the attitude sensor's own rotation instead.
+  - The test and device override (`GameRenderer.TiltOverride`, probe request `tilt <x> <y>` / `tilt off`, `device.ps1 tilt`) applies even when `tiltEnabled` is off, because it isn't the player's tilt.
+  - `TiltSensor.TestReading` is a static test hook that stands in for the phone, reset in TearDown like the CC-059.1 hooks.
+  - **Finding, not changed:** the player settings allow auto-rotation to landscape (all four orientation flags on), although the default orientation is portrait. The tilt maths works in either, because the Input System compensates the sensors for screen orientation.
 
 ## Feature test plan
 1. Start a new game, resume one, and restart: the board appears already framed, with a short fade and never off-centre.

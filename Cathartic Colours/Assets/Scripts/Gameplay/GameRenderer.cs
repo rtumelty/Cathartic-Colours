@@ -150,6 +150,7 @@ namespace Gameplay
             SetupUI(); 
             SubscribeToUIEvents();
             SetupLook();
+            SetupTilt();
             InitializeGame();
             HoldBoardUntilFitted();
         }
@@ -553,6 +554,7 @@ namespace Gameplay
                 var uiManager = PresentationRegistry.ActiveGameUIManager;
                 FitCamera(0f, 0f, uiManager != null ? uiManager.GridMarginInPixels : Vector4.zero);
             }
+            UpdateTilt();
             gameOverPanelReady = true; // UpdateVisuals holds it back while the game-over sequence runs
             UpdateVisuals();
             UpdateFade();
@@ -1193,16 +1195,69 @@ namespace Gameplay
 
         private const float DefaultFieldOfView = 30f;
         private const float DefaultTiltMaxDegrees = 10f;
+        private const float DefaultTiltSmoothingSeconds = 0.12f;
+        private const float DefaultTiltDriftSeconds = 3f;
         private const float BackgroundOverscan = 1.1f;
 
         private CameraFitResult cameraFit;
-        private Vector2 cameraTilt; // degrees; straight on until the phone's tilt turns the camera (CC-059.3)
+        private Vector2 cameraTilt; // degrees; set every frame by UpdateTilt from the phone's tilt (CC-059.3)
+        private readonly CameraTilt tiltController = new CameraTilt(DefaultTiltMaxDegrees, DefaultTiltSmoothingSeconds, DefaultTiltDriftSeconds);
+        private TiltSensor tiltSensor;
 
         /// <summary>The camera's current fit (CC-059.2; read by tests and, later, the tilt).</summary>
         public CameraFitResult CurrentFit => cameraFit;
 
         /// <summary>The camera's tilt in degrees, x about the board's horizontal axis and y about its vertical axis.</summary>
         public Vector2 CameraTilt => cameraTilt;
+
+        /// <summary>The tilt maths (rest angle, drift, smoothing, clamp, override); read by tests and the probe (CC-059.3).</summary>
+        public CameraTilt TiltController => tiltController;
+
+        /// <summary>The phone's sensor reader; null before the scene has started (CC-059.3).</summary>
+        public TiltSensor TiltSensor => tiltSensor;
+
+        /// <summary>
+        /// A tilt that takes priority over the phone (degrees; null = follow the phone). A test and device tool: tests
+        /// and the probe's <c>tilt</c> request set it so screenshots and checks are repeatable. It applies even when
+        /// <see cref="BoardStyle.tiltEnabled"/> is off, because it is not the player's tilt. Tests put it back to null.
+        /// </summary>
+        public Vector2? TiltOverride
+        {
+            get => tiltController.Override;
+            set => tiltController.Override = value;
+        }
+
+        // The sensor reader lives only as long as the gameplay scene: it turns the phone's sensors on and off with itself.
+        private void SetupTilt()
+        {
+            tiltSensor = GetComponent<TiltSensor>();
+            if (tiltSensor == null) tiltSensor = gameObject.AddComponent<TiltSensor>();
+        }
+
+        // Each frame: the phone's reading becomes the tilt, and the camera sits at the fitted pose for it. The shake
+        // adds on top of that rest pose, so the rest follows the tilt while a shake runs (D5).
+        private void UpdateTilt()
+        {
+            if (!cameraFitted || mainCamera == null) return;
+            if (boardStyle != null)
+            {
+                tiltController.MaxDegrees = boardStyle.tiltMaxDegrees;
+                tiltController.SmoothingSeconds = boardStyle.tiltSmoothingSeconds;
+                tiltController.DriftSeconds = boardStyle.tiltDriftSeconds;
+            }
+            bool enabled = boardStyle == null || boardStyle.tiltEnabled;
+            Vector2? angles = tiltSensor != null ? tiltSensor.Sample() : null;
+            cameraTilt = tiltController.Step(angles, enabled, Time.unscaledDeltaTime);
+
+            Vector3 rest = cameraFit.PositionAt(cameraTilt);
+            mainCamera.transform.rotation = cameraFit.RotationAt(cameraTilt);
+            if (cameraShaking)
+            {
+                cameraRest = rest;
+                rest += new Vector3(cameraShakeOffset.x, cameraShakeOffset.y, 0f);
+            }
+            mainCamera.transform.position = rest;
+        }
 
         // Frames the board in the screen area between the header and the footer (CameraFit.Perspective).
         private void FitCamera(float headerHeight, float footerHeight, Vector4 gridMarginInPixels)
