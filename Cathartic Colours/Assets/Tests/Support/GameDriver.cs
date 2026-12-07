@@ -726,14 +726,18 @@ namespace TestSupport
             if (camera != null)
             {
                 var savedTarget = camera.targetTexture;
+                bool savedOrthographic = camera.orthographic;
                 var savedSize = camera.orthographicSize;
-                var savedPosition = camera.transform.position;
+                var savedFieldOfView = camera.fieldOfView;
+                camera.transform.GetPositionAndRotation(out var savedPosition, out var savedRotation);
                 camera.targetTexture = cameraTarget;
                 FrameBoardForEditorShot(camera, width, height);
                 camera.Render();
                 camera.targetTexture = savedTarget;
+                camera.orthographic = savedOrthographic;
                 camera.orthographicSize = savedSize;
-                camera.transform.position = savedPosition;
+                camera.fieldOfView = savedFieldOfView;
+                camera.transform.SetPositionAndRotation(savedPosition, savedRotation);
                 board = Read(cameraTarget, width, height);
             }
             RenderTexture.ReleaseTemporary(cameraTarget);
@@ -786,10 +790,8 @@ namespace TestSupport
             float headerHeight = header != null ? header.worldBound.yMax : 0;
             float footerHeight = footer != null ? screenHeight - footer.worldBound.yMin : 0;
             var margin = uiManager.GridMarginInPixels;
-            var fit = CameraFit.Orthographic(GridWidth, GridHeight, renderer.cellSize, renderer.cellSpacing,
-                screenWidth, screenHeight, headerHeight, footerHeight, margin);
-            camera.orthographicSize = fit.OrthographicSize;
-            camera.transform.position = fit.Position;
+            // The game's own fit (CC-059.2) for the panel's size, at the game's current tilt.
+            renderer.FitFor(screenWidth, screenHeight, headerHeight, footerHeight, margin).ApplyTo(camera, renderer.CameraTilt);
         }
 
         /// <summary>FMOD event paths raised since the last call (recorded before AudioSystem plays them).</summary>

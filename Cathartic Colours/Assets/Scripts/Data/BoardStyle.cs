@@ -259,6 +259,19 @@ namespace Data
         [Tooltip("The board isn't drawn until the camera has been fitted to the screen. Seconds it then takes to fade in (0 = at once).")]
         [Min(0f)] public float boardFadeInSeconds = 0.15f;
 
+        [Header("Camera (CC-059.2, ADR-010)")]
+        [Tooltip("Vertical field of view of the perspective camera, in degrees. Smaller is flatter: the camera stands further back.")]
+        [Range(5f, 90f)] public float cameraFieldOfView = 30f;
+        [Tooltip("Largest tilt of the view on each axis, in degrees. The camera is fitted so the board stays inside the free area at every tilt up to this.")]
+        [Range(0f, 30f)] public float tiltMaxDegrees = 10f;
+        [Tooltip("How far in front of the grid the back of the tiles sits, in cells. Small keeps the tiles on their cells under perspective; too small lets a tile flipping in dip behind the grid.")]
+        [Min(0f)] public float tileLift = 0.15f;
+
+        /// <summary>The thickest tile's thickness, in cells (the tile depth times the largest size's scale and depth multiplier).</summary>
+        public float MaxTileThickness =>
+            tileDepth * Mathf.Max(smallTile.scale * smallTile.depthMultiplier,
+                Mathf.Max(mediumTile.scale * mediumTile.depthMultiplier, largeTile.scale * largeTile.depthMultiplier));
+
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch
         {

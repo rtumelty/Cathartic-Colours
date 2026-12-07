@@ -75,9 +75,9 @@ namespace PlayModeTests
         {
             var camera = Camera.main;
             var margin = PresentationRegistry.ActiveGameUIManager.GridMarginInPixels;
-            var expected = CameraFit.Orthographic(Driver.GridWidth, Driver.GridHeight, Game.cellSize, Game.cellSpacing,
-                Screen.width, Screen.height, 0f, 0f, margin);
-            Assert.AreEqual(expected.OrthographicSize, camera.orthographicSize, 1e-4f);
+            var expected = Game.FitFor(Screen.width, Screen.height, 0f, 0f, margin);
+            Assert.IsFalse(camera.orthographic, "The game camera is perspective (CC-059.2).");
+            Assert.AreEqual(expected.FieldOfView, camera.fieldOfView, 1e-4f);
             Assert.AreEqual(expected.Position, camera.transform.position);
         }
 
@@ -120,13 +120,13 @@ namespace PlayModeTests
             LayoutObserver.SuppressNotifications = true;
             yield return Driver.StartFromMenu(GameMode.Standard, 5, 5, spawnNextColour: true);
             yield return WaitFor(() => Game.IsCameraFitted, "the fallback fit");
-            float sizeBefore = Camera.main.orthographicSize;
+            Vector3 positionBefore = Camera.main.transform.position;
 
             // The layout comes after all (the callback GameUIManager forwards from LayoutObserver): the camera refits to it.
             var updateCamera = typeof(GameRenderer).GetMethod("UpdateCamera", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             updateCamera.Invoke(Game, new object[] { 150f, 400f });
 
-            Assert.AreNotEqual(sizeBefore, Camera.main.orthographicSize);
+            Assert.AreNotEqual(positionBefore, Camera.main.transform.position);
             Assert.IsTrue(Game.IsCameraFitted);
             Assert.IsFalse(Game.BoardHidden, "A later layout never hides the board again.");
         }
@@ -142,7 +142,7 @@ namespace PlayModeTests
             yield return WaitFor(() => Game.IsCameraFitted, "the first layout to fit the camera", 3f);
 
             Assert.IsTrue(Game.IsCameraFitted);
-            Assert.Greater(Camera.main.orthographicSize, 0f);
+            Assert.Greater(Game.CurrentFit.Distance, 0f);
             yield return WaitFor(() => Game.BoardFade >= 1f, "the fade-in");
             AssertBoardIsDrawn();
             yield return WaitFor(() => Game.VisualsIdle, "the visuals to settle");
@@ -170,7 +170,7 @@ namespace PlayModeTests
             yield return Driver.StartFromMenu(GameMode.Standard, 5, 5, spawnNextColour: true);
             yield return WaitFor(() => Game.IsCameraFitted && Game.BoardFade >= 1f, "the first fit and fade-in");
             Vector3 position = Camera.main.transform.position;
-            float size = Camera.main.orthographicSize;
+            float distance = Game.CurrentFit.Distance;
 
             Game.RestartGame();
             yield return GameDriver.Frames(3);
@@ -178,7 +178,7 @@ namespace PlayModeTests
             AssertBoardIsDrawn();
             Assert.AreEqual(1f, Game.BoardFade, "A restart doesn't fade the board in again.");
             Assert.AreEqual(position, Camera.main.transform.position);
-            Assert.AreEqual(size, Camera.main.orthographicSize);
+            Assert.AreEqual(distance, Game.CurrentFit.Distance);
             Assert.Greater(Game.TilePool.ActiveCount, 0, "The restarted game has its first indicator.");
         }
 

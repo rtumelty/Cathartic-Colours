@@ -16,7 +16,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Scripts/Gameplay/GameUIManager.cs` | In-game UI controller |
 | `Assets/Scripts/Gameplay/MainMenuController.cs` | Main-menu UI controller |
 | `Assets/Scripts/Gameplay/LayoutObserver.cs` | Measures header and footer |
-| `Assets/Scripts/Gameplay/CameraFit.cs` | Pure camera-fit maths (CC-059.1) |
+| `Assets/Scripts/Gameplay/CameraFit.cs` | Pure camera-fit maths: orthographic (CC-059.1) and perspective over the tilt range (CC-059.2) |
 | `Assets/Scripts/Gameplay/GameRenderer.cs` | Subscribes to UI events, `UpdateCamera` |
 | `Assets/Data/Color Profiles/DefaultColorProfile.asset` | `uiTreeAsset` = `GameUI.uxml` |
 
@@ -125,13 +125,17 @@ The in-game score shown is `ScoreComponent.TotalScore`; `CurrentFrameScore` is n
    The values are UI pixels; with ConstantPixelSize at scale 1 these are used as screen pixels (not tested on high-DPI devices).
 3. `LayoutObserver.SuppressNotifications` (static, false in a game) is a test hook that stops the reports.
 
-`GameRenderer.UpdateCamera(headerHeight, footerHeight)` (`GameRenderer.cs`) takes `GridMarginInPixels` (`Vector4`: left, top, right, bottom, default 20 on each side, serialised on `GameUIManager`) and calls `FitCamera`, which asks `CameraFit.Orthographic` (`Assets/Scripts/Gameplay/CameraFit.cs`, pure) for the orthographic size and position, applies them (keeping a running camera shake on top) and refits the background:
-1. The board's world size is `(n - 1) * (cellSize + cellSpacing) + cellSize` for width and for height.
-2. The free screen area is `Screen.width - left - right` by `Screen.height - header - footer - top - bottom`.
-3. Comparing aspect ratios picks the constrained axis, and the orthographic size makes the board fit the free area along it.
-4. The camera sits at the board centre (z = -10), shifted vertically by half the difference between the space below (footer plus margin) and above (header plus margin), converted to world units.
+`GameRenderer.UpdateCamera(headerHeight, footerHeight)` (`GameRenderer.cs`) takes `GridMarginInPixels` (`Vector4`: left, top, right, bottom, default 20 on each side, serialised on `GameUIManager`) and calls `FitCamera`. Since CC-059.2 the camera is **perspective** ([ADR-010](../decisions/ADR-010-perspective-tilt-camera.md)): `FitCamera` asks `GameRenderer.FitFor`, which calls `CameraFit.Perspective` (`Assets/Scripts/Gameplay/CameraFit.cs`, pure), applies the result at the current tilt (keeping a running camera shake on top) and refits the background:
+1. The board is a box: its cells, `(n - 1) * (cellSize + cellSpacing) + cellSize` wide and high, from the grid (z = 0) to the front of the thickest tile (`GameRenderer.BoardFrontZ`: `BoardStyle.tileLift` plus `BoardStyle.MaxTileThickness`, in cells).
+2. The free screen area is the screen less the margin, the header and the footer, at least 1 pixel each way.
+3. For every corner of the box, at tilts sampled 9 per axis across ±`BoardStyle.tiltMaxDegrees` (10°), the corner's on-screen tangent must lie inside the free area's tangents at `BoardStyle.cameraFieldOfView` (vertical, placeholder 30°). Both bounds are linear in the camera's distance and its sideways offset, so the smallest distance is found in closed form; the board then touches the free area's edges on its tightest axis at its tightest tilt, and is centred on the other axis.
+4. The result (`CameraFitResult`) is a pivot (the box's centre), an offset in the camera's own frame and the FOV. `PositionAt(tilt)` and `RotationAt(tilt)` turn the camera round the pivot at that fixed distance, so a tilt never changes the board's size on screen.
 
-The first fit also ends the board's hidden state ([presentation.md](presentation.md#gamerenderer)): until the camera is fitted nothing but the background is drawn, then the board fades in. If no layout has been reported 0.5 s (unscaled) after the game starts, `GameRenderer.Update` calls `FitCamera(0, 0, margin)` itself, so the board never stays hidden; a layout that arrives later refits normally. `GameDriver.FrameBoardForEditorShot` uses the same `CameraFit.Orthographic` for the phone-sized editor screenshots.
+`CameraFit.Orthographic` (the CC-059.1 maths: size from the constrained axis, camera at the board centre at z = -10, shifted by half the difference between the space below and above) stays as the reference the perspective fit is tested against.
+
+On a phone the perspective board is 1–7% narrower than the orthographic fit was, across FOVs from 15° to 60° (narrowest at 60° on a tall 5x7 board, 92.8%); `CameraFitPerspectiveTests.ReportsHowMuchNarrowerTheBoardIsThanTheOrthographicFit` prints the numbers.
+
+The first fit also ends the board's hidden state ([presentation.md](presentation.md#gamerenderer)): until the camera is fitted nothing but the background is drawn, then the board fades in. If no layout has been reported 0.5 s (unscaled) after the game starts, `GameRenderer.Update` calls `FitCamera(0, 0, margin)` itself, so the board never stays hidden; a layout that arrives later refits normally. `GameDriver.FrameBoardForEditorShot` uses the same `GameRenderer.FitFor` for the phone-sized editor screenshots, and puts the camera's projection, position and rotation back afterwards.
 
 `RestartGame` does not refit: a restart keeps the grid size and so the earlier fit. `gridWidth`/`gridHeight` are set in `InitializeGame` (called from `Start`) before any layout is reported, because the observer's callbacks only run after `Start`.
 

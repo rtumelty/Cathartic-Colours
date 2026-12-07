@@ -367,6 +367,9 @@ namespace Gameplay
 
             mainCamera.allowHDR = true;
             mainCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            // Perspective from the start (CC-059.2, ADR-010), so the background is sized for it before the first fit.
+            mainCamera.orthographic = false;
+            mainCamera.fieldOfView = boardStyle.cameraFieldOfView;
         }
 
         // The tile pool and the one directional light the tiles are lit by.
@@ -421,7 +424,12 @@ namespace Gameplay
         private void FitBackground()
         {
             if (backgroundObject == null || mainCamera == null) return;
-            float height = mainCamera.orthographicSize * 2f;
+            // Orthographic: the view's height. Perspective: the frustum's height at the quad's depth.
+            float height = mainCamera.orthographic
+                ? mainCamera.orthographicSize * 2f
+                : 2f * backgroundObject.transform.localPosition.z * Mathf.Tan(mainCamera.fieldOfView * Mathf.Deg2Rad / 2f);
+            // A little larger than the view, so a tilted or shaken camera never shows its edge.
+            height *= BackgroundOverscan;
             backgroundObject.transform.localScale = new Vector3(height * mainCamera.aspect, height, 1f);
         }
 
@@ -1043,7 +1051,15 @@ namespace Gameplay
         public float GridDrawnBrightness => gridMaterial != null ? gridMaterial.GetFloat(GridIntensityId) : 1f;
 
         /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
-        public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
+        public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), TileZ);
+
+        // Tiles sit just in front of the grid (z = 0), so under perspective they stay on their cells (CC-059.2). The
+        // orthographic camera used z = -1, which a perspective camera would show as tiles floating off their cells.
+        private float TileZ => -(boardStyle != null ? boardStyle.tileLift : DefaultTileLift) * cellSize;
+        private const float DefaultTileLift = 0.15f;
+
+        /// <summary>The front of the board's box for the camera fit (the front of the thickest tile); its back is the grid at z = 0.</summary>
+        public float BoardFrontZ => TileZ - (boardStyle != null ? boardStyle.MaxTileThickness : 0.25f) * cellSize;
 
         /// <summary>The visual drawing each block entity (read by tests).</summary>
         public IReadOnlyDictionary<Entity, TileVisual> TileVisuals => blockVisuals;
@@ -1162,14 +1178,39 @@ namespace Gameplay
             FitCamera(headerHeight, footerHeight, PresentationRegistry.ActiveGameUIManager.GridMarginInPixels);
         }
 
-        // Frames the board in the screen area between the header and the footer (CameraFit.Orthographic).
+        /// <summary>
+        /// The perspective fit (CC-059.2, ADR-010) for this board on a screen of the given size: the board box from
+        /// the front of the thickest tile to the grid, the style's field of view and tilt clamp. The test driver uses
+        /// it to frame its editor screenshots the way the game does.
+        /// </summary>
+        public CameraFitResult FitFor(float screenWidth, float screenHeight, float headerHeight, float footerHeight, Vector4 gridMarginInPixels)
+        {
+            float fieldOfView = boardStyle != null ? boardStyle.cameraFieldOfView : DefaultFieldOfView;
+            float maxTilt = boardStyle != null ? boardStyle.tiltMaxDegrees : DefaultTiltMaxDegrees;
+            return CameraFit.Perspective(gridWidth, gridHeight, cellSize, cellSpacing, BoardFrontZ, 0f,
+                screenWidth, screenHeight, headerHeight, footerHeight, gridMarginInPixels, fieldOfView, maxTilt);
+        }
+
+        private const float DefaultFieldOfView = 30f;
+        private const float DefaultTiltMaxDegrees = 10f;
+        private const float BackgroundOverscan = 1.1f;
+
+        private CameraFitResult cameraFit;
+        private Vector2 cameraTilt; // degrees; straight on until the phone's tilt turns the camera (CC-059.3)
+
+        /// <summary>The camera's current fit (CC-059.2; read by tests and, later, the tilt).</summary>
+        public CameraFitResult CurrentFit => cameraFit;
+
+        /// <summary>The camera's tilt in degrees, x about the board's horizontal axis and y about its vertical axis.</summary>
+        public Vector2 CameraTilt => cameraTilt;
+
+        // Frames the board in the screen area between the header and the footer (CameraFit.Perspective).
         private void FitCamera(float headerHeight, float footerHeight, Vector4 gridMarginInPixels)
         {
-            var fit = CameraFit.Orthographic(gridWidth, gridHeight, cellSize, cellSpacing,
-                Screen.width, Screen.height, headerHeight, footerHeight, gridMarginInPixels);
-            mainCamera.orthographicSize = fit.OrthographicSize;
+            cameraFit = FitFor(Screen.width, Screen.height, headerHeight, footerHeight, gridMarginInPixels);
+            cameraFit.ApplyTo(mainCamera, cameraTilt);
 
-            Vector3 rest = fit.Position;
+            Vector3 rest = mainCamera.transform.position;
             if (cameraShaking)
             {
                 // A shake is running: the layout moves where the camera rests, the shake stays on top of it.

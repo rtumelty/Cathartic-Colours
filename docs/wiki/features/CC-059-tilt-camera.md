@@ -135,6 +135,12 @@ Approval stop after each one, as usual.
   - `GameRenderer` now subscribes to the layout event in `Start`. The old coroutine could subscribe a frame late, which the 100 ms delay had hidden.
   - A restart keeps the fit and doesn't hide the board again. A restart before the first fit still keeps the new tiles hidden.
   - `VisualsIdle` also waits for the fit and the fade, so driver screenshots never catch a half-faded board.
+- **CC-059.2 (minor, implementation specifics):**
+  - **Tiles moved from z = -1 to just in front of the grid**, `BoardStyle.tileLift` = 0.15 cells. Under perspective a full unit of lift made tiles float off their cells, by up to a tenth of a cell at the board's edge (more at wide FOVs). The lift isn't 0, so a tile flipping in (90°) doesn't dip behind the grid. Ronan can judge it in the CC-059.4 screenshots.
+  - The fit samples the tilt range 9 times per axis, not only the four extremes plus straight on: a corner's worst case can fall between the extremes (about 7° for a 6x6 board at 30°). The tests check a finer 21-per-axis grid.
+  - The camera's field of view and the tilt clamp are `BoardStyle` fields now (`cameraFieldOfView` 30°, `tiltMaxDegrees` 10°), because the fit needs the clamp before CC-059.3 adds the rest of the tilt settings.
+  - `GameRenderer.FitFor` gives the test driver the game's own fit. The background quad is sized from the frustum with 10% overscan.
+  - **Width check (stop rule):** on a phone the board is 1–7% narrower than the orthographic fit across 15°–60°. The narrowest is a 5x7 board at 60°, at 92.8%. That is inside the 10% limit.
 
 ## Feature test plan
 1. Start a new game, resume one, and restart: the board appears already framed, with a short fade and never off-centre.
