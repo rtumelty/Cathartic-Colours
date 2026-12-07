@@ -587,6 +587,54 @@ Pass setup: return to the main menu, choose the Standard 6x6 preset, tap Start a
 | Automated | `PlayModeTests.MotionTests.MovesFasterThanTheAnimations_FinishTheRunningOnesAtOnce_AndLeaveNothingPartWay` — editor, device |
 | Roadmap id | CC-018 (CC-018.4) |
 
+### Camera tilt (CC-059)
+
+Pass setup: on the phone (a development build), start a Standard 6x6 game and make a few moves so there are blocks on the board. Tilt is read from the phone's motion sensors, so these cases need a real phone.
+
+### TP-HUD-10 — The view tilts with the phone, up to a limit
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-10` |
+| Preconditions | Game in progress, phone held in front of you |
+| Steps | 1. Tilt the phone slowly away from you and back, then towards you. 2. Lower the left edge, then the right edge. 3. Keep tilting further than about 20°. |
+| Expected | The board view tilts the same way as the phone, smoothly, up to about 10° and no further. At every angle the whole board stays visible: no row or column goes under the header or footer. |
+| Automated | manual — the sensors and the feel need a real phone. The tilt maths and the fit over the tilt range are checked in the editor by `PlayModeTests.TiltTests` and `PlayModeTests.PerspectiveFitTests` |
+| Roadmap id | CC-059 |
+
+### TP-HUD-11 — Holding the phone still drifts the view back to straight on
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-11` |
+| Preconditions | Game in progress |
+| Steps | 1. Tilt the phone about 10° and hold it still for 5 seconds. |
+| Expected | The view tilts, then drifts back to straight on within a few seconds while the phone stays at the angle. Moving the phone again tilts the view again. |
+| Automated | manual — needs the phone's sensors. The drift is checked in the editor by `PlayModeTests.TiltTests` |
+| Roadmap id | CC-059 |
+
+### TP-HUD-12 — Swipes move the board the expected way while tilted
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-12` |
+| Preconditions | Game in progress |
+| Steps | 1. Hold the phone tilted about 10°, away from you and to one side. 2. Swipe up, down, left and right. |
+| Expected | Each swipe moves the blocks in the swiped direction on screen, exactly as with the phone held straight. The tilt never changes which way a swipe goes. |
+| Automated | manual — needs the phone's sensors |
+| Roadmap id | CC-059 |
+
+### TP-HUD-13 — With tilt turned off the view stays straight on
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-13` |
+| Preconditions | Editor, the `DefaultBoardStyle` asset open in the Inspector |
+| Steps | 1. Untick Tilt Enabled on `DefaultBoardStyle`. 2. Make a development build, install it and start a game. 3. Tilt the phone in every direction. 4. Tick Tilt Enabled again afterwards and don't commit the change. |
+| Expected | The view stays straight on at every phone angle, framed and centred as in TP-HUD-02. |
+| Automated | manual — needs a build with a changed asset and the phone's sensors |
+| Roadmap id | CC-059 |
+
 ## Game over (OVER)
 
 Pass setup: from the main menu choose Standard mode, width 4 and height 4 (a small board fills fastest), tap Start and play until the board is full. No save file should exist when the pass starts. TP-OVER-07 is checked on the way, while the 4x4 board fills up, before TP-OVER-01.
