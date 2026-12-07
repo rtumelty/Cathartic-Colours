@@ -16,6 +16,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Scripts/Gameplay/GameUIManager.cs` | In-game UI controller |
 | `Assets/Scripts/Gameplay/MainMenuController.cs` | Main-menu UI controller |
 | `Assets/Scripts/Gameplay/LayoutObserver.cs` | Measures header and footer |
+| `Assets/Scripts/Gameplay/CameraFit.cs` | Pure camera-fit maths (CC-059.1) |
 | `Assets/Scripts/Gameplay/GameRenderer.cs` | Subscribes to UI events, `UpdateCamera` |
 | `Assets/Data/Color Profiles/DefaultColorProfile.asset` | `uiTreeAsset` = `GameUI.uxml` |
 
@@ -110,28 +111,29 @@ The in-game score shown is `ScoreComponent.TotalScore`; `CurrentFrameScore` is n
 |---|---|---|
 | `OnRestartRequested` (`Action`) | A hooked restart button is clicked | `GameRenderer.RestartGame` (runs `CleanUp` then `InitializeGame`) |
 | `OnNextLevelRequested` (`Action`) | `next-level-button` clicked (inside the level-complete panel, which can never show) | `GameRenderer.OnNextLevel` (TODO; calls `RestartGame`) |
-| `OnLayoutRecalculated` (`Action<float, float>`) | Forwarded from `LayoutObserver.OnLayoutRecalculated` (`HandleLayoutRecalculated`) | `GameRenderer.UpdateCamera(headerHeight, footerHeight)` |
+| `OnLayoutRecalculated` (`Action<float, float>`) | Forwarded from `LayoutObserver.OnLayoutRecalculated` (`HandleLayoutRecalculated`); first reported when the first layout is valid (CC-059.1) | `GameRenderer.UpdateCamera(headerHeight, footerHeight)` |
 
 `GameRenderer.OnEnable` starts a coroutine that waits until `PresentationRegistry.ActiveGameUIManager` is non-null, then subscribes all three; `OnDisable` unsubscribes if the manager still exists (`GameRenderer.cs`). Main-menu buttons are not events: the three "main menu" buttons call `ReturnToMainMenu`, which loads the scene named by `mainMenuSceneName` (`"MainMenu"` in the prefab) directly.
 
 ### `LayoutObserver` and the camera
 `Assets/Scripts/Gameplay/LayoutObserver.cs` (plain class, constructed by `GameUIManager.SetupUI` with the `UIDocument`):
-1. In the constructor it schedules `RegisterLayoutCallback` after 100 ms.
-2. That registers a `GeometryChangedEvent` callback on the document root (the first one is deferred one more tick) and also schedules an immediate calculation. Every later geometry change recalculates.
-3. `CalculateAndNotifyLayout` finds `header` and `footer`:
-   - `topPadding` = `header.worldBound.yMax` (if the header has positive height and `yMax > 0`);
-   - `bottomPadding` = `root.resolvedStyle.height - footer.worldBound.yMin` (if the footer has positive height, root height is positive and `yMin < rootHeight`);
-   - it invokes `OnLayoutRecalculated(topPadding, bottomPadding)` if both are non-negative.
+1. Since CC-059.1 it registers a `GeometryChangedEvent` callback at once in the constructor, with no wait (it used to wait 100 ms, which left the camera at its scene framing for the first frames). The callback is on the document root and also on `header` and `footer`, because the event does not bubble and any of the three can be the last to get its size.
+2. `CalculateAndNotifyLayout` reports as soon as the layout is valid, and on every later geometry change. It does nothing until the root has a positive height and `header` and `footer` (where they exist) have a positive height, so a half-built first pass never fits the board to the wrong space. It then finds:
+   - `topPadding` = `header.worldBound.yMax` (if `yMax > 0`);
+   - `bottomPadding` = `root.resolvedStyle.height - footer.worldBound.yMin` (if `yMin < rootHeight`);
+   - and invokes `OnLayoutRecalculated(topPadding, bottomPadding)`.
    The values are UI pixels; with ConstantPixelSize at scale 1 these are used as screen pixels (not tested on high-DPI devices).
+3. `LayoutObserver.SuppressNotifications` (static, false in a game) is a test hook that stops the reports.
 
-`GameRenderer.UpdateCamera(headerHeight, footerHeight)` (`GameRenderer.cs`):
-1. Takes `GridMarginInPixels` (`Vector4`, default 20 on each side, serialised on `GameUIManager`) from the UI manager.
-2. Computes the board's world size: `(n - 1) * (cellSize + cellSpacing) + cellSize` for width and for height.
-3. Computes the free screen area: `Screen.width - left - right` by `Screen.height - header - footer - top - bottom`.
-4. Compares aspect ratios and sets the orthographic size so the board fits the free area along the constrained axis.
-5. Positions the camera at the board centre (z = -10), shifted vertically by half the difference between the space below (footer plus margin) and above (header plus margin), converted to world units.
+`GameRenderer.UpdateCamera(headerHeight, footerHeight)` (`GameRenderer.cs`) takes `GridMarginInPixels` (`Vector4`: left, top, right, bottom, default 20 on each side, serialised on `GameUIManager`) and calls `FitCamera`, which asks `CameraFit.Orthographic` (`Assets/Scripts/Gameplay/CameraFit.cs`, pure) for the orthographic size and position, applies them (keeping a running camera shake on top) and refits the background:
+1. The board's world size is `(n - 1) * (cellSize + cellSpacing) + cellSize` for width and for height.
+2. The free screen area is `Screen.width - left - right` by `Screen.height - header - footer - top - bottom`.
+3. Comparing aspect ratios picks the constrained axis, and the orthographic size makes the board fit the free area along it.
+4. The camera sits at the board centre (z = -10), shifted vertically by half the difference between the space below (footer plus margin) and above (header plus margin), converted to world units.
 
-The camera is only fitted when a layout event fires; `RestartGame` does not call it, so a restart relies on the earlier fit (valid because the grid size does not change on restart). `gridWidth`/`gridHeight` are set in `InitializeGame` (called from `Start`) before the first layout callback, because the observer waits at least 100 ms.
+The first fit also ends the board's hidden state ([presentation.md](presentation.md#gamerenderer)): until the camera is fitted nothing but the background is drawn, then the board fades in. If no layout has been reported 0.5 s (unscaled) after the game starts, `GameRenderer.Update` calls `FitCamera(0, 0, margin)` itself, so the board never stays hidden; a layout that arrives later refits normally. `GameDriver.FrameBoardForEditorShot` uses the same `CameraFit.Orthographic` for the phone-sized editor screenshots.
+
+`RestartGame` does not refit: a restart keeps the grid size and so the earlier fit. `gridWidth`/`gridHeight` are set in `InitializeGame` (called from `Start`) before any layout is reported, because the observer's callbacks only run after `Start`.
 
 ## Interactions with other systems
 - Colour profile supplies the in-game UXML ([configuration.md](configuration.md)).

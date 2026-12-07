@@ -26,6 +26,7 @@ namespace Gameplay.Board
         internal Color AppliedColour;
         internal float AppliedFlash;
         internal float AppliedBrightness = 1f;
+        internal float RequestedBrightness = 1f; // what SetBrightness was asked for; the pool's fade scales it
 
         /// <summary>What the visual is animating (CC-018.4); owned by <see cref="BoardAnimator"/>.</summary>
         internal readonly TileMotion Motion = new TileMotion();
@@ -67,8 +68,11 @@ namespace Gameplay.Board
         /// <summary>Width of the tile in world units (its mesh's scale); 0 for the indicator.</summary>
         public float Width => IsIndicator ? 0f : MeshTransform.localScale.x;
 
-        /// <summary>The brightness the visual is drawn at (1 = full; the game-over dim lowers it, CC-018.6).</summary>
-        public float Brightness => AppliedBrightness;
+        /// <summary>The visual's own brightness (1 = full; the game-over dim lowers it, CC-018.6), without the board's fade-in.</summary>
+        public float Brightness => RequestedBrightness;
+
+        /// <summary>The brightness actually written to the shader: <see cref="Brightness"/> times the board's fade-in (CC-059.1).</summary>
+        public float DrawnBrightness => AppliedBrightness;
 
         /// <summary>Whether the visual is handed out (drawn) rather than waiting in the pool.</summary>
         public bool IsActive => InUse;

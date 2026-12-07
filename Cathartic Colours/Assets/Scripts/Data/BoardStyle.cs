@@ -255,6 +255,10 @@ namespace Data
         [Tooltip("Wobbles per second.")]
         [Min(0.1f)] public float invalidMoveShakeFrequencyHz = 18f;
 
+        [Header("First fit (CC-059.1)")]
+        [Tooltip("The board isn't drawn until the camera has been fitted to the screen. Seconds it then takes to fade in (0 = at once).")]
+        [Min(0f)] public float boardFadeInSeconds = 0.15f;
+
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch
         {

@@ -504,11 +504,11 @@ Pass setup: return to the main menu, choose the Standard 6x6 preset, tap Start a
 | Field | Content |
 |---|---|
 | Id | `TP-HUD-02` |
-| Preconditions | New game just loaded (wait about a second for the layout to settle) |
-| Steps | 1. Look at the full board. 2. Check that every edge row and column is visible. |
-| Expected | The whole board is visible and centred in the free area between header and footer, with a margin around it. No row or column is hidden behind the header or footer. |
+| Preconditions | A saved game exists (for the resume) |
+| Steps | 1. Start a new game, resume one and restart one, and watch the first moment of each: the board must never show off-centre or the wrong size. 2. Look at the full board. 3. Check that every edge row and column is visible. |
+| Expected | No unfitted frame at the start: the board appears already framed, with a short fade (about 0.15 s) after only the background. The whole board is visible and centred in the free area between header and footer, with a margin around it. No row or column is hidden behind the header or footer. |
 | Automated | manual — board framing depends on the real screen size; the editor lays the UI out in a render texture, so only a device run (CC-047) shows it |
-| Roadmap id | — |
+| Roadmap id | CC-059 |
 
 ### TP-HUD-03 — Status label shows whose turn it is
 

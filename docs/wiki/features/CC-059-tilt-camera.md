@@ -127,7 +127,14 @@ Approval stop after each one, as usual.
 2. **At PR review: play with the phone moving.** Judge whether the tilt range, the smoothing and the drift feel natural or distracting, and whether the start of a game looks clean. That's a feel judgement that tests can't make.
 
 ## Divergences
-_None yet._
+- **CC-059.1 (minor, implementation specifics):**
+  - Hiding uses `Renderer.forceRenderingOff` on tiles, halos, pings, rings, particle systems and the grid. Each renderer's own `enabled` flag is left alone, so it's still "renderers off and on" and the stop rule didn't apply. The background quad is never hidden.
+  - The fade scales brightness through the existing controls, with no shader changes. `TileVisual.Brightness` and `GameRenderer.GridBrightness` now mean the object's own brightness (the game-over dim). The new `DrawnBrightness` and `GridDrawnBrightness` include the fade.
+  - Two static test hooks: `LayoutObserver.SuppressNotifications` and `GameRenderer.LayoutFallbackSeconds`. Tests put both back in TearDown.
+  - `LayoutObserver` listens on the root, the header and the footer, because `GeometryChangedEvent` doesn't bubble. It reports only once all three have a size.
+  - `GameRenderer` now subscribes to the layout event in `Start`. The old coroutine could subscribe a frame late, which the 100 ms delay had hidden.
+  - A restart keeps the fit and doesn't hide the board again. A restart before the first fit still keeps the new tiles hidden.
+  - `VisualsIdle` also waits for the fit and the fade, so driver screenshots never catch a half-faded board.
 
 ## Feature test plan
 1. Start a new game, resume one, and restart: the board appears already framed, with a short fade and never off-centre.

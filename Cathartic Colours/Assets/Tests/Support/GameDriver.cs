@@ -25,6 +25,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using ECS.Components;
+using Gameplay;
 using NUnit.Framework;
 using SaveSystem;
 using Simulation;
@@ -785,17 +786,10 @@ namespace TestSupport
             float headerHeight = header != null ? header.worldBound.yMax : 0;
             float footerHeight = footer != null ? screenHeight - footer.worldBound.yMin : 0;
             var margin = uiManager.GridMarginInPixels;
-            float step = renderer.cellSize + renderer.cellSpacing;
-            float gridWidth = (GridWidth - 1) * step + renderer.cellSize;
-            float gridHeight = (GridHeight - 1) * step + renderer.cellSize;
-            float freeWidth = screenWidth - margin.x - margin.z;
-            float freeHeight = screenHeight - headerHeight - footerHeight - margin.y - margin.w;
-            camera.orthographicSize = gridWidth / gridHeight < freeWidth / freeHeight
-                ? gridHeight * screenHeight / (2 * freeHeight)
-                : gridWidth * screenHeight / (2 * freeWidth);
-            float worldPerPixel = camera.orthographicSize * 2 / screenHeight;
-            float shift = ((footerHeight + margin.w) - (headerHeight + margin.y)) / 2f * worldPerPixel;
-            camera.transform.position = new Vector3((GridWidth - 1) * step / 2f, (GridHeight - 1) * step / 2f - shift, -10);
+            var fit = CameraFit.Orthographic(GridWidth, GridHeight, renderer.cellSize, renderer.cellSpacing,
+                screenWidth, screenHeight, headerHeight, footerHeight, margin);
+            camera.orthographicSize = fit.OrthographicSize;
+            camera.transform.position = fit.Position;
         }
 
         /// <summary>FMOD event paths raised since the last call (recorded before AudioSystem plays them).</summary>
