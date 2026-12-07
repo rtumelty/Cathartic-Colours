@@ -915,8 +915,8 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 | Preconditions | The `SFX/InvalidMove` event added in FMOD Studio and the banks rebuilt (until then this case cannot pass; the game logs one `[Audio] Could not play event:/SFX/InvalidMove` warning and stays silent); a game in progress with a block against the left wall; sound audible |
 | Steps | 1. Swipe left so nothing can slide or merge. 2. Swipe left again twice more. 3. Make a move that does slide a block. |
 | Expected | Each rejected swipe plays the invalid-move sound once, with the short camera shake, and Moves and Score do not change. The valid move plays the normal move sound and no invalid-move sound. Before the event exists, the Console shows the missing-event warning once, not on every swipe. |
-| Automated | manual — the sound itself is not audible to a test; the event being raised is covered by `ECS.Tests.BoardStepSystemTests` |
-| Roadmap id | CC-064 |
+| Automated | manual — the sound itself is not audible to a test; the event being raised is covered by `ECS.Tests.BoardStepSystemTests`, and the event being in every platform's banks by the EditMode test `Gameplay.Tests.FMODEventPathTests` (CC-068), which fails until it is |
+| Roadmap id | CC-064, CC-068 |
 
 ### TP-AUDIO-06 — Editor plays all five events after a clean checkout
 
