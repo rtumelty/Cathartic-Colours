@@ -4,7 +4,7 @@
 |---|---|
 | Issue | [#152](https://github.com/rtumelty/Cathartic-Colours/issues/152) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-068-fmod-event-path-test` (from `develop`, created by the planning session on approval) |
-| PR | (opened at wrap-up) |
+| PR | [#155](https://github.com/rtumelty/Cathartic-Colours/pull/155) |
 | Sub-issue | CC-068.1 [#153](https://github.com/rtumelty/Cathartic-Colours/issues/153) |
 | Starts after | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) merges, since only one feature session works in the sandbox at a time |
 | Related | [CC-066](https://github.com/rtumelty/Cathartic-Colours/issues/142) (adds the missing InvalidMove event), [CC-064](https://github.com/rtumelty/Cathartic-Colours/issues/140) (`SafeOneShot`), [audio-fmod](../systems/audio-fmod.md) |
