@@ -303,8 +303,8 @@ namespace Gameplay.Dev
             Frame(new Vector3((Columns - 1) * Pitch / 2f, (Rows - 1) * Pitch / 2f, 0f), Columns * Pitch + 0.4f, Rows * Pitch + 0.4f);
         }
 
-        // The game camera's placeholder field of view until Ronan picks one (CC-059.4).
-        const float FieldOfView = 30f;
+        // The game camera's field of view, chosen by Ronan in CC-059.4.
+        const float FieldOfView = 35f;
 
         // Puts the camera straight on in front of centre, far enough back that a width x height area at z = 0 fills the view.
         void Frame(Vector3 centre, float width, float height)

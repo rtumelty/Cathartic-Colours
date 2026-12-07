@@ -370,7 +370,7 @@ namespace Gameplay
             mainCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             // Perspective from the start (CC-059.2, ADR-010), so the background is sized for it before the first fit.
             mainCamera.orthographic = false;
-            mainCamera.fieldOfView = boardStyle.cameraFieldOfView;
+            mainCamera.fieldOfView = FieldOfViewSetting;
         }
 
         // The tile pool and the one directional light the tiles are lit by.
@@ -1187,13 +1187,25 @@ namespace Gameplay
         /// </summary>
         public CameraFitResult FitFor(float screenWidth, float screenHeight, float headerHeight, float footerHeight, Vector4 gridMarginInPixels)
         {
-            float fieldOfView = boardStyle != null ? boardStyle.cameraFieldOfView : DefaultFieldOfView;
+            float fieldOfView = FieldOfViewSetting;
             float maxTilt = boardStyle != null ? boardStyle.tiltMaxDegrees : DefaultTiltMaxDegrees;
             return CameraFit.Perspective(gridWidth, gridHeight, cellSize, cellSpacing, BoardFrontZ, 0f,
                 screenWidth, screenHeight, headerHeight, footerHeight, gridMarginInPixels, fieldOfView, maxTilt);
         }
 
-        private const float DefaultFieldOfView = 30f;
+        // CC-059.4: dev launch settings for the FOV comparison shots (development builds only).
+        private float FieldOfViewSetting
+        {
+            get
+            {
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                if (Dev.DevLaunchSettings.FieldOfView.HasValue) return Dev.DevLaunchSettings.FieldOfView.Value;
+#endif
+                return boardStyle != null ? boardStyle.cameraFieldOfView : DefaultFieldOfView;
+            }
+        }
+
+        private const float DefaultFieldOfView = 35f;
         private const float DefaultTiltMaxDegrees = 10f;
         private const float DefaultTiltSmoothingSeconds = 0.12f;
         private const float DefaultTiltDriftSeconds = 3f;
@@ -1232,6 +1244,10 @@ namespace Gameplay
         {
             tiltSensor = GetComponent<TiltSensor>();
             if (tiltSensor == null) tiltSensor = gameObject.AddComponent<TiltSensor>();
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            // CC-059.4: dev launch settings for the FOV comparison shots.
+            if (Dev.DevLaunchSettings.Tilt.HasValue) TiltOverride = Dev.DevLaunchSettings.Tilt;
+#endif
         }
 
         // Each frame: the phone's reading becomes the tilt, and the camera sits at the fitted pose for it. The shake

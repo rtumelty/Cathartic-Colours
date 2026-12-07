@@ -275,7 +275,7 @@ It drives the installed development build through adb and the [state probe](#the
 |---|---|
 | `new-run [name]` | Starts a run folder with `report.md` |
 | `install [apk]` | Installs the newest `*-dev.apk` (or the one given) with `adb install -r`. Only the game or the test app; never uninstalls |
-| `launch` / `stop` | Starts the app and waits for the probe (reports `TotalTime` and `ready` ms) / force-stops it |
+| `launch` / `stop` | Starts the app and waits for the probe (reports `TotalTime` and `ready` ms) / force-stops it. Since CC-059.4, `launch -Fov <degrees> -TiltArg <x,y>` starts a development build with that camera field of view and a fixed tilt (intent extras `cc_fov` and `cc_tilt`, read once by `DevLaunchSettings`, logged as `CC-LAUNCH`), and `-NoProbe` skips the probe wait, for phones where the probe doesn't answer ([CC-069](https://github.com/rtumelty/Cathartic-Colours/issues/161)). Stop the app first: a running app keeps its first intent. Quote the tilt in PowerShell (`-TiltArg '10,0'`) |
 | `state` | Asks the probe; prints the scene, the board, Moves, Score and every visible named element with its tap point; saves `state-<n>.json` and `state-latest.json` |
 | `wait-for <scene or element>` | Polls `state` until the scene is shown or the element is visible |
 | `tap <element>` / `tap <x>,<y>` | Taps a visible element by name (its centre) or a point |

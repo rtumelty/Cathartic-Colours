@@ -65,6 +65,27 @@ namespace PlayModeTests
             Assert.Greater(DevStateProbe.CellPixels(camera, Game.CellCentre(0, 0), Game.cellSize), 0);
         }
 
+        // CC-059.4: the launch intent's field of view (set here without Android) replaces the style's, until reset.
+        [UnityTest]
+        public IEnumerator TheLaunchFieldOfView_ReplacesTheStylesInTheFit_UntilReset()
+        {
+            yield return StartAndFit(5, 5);
+            var margin = PresentationRegistry.ActiveGameUIManager.GridMarginInPixels;
+            float styleFov = Game.Style.cameraFieldOfView;
+            float launchFov = Mathf.Approximately(styleFov, 35f) ? 40f : 35f;
+            try
+            {
+                DevLaunchSettings.SetForTests(launchFov, new Vector2(10f, 0f));
+                Assert.AreEqual(launchFov, Game.FitFor(640f, 480f, Header, Footer, margin).FieldOfView, 1e-4f);
+                DevLaunchSettings.Reset();
+                Assert.AreEqual(styleFov, Game.FitFor(640f, 480f, Header, Footer, margin).FieldOfView, 1e-4f);
+            }
+            finally
+            {
+                DevLaunchSettings.Reset();
+            }
+        }
+
         [UnityTest]
         public IEnumerator TheBoardsCorners_StayInsideTheFreeArea_AtTheExtremeTilts()
         {

@@ -43,7 +43,7 @@ Option B.
 - **The tilt range is sampled.** The worst case for a corner can fall between the extreme tilts, so the fit samples 9 tilts per axis across the clamp (`CameraFit.TiltSamples`). Tests check a 21-per-axis grid to within a pixel.
 - **The board box** is from `GameRenderer.BoardFrontZ` (the tile lift plus the thickest size's thickness) to the grid at z = 0.
 - **Tiles sit just in front of the grid.** The lift is `BoardStyle.tileLift`, 0.15 cells (it used to be z = -1). Under perspective a full unit of lift shows as tiles floating off their cells, by up to a tenth of a cell at the board's edge. The lift isn't 0, so a tile flipping in doesn't dip behind the grid.
-- **Field of view and clamp** come from `BoardStyle` (`cameraFieldOfView`, placeholder 30° until Ronan picks one in CC-059.4; `tiltMaxDegrees`, 10°).
+- **Field of view and clamp** come from `BoardStyle` (`cameraFieldOfView`, 35°, chosen by Ronan from phone screenshots in CC-059.4; `tiltMaxDegrees`, 10°).
 - **The test driver** frames its editor screenshots with `GameRenderer.FitFor` for the panel's size, the same fit the game uses.
 - **The background quad** is sized from the frustum at its depth, with 10% overscan so a tilted or shaken camera never shows its edge.
 - **Sensors** (CC-059.3): the Input System's `AttitudeSensor`, falling back to `GravitySensor`. The sensor is turned on only in the gameplay scene. A pure `CameraTilt` turns the reading into a tilt within the clamp. Tests and device runs can set the tilt directly.

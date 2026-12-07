@@ -261,7 +261,7 @@ namespace Data
 
         [Header("Camera (CC-059.2, CC-059.3, ADR-010)")]
         [Tooltip("Vertical field of view of the perspective camera, in degrees. Smaller is flatter: the camera stands further back.")]
-        [Range(5f, 90f)] public float cameraFieldOfView = 30f;
+        [Range(5f, 90f)] public float cameraFieldOfView = 35f;
         [Tooltip("Largest tilt of the view on each axis, in degrees. The camera is fitted so the board stays inside the free area at every tilt up to this.")]
         [Range(0f, 30f)] public float tiltMaxDegrees = 10f;
         [Tooltip("The view tilts as the phone moves. Off keeps the camera straight on (the phone's sensors are still read, but not used).")]
