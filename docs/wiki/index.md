@@ -27,6 +27,7 @@ Catalogue of every wiki page. Read this first; update it on every change.
 - [CC-008 Game mode rules framework](features/CC-008-rules-framework.md) — modes built from swappable rule families (merge, spawn, scoring, end, grid change, timer) with today's three modes unchanged, proven by recorded seeded games. Issue [#20](https://github.com/rtumelty/Cathartic-Colours/issues/20). The page is on `feature/CC-008-rules-framework`.
 - [CC-034 Move roadmap tracking to GitHub Issues and Projects](features/CC-034-github-issues.md) — issues and a Project board for item tracking; the wiki keeps the knowledge pages. Issue [#46](https://github.com/rtumelty/Cathartic-Colours/issues/46).
 - [CC-068 FMOD event path test](features/CC-068-fmod-event-path-test.md) — an EditMode test that fails when an event path the code uses is missing from any platform's banks. Issue [#152](https://github.com/rtumelty/Cathartic-Colours/issues/152). The page is on `feature/CC-068-fmod-event-path-test`.
+- [CC-070 Package id](features/CC-070-package-id.md) — the Android package id becomes `com.eggspree.colors` (Egg Spree Games), with the test and look-dev ids, the device tools, and Ronan's phone save copied into the new app. Issue [#162](https://github.com/rtumelty/Cathartic-Colours/issues/162). The page is on `feature/CC-070-package-id`.
 
 ## Decisions
 - [ADR format](decisions/README.md) — when an ADR is needed, numbering, statuses.
