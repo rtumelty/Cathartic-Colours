@@ -151,8 +151,8 @@ namespace Simulation.Tests
             uint before = random.state;
             try
             {
-                Assert.IsTrue(SpawnRules.Spawn(SpawnRuleKind.PreviewedPrimary, ref board, ref random, events));
-                Assert.IsTrue(SpawnRules.Spawn(SpawnRuleKind.WildcardPrimary, ref board, ref random, events));
+                Assert.IsTrue(SpawnRules.Spawn(new GameRules { Spawn = SpawnRuleKind.PreviewedPrimary }, ref board, ref random, events));
+                Assert.IsTrue(SpawnRules.Spawn(new GameRules { Spawn = SpawnRuleKind.WildcardPrimary }, ref board, ref random, events));
                 Assert.AreEqual(0, events.Length, "nothing spawned");
                 Assert.AreEqual(0, TestBoards.CountIndicators(board));
                 Assert.AreEqual(before, random.state, "no draw is made when there is no empty cell");
@@ -186,7 +186,7 @@ namespace Simulation.Tests
             var random = new Unity.Mathematics.Random(5u);
             try
             {
-                Assert.IsFalse(SpawnRules.Spawn(SpawnRuleKind.None, ref board, ref random, events));
+                Assert.IsFalse(SpawnRules.Spawn(new GameRules { Spawn = SpawnRuleKind.None }, ref board, ref random, events));
             }
             finally
             {

@@ -16,3 +16,6 @@ MonoBehaviour:
   gridWidth: 6
   gridHeight: 6
   spawnNextColourSystem: 1
+  standardSpawnBias: {fileID: 0}
+  colorMergeSpawnBias: {fileID: 11400000, guid: f8b71fc3eb5e7c446bab42552caa8732, type: 2}
+  advancedColorMergeSpawnBias: {fileID: 11400000, guid: 184b48f7403ffa045a84d69fa4666890, type: 2}

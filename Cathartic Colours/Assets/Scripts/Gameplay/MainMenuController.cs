@@ -253,6 +253,8 @@ namespace CatharticColours.UI
             config.tier2Points = preset.tier2Points;
             config.tier3Points = preset.tier3Points;
             config.tier4Points = preset.tier4Points;
+            // A profile only if the preset has one: an empty slot keeps the default configuration's profile (CC-035.5).
+            config.CopySpawnBiasSlotsFrom(preset);
 
             // Update UI to reflect preset values
             LoadActiveConfiguration();
