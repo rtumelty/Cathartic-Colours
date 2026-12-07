@@ -4,7 +4,7 @@
 |---|---|
 | Issue | [#152](https://github.com/rtumelty/Cathartic-Colours/issues/152) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-068-fmod-event-path-test` (from `develop`, created by the planning session on approval) |
-| PR | — |
+| PR | (opened at wrap-up) |
 | Sub-issue | CC-068.1 [#153](https://github.com/rtumelty/Cathartic-Colours/issues/153) |
 | Starts after | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) merges, since only one feature session works in the sandbox at a time |
 | Related | [CC-066](https://github.com/rtumelty/Cathartic-Colours/issues/142) (adds the missing InvalidMove event), [CC-064](https://github.com/rtumelty/Cathartic-Colours/issues/140) (`SafeOneShot`), [audio-fmod](../systems/audio-fmod.md) |
@@ -66,7 +66,8 @@ A sound the code asks for but the banks don't contain should turn a test red, no
 None. The FMOD sound itself is CC-066's manual step.
 
 ## Divergences
-_None yet._
+- **D3 resolved without the stop (Ronan, 2026-12-07).** CC-066 was still open at the start. Ronan's answer: the test passes or fails on what is in the banks, and is meant to fail until CC-066 adds InvalidMove. So there is no expected-failure marker, and `EveryEventPathIsInTheBanksOnEveryPlatform` is red on `develop` until #142 lands.
+- **Two extra self-tests** beyond the plan: a bank root with no platform folders, and a bank root that doesn't exist. Both cover D5's guard.
 
 ## Feature test plan
 1. EditMode suite: the event-path test passes, with every event found in every platform folder.
@@ -76,3 +77,5 @@ _None yet._
 - 2026-12-03: Requested by Ronan from the CC-063 session; planned
 - 2026-12-03: Ronan's review: check every platform folder found, not only Desktop and Mobile
 - 2026-12-03: Approved by Ronan; sub-issue #153
+- 2026-12-07: EditMode run: 845 tests, 842 passed, 2 skipped (the existing opt-in recording and tuning tools), 1 failed: `EveryEventPathIsInTheBanksOnEveryPlatform`, naming `event:/SFX/InvalidMove` as missing on Desktop and Mobile, as intended until CC-066. The six new tests take 0.64 s in total. Feature test plan step 2 is shown by that real failure (one line per platform), so no bogus path was added. PlayMode was not rerun: only an editor-only test assembly changed
+- 2026-12-07: Feature session started after CC-035 merged; develop merged in; test written (Sonnet worker, primary review)
