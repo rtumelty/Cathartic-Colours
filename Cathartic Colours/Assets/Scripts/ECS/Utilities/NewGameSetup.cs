@@ -1,5 +1,6 @@
 using ECS.Components;
 using Simulation;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -21,7 +22,9 @@ namespace ECS.Utilities
             int width, int height)
         {
             var state = entityManager.GetComponentData<GameStateComponent>(gameStateEntity);
-            var block = SpawnRules.FirstIndicator(rules.Spawn, ref state.Random);
+            Block block;
+            using (var emptyBoard = new BoardState(width, height, Allocator.Temp))
+                block = SpawnRules.FirstIndicator(rules, emptyBoard, width / 2 + height / 2 * width, ref state.Random);
             entityManager.SetComponentData(gameStateEntity, state);
 
             var entity = entityManager.CreateEntity();

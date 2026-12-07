@@ -1,0 +1,26 @@
+# CC-035.6 tuning grid. Same format as profiles.txt. Names: t<help threshold>-e<help exponent>-c<help cap>.
+# The mean danger at a spawn is about 50, so each line notes the help strength at danger 50.
+uniform
+
+# The CC-035.4 starting profile (8% at danger 50).
+help30-cap50
+# Linear from zero danger.
+t0-e1-c40 help=0 helpexp=1 helpcap=40
+t0-e1-c60 help=0 helpexp=1 helpcap=60
+t0-e1-c80 help=0 helpexp=1 helpcap=80
+t0-e1-c100 help=0 helpexp=1 helpcap=100
+# Linear from 20 or 30 danger.
+t20-e1-c60 help=20 helpexp=1 helpcap=60
+t20-e1-c80 help=20 helpexp=1 helpcap=80
+t30-e1-c80 help=30 helpexp=1 helpcap=80
+# Square-root curves: strong early help.
+t10-e0.5-c50 help=10 helpexp=0.5 helpcap=50
+t20-e0.5-c60 help=20 helpexp=0.5 helpcap=60
+# Shallower need (depth 1).
+d1-t0-e1-c60 depth=1 help=0 helpexp=1 helpcap=60
+# The Local need measure.
+local-t0-e1-c60 measure=Local help=0 helpexp=1 helpcap=60
+local-t20-e0.5-c60 measure=Local help=20 helpexp=0.5 helpcap=60
+# Two-way: comfort on an emptier board.
+comfort-t0-e1-c60 help=0 helpexp=1 helpcap=60 comfort=on comfortat=25 comfortcap=30
+comfort-t20-e0.5-c60 help=20 helpexp=0.5 helpcap=60 comfort=on comfortat=25 comfortcap=30

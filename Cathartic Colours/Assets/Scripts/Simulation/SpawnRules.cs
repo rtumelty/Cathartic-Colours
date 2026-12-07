@@ -30,10 +30,10 @@ namespace Simulation
     public interface ISpawnRule
     {
         /// <summary>Phase 2: turns every indicator on the board into a block.</summary>
-        void ResolveIndicators(ref BoardState board, ref Random random, NativeList<SimEvent> events);
+        void ResolveIndicators(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events);
 
         /// <summary>Phase 4: places new indicators. Returns true when a spawn was due but the board had no room.</summary>
-        bool Spawn(ref BoardState board, ref Random random, NativeList<SimEvent> events);
+        bool Spawn(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events);
     }
 
     /// <summary>
@@ -45,16 +45,16 @@ namespace Simulation
     /// </summary>
     public struct PreviewedPrimarySpawn : ISpawnRule
     {
-        public void ResolveIndicators(ref BoardState board, ref Random random, NativeList<SimEvent> events) =>
-            SpawnRules.ResolveEach(ref board, ref random, events);
+        public void ResolveIndicators(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events) =>
+            SpawnRules.ResolveEach(rules, ref board, ref random, events);
 
-        public bool Spawn(ref BoardState board, ref Random random, NativeList<SimEvent> events)
+        public bool Spawn(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events)
         {
             int index = SpawnRules.PickEmptyCell(ref board, ref random);
             if (index < 0)
                 return true;
 
-            var color = SpawnRules.DecideColor(ref random);
+            var color = SpawnRules.DecideColor(rules, board, index, ref random);
             SpawnRules.Place(ref board, index, Block.IndicatorOf(color), events);
             return false;
         }
@@ -69,10 +69,10 @@ namespace Simulation
     /// </summary>
     public struct WildcardPrimarySpawn : ISpawnRule
     {
-        public void ResolveIndicators(ref BoardState board, ref Random random, NativeList<SimEvent> events) =>
-            SpawnRules.ResolveEach(ref board, ref random, events);
+        public void ResolveIndicators(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events) =>
+            SpawnRules.ResolveEach(rules, ref board, ref random, events);
 
-        public bool Spawn(ref BoardState board, ref Random random, NativeList<SimEvent> events)
+        public bool Spawn(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events)
         {
             int index = SpawnRules.PickEmptyCell(ref board, ref random);
             if (index < 0)
@@ -89,10 +89,10 @@ namespace Simulation
     /// </summary>
     public struct NoSpawn : ISpawnRule
     {
-        public void ResolveIndicators(ref BoardState board, ref Random random, NativeList<SimEvent> events) =>
-            SpawnRules.ResolveEach(ref board, ref random, events);
+        public void ResolveIndicators(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events) =>
+            SpawnRules.ResolveEach(rules, ref board, ref random, events);
 
-        public bool Spawn(ref BoardState board, ref Random random, NativeList<SimEvent> events) => false;
+        public bool Spawn(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events) => false;
     }
 
     /// <summary>
@@ -101,53 +101,58 @@ namespace Simulation
     /// </summary>
     public static class SpawnRules
     {
-        public static void ResolveIndicators(SpawnRuleKind kind, ref BoardState board, ref Random random,
+        public static void ResolveIndicators(in GameRules rules, ref BoardState board, ref Random random,
             NativeList<SimEvent> events)
         {
-            switch (kind)
+            switch (rules.Spawn)
             {
                 case SpawnRuleKind.None:
-                    new NoSpawn().ResolveIndicators(ref board, ref random, events);
+                    new NoSpawn().ResolveIndicators(rules, ref board, ref random, events);
                     break;
                 case SpawnRuleKind.WildcardPrimary:
-                    new WildcardPrimarySpawn().ResolveIndicators(ref board, ref random, events);
+                    new WildcardPrimarySpawn().ResolveIndicators(rules, ref board, ref random, events);
                     break;
                 default:
-                    new PreviewedPrimarySpawn().ResolveIndicators(ref board, ref random, events);
+                    new PreviewedPrimarySpawn().ResolveIndicators(rules, ref board, ref random, events);
                     break;
             }
         }
 
-        public static bool Spawn(SpawnRuleKind kind, ref BoardState board, ref Random random, NativeList<SimEvent> events)
+        public static bool Spawn(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events)
         {
-            switch (kind)
+            switch (rules.Spawn)
             {
-                case SpawnRuleKind.None: return new NoSpawn().Spawn(ref board, ref random, events);
-                case SpawnRuleKind.WildcardPrimary: return new WildcardPrimarySpawn().Spawn(ref board, ref random, events);
-                default: return new PreviewedPrimarySpawn().Spawn(ref board, ref random, events);
+                case SpawnRuleKind.None: return new NoSpawn().Spawn(rules, ref board, ref random, events);
+                case SpawnRuleKind.WildcardPrimary: return new WildcardPrimarySpawn().Spawn(rules, ref board, ref random, events);
+                default: return new PreviewedPrimarySpawn().Spawn(rules, ref board, ref random, events);
             }
         }
 
         /// <summary>
-        /// The indicator a new game starts with (CC-007 D4): decided with one <see cref="DecideColor"/> draw, except
-        /// under <see cref="SpawnRuleKind.WildcardPrimary"/>, which starts with a wildcard and draws nothing. With the
+        /// The indicator a new game starts with (CC-007 D4) at <paramref name="cellIndex"/>: decided with one
+        /// <see cref="DecideColor"/> draw (the game's colour policy), except under
+        /// <see cref="SpawnRuleKind.WildcardPrimary"/>, which starts with a wildcard and draws nothing. With the
         /// spawn toggle off the first indicator is still decided, since the default rule is the previewed one.
         /// </summary>
-        public static Block FirstIndicator(SpawnRuleKind kind, ref Random random)
+        public static Block FirstIndicator(in GameRules rules, in BoardState board, int cellIndex, ref Random random)
         {
-            if (kind == SpawnRuleKind.WildcardPrimary)
+            if (rules.Spawn == SpawnRuleKind.WildcardPrimary)
                 return Block.Indicator;
-            return Block.IndicatorOf(DecideColor(ref random));
+            return Block.IndicatorOf(DecideColor(rules, board, cellIndex, ref random));
         }
 
-        /// <summary>One <c>NextInt(0, 3)</c>: 0 Red, 1 Green, 2 Blue. The colour draw every primary spawn makes.</summary>
-        public static BlockColor DecideColor(ref Random random) => PrimaryFromIndex(random.NextInt(0, 3));
+        /// <summary>
+        /// The colour of a primary spawn at <paramref name="cellIndex"/>, from the game's colour policy
+        /// (<see cref="SpawnColorPolicies"/>). Under the uniform policy: one <c>NextInt(0, 3)</c>, 0 Red, 1 Green, 2 Blue.
+        /// </summary>
+        public static BlockColor DecideColor(in GameRules rules, in BoardState board, int cellIndex, ref Random random) =>
+            SpawnColorPolicies.Decide(rules, board, cellIndex, ref random);
 
         /// <summary>
         /// Turns every indicator into a Small block, in cell index order: a decided one becomes its colour with no
-        /// draw, a wildcard draws one <see cref="DecideColor"/>.
+        /// draw, a wildcard draws one <see cref="DecideColor"/> for its own cell.
         /// </summary>
-        internal static void ResolveEach(ref BoardState board, ref Random random, NativeList<SimEvent> events)
+        internal static void ResolveEach(in GameRules rules, ref BoardState board, ref Random random, NativeList<SimEvent> events)
         {
             for (int i = 0; i < board.Cells.Length; i++)
             {
@@ -155,7 +160,7 @@ namespace Simulation
                 if (!cell.IsIndicator)
                     continue;
 
-                var color = cell.IsWildcardIndicator ? DecideColor(ref random) : cell.Color;
+                var color = cell.IsWildcardIndicator ? DecideColor(rules, board, i, ref random) : cell.Color;
                 board.Cells[i] = Block.Of(color, BlockSize.Small);
                 events.Add(new SimEvent
                 {
@@ -196,16 +201,6 @@ namespace Simulation
                 Color = indicator.Color,
                 Size = BlockSize.Small
             });
-        }
-
-        private static BlockColor PrimaryFromIndex(int index)
-        {
-            switch (index)
-            {
-                case 0: return BlockColor.Red;
-                case 1: return BlockColor.Green;
-                default: return BlockColor.Blue;
-            }
         }
     }
 }

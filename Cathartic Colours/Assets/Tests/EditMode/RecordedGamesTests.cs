@@ -20,7 +20,7 @@ namespace Simulation.Tests
         static string FilePath => Path.Combine(Application.dataPath, RecordedGames.RelativePath);
 
         static readonly RecordedSpawn[] Spawns =
-            { RecordedSpawn.WildcardOn, RecordedSpawn.WildcardOff, RecordedSpawn.PreviewedOn, RecordedSpawn.PreviewedOff };
+            { RecordedSpawn.WildcardOn, RecordedSpawn.WildcardOff, RecordedSpawn.PreviewedOn, RecordedSpawn.PreviewedOff, RecordedSpawn.BiasedOn };
 
         static string Token(RecordedSpawn spawn)
         {
@@ -29,6 +29,7 @@ namespace Simulation.Tests
                 case RecordedSpawn.WildcardOn: return "wildcardOn";
                 case RecordedSpawn.WildcardOff: return "wildcardOff";
                 case RecordedSpawn.PreviewedOn: return "previewedOn";
+                case RecordedSpawn.BiasedOn: return "biasedOn";
                 default: return "previewedOff";
             }
         }
@@ -88,8 +89,8 @@ namespace Simulation.Tests
             for (uint seed = 1; seed <= RecordedGames.SeedCount; seed++)
                 expected.Add(Key(mode, spawn, seed));
 
-            Assert.AreEqual(600, expected.Count);
-            Assert.AreEqual(600, recorded.Count, "number of recorded games");
+            Assert.AreEqual(750, expected.Count);
+            Assert.AreEqual(750, recorded.Count, "number of recorded games");
             foreach (var key in expected)
                 Assert.IsTrue(recorded.ContainsKey(key), "missing " + key);
         }
@@ -161,9 +162,10 @@ namespace Simulation.Tests
 
             var sb = new StringBuilder();
             sb.Append("# Recorded games (CC-008.1): pins the simulation behaviour. Do not edit by hand.\n");
-            sb.Append("# Each line: <mode> <wildcardOn|wildcardOff|previewedOn|previewedOff> <seed> <moves played> <FNV-1a 64-bit hash of the whole game>.\n");
+            sb.Append("# Each line: <mode> <wildcardOn|wildcardOff|previewedOn|previewedOff|biasedOn> <seed> <moves played> <FNV-1a 64-bit hash of the whole game>.\n");
             sb.Append("# wildcard games use the spawn rule from before CC-007; previewed games use the default since CC-007,\n");
-            sb.Append("# which decides an indicator's colour when it is placed. Since CC-061 every move is picked among the\n");
+            sb.Append("# which decides an indicator's colour when it is placed; biasedOn games add the need-biased colour policy\n");
+            sb.Append("# with a test profile (CC-035.3). Since CC-061 every move is picked among the\n");
             sb.Append("# directions in which a block slides or merges, so no game relies on a move that changes nothing.\n");
             sb.Append("# The hash covers the start board and, every move, the result, board, random state and events.\n");
             sb.Append("# A mismatch means behaviour changed. If that is deliberate, re-record by running the explicit test\n");

@@ -21,7 +21,12 @@ namespace Simulation.Tests
         /// <summary><see cref="SpawnRuleKind.PreviewedPrimary"/>, starting with a decided indicator.</summary>
         PreviewedOn,
         /// <summary>The spawn toggle off, starting with a decided indicator.</summary>
-        PreviewedOff
+        PreviewedOff,
+        /// <summary>
+        /// <see cref="SpawnRuleKind.PreviewedPrimary"/> with the need-biased colour policy and the test profile
+        /// <see cref="RecordedGames.TestBias"/> (CC-035.3), starting with a decided indicator.
+        /// </summary>
+        BiasedOn
     }
 
     internal struct RecordedGame
@@ -62,12 +67,35 @@ namespace Simulation.Tests
         public static GameRules RulesFor(GameMode mode, RecordedSpawn spawn)
         {
             var settings = StepSettings.Default;
-            settings.SpawnEnabled = spawn == RecordedSpawn.WildcardOn || spawn == RecordedSpawn.PreviewedOn;
+            settings.SpawnEnabled = spawn == RecordedSpawn.WildcardOn || spawn == RecordedSpawn.PreviewedOn ||
+                                    spawn == RecordedSpawn.BiasedOn;
             var rules = GameRules.For(mode, settings);
             if (spawn == RecordedSpawn.WildcardOn)
                 rules.Spawn = SpawnRuleKind.WildcardPrimary;
+            if (spawn == RecordedSpawn.BiasedOn)
+            {
+                rules.SpawnColor = SpawnColorPolicyKind.NeedBiased;
+                rules.Bias = SpawnBias.Create(TestBias);
+            }
             return rules;
         }
+
+        /// <summary>
+        /// The need-biased test profile of the biased recorded games (CC-035.3). Not a tuned profile: chosen so a
+        /// 6x6 game passes through the comfort side, the even band and the help side. Changing it changes their hashes.
+        /// </summary>
+        public static SpawnBiasSettings TestBias => new SpawnBiasSettings
+        {
+            Need = NeedSettings.Default,
+            Danger = DangerSettings.Default,
+            HelpThreshold = 30,
+            HelpExponent = 1.5f,
+            HelpCap = 60,
+            ComfortEnabled = true,
+            ComfortThreshold = 25,
+            ComfortExponent = 1f,
+            ComfortCap = 30
+        };
 
         public static RecordedGame PlayGame(GameMode mode, RecordedSpawn spawn, uint seed)
         {
@@ -81,8 +109,8 @@ namespace Simulation.Tests
             try
             {
                 FillStartingBoard(ref board, ref setup);
-                if (spawn == RecordedSpawn.PreviewedOn || spawn == RecordedSpawn.PreviewedOff)
-                    DecideStartingIndicator(ref board, RulesFor(mode, spawn).Spawn, ref random);
+                if (spawn == RecordedSpawn.PreviewedOn || spawn == RecordedSpawn.PreviewedOff || spawn == RecordedSpawn.BiasedOn)
+                    DecideStartingIndicator(ref board, RulesFor(mode, spawn), ref random);
 
                 ulong hash = Fnv.Offset;
                 hash = Fnv.Add(hash, seed);
@@ -185,11 +213,11 @@ namespace Simulation.Tests
         }
 
         /// <summary>The previewed games start like a new game since CC-007: the indicator's colour is drawn from the game's random state.</summary>
-        static void DecideStartingIndicator(ref BoardState board, SpawnRuleKind kind, ref Random random)
+        static void DecideStartingIndicator(ref BoardState board, in GameRules rules, ref Random random)
         {
             for (int i = 0; i < board.Cells.Length; i++)
                 if (board.Cells[i].IsIndicator)
-                    board.Cells[i] = SpawnRules.FirstIndicator(kind, ref random);
+                    board.Cells[i] = SpawnRules.FirstIndicator(rules, board, i, ref random);
         }
 
         static void HashBoard(ref ulong hash, BoardState board)

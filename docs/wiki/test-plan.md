@@ -256,6 +256,17 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Automated | `PlayModeTests.StandardCases.TP_STD_11_RegressionExtendedPlayFollowsTheStandardRules` — editor, device |
 | Roadmap id | CC-008 |
 
+### TP-STD-12 — Standard stays uniform (CC-035)
+
+| Field | Content |
+|---|---|
+| Id | `TP-STD-12` |
+| Preconditions | Development build with the state probe (it reports `spawnPolicy`, `danger` and `spawnWeights` red, green and blue). New Standard 6x6 game from the menu (preset Standard 6x6, Start), no moves made |
+| Steps | 1. Read the probe. 2. Make 10 moves, reading the probe after each move. |
+| Expected | Every reading shows `spawnPolicy` Uniform and `spawnWeights` 1, 1, 1. No colour is favoured. Indicators stay Red, Green or Blue, as in TP-STD-11. |
+| Automated | manual — reads the development build's state probe |
+| Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
+
 ## Color Merge mode (CM)
 
 Pass setup: return to the main menu with the footer Main Menu button, choose the Color Merge 4x4 preset and tap Start. Blocks are always Small and only Red, Green or Blue spawn.
@@ -336,6 +347,17 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Expected | Merges, results and points match the Color Merge rules on [merge rules](systems/merge-rules.md): two different primaries make a secondary (+10), a secondary with its missing primary clears both (+100), and equal colours or other pairs do not merge. After every move a new indicator appears in an empty cell, showing a Red, Green or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_07_RegressionExtendedPlayFollowsTheColorMergeRules` — editor, device |
 | Roadmap id | CC-008 |
+
+### TP-CM-08 — A long game favours the colour the board needs (CC-035)
+
+| Field | Content |
+|---|---|
+| Id | `TP-CM-08` |
+| Preconditions | Development build with the state probe (`spawnPolicy`, `danger`, `spawnWeights` red, green and blue). New Color Merge 4x4 game (preset Color Merge 4x4, Start), no moves made |
+| Steps | 1. Play on, reading the probe after each move, until `danger` is above 20. Stop if the game ends. 2. For the next 20 moves, note the colour of each new indicator and the probe's `spawnWeights`. |
+| Expected | While `danger` is above 20, `spawnPolicy` is NeedBiased. The colour with the largest weight is the one the board needs, and that colour appears clearly more often than an even split (more than one indicator in three). Mark "not reached" if `danger` does not pass 20. |
+| Automated | manual — needs a long game and reads the development build's state probe |
+| Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
 
 ## Advanced Color Merge mode (ACM)
 
@@ -428,6 +450,39 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Expected | Merges, results and points match the Advanced Color Merge rules on [merge rules](systems/merge-rules.md): a Small pair gives Medium (+10), two Medium primaries give Large (+50), a Large secondary with its missing Medium primary gives Large White (+100), and two Large White blocks clear (+200). After every move a new indicator appears in an empty cell, showing a Red, Green or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. Mark a tier "not reached" if it does not arise. |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_08_RegressionExtendedPlayFollowsTheAdvancedColorMergeRules` — editor, device |
 | Roadmap id | CC-008 |
+
+### TP-ACM-09 — A new game's colours look evenly mixed (CC-035)
+
+| Field | Content |
+|---|---|
+| Id | `TP-ACM-09` |
+| Preconditions | Development build with the state probe (`spawnPolicy`, `danger`, `spawnWeights` red, green and blue). New Advanced Color Merge 6x6 game (preset Advanced Color Merge 6x6, Start), no moves made |
+| Steps | 1. Read the probe before any move. 2. Make the first 5 moves, reading the probe after each move and noting the colour of each new indicator. |
+| Expected | The probe shows `spawnPolicy` NeedBiased, `danger` near 0 and `spawnWeights` close to even. The colours of the new indicators look evenly mixed, with no one colour dominating. |
+| Automated | manual — reads the development build's state probe; the colour balance is judged by eye |
+| Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
+
+### TP-ACM-10 — Green comes more often beside Magenta (CC-035)
+
+| Field | Content |
+|---|---|
+| Id | `TP-ACM-10` |
+| Preconditions | Development build with the state probe. An Advanced Color Merge 6x6 game in progress, with Large Magenta blocks in the row or the column of the indicator (reach it by play, or resume a game that has them). Mark "not reached" if the board does not arise |
+| Steps | 1. Read the probe and note `spawnPolicy` and `spawnWeights`. 2. Make moves for about 20 spawns, reading the probe after each move and counting the colour of each new indicator. Keep the Magenta blocks in that row or column where you can. |
+| Expected | `spawnPolicy` is NeedBiased. Whenever the indicator's row or column holds Magenta blocks, Green has the largest weight (the profile is Local). Over the spawns Green comes clearly more often than an even split (more than one indicator in three). |
+| Automated | manual — needs a particular board and about 20 spawns, read with the development build's state probe |
+| Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
+
+### TP-ACM-11 — A long game: the missing primary comes more as the board tightens (CC-035)
+
+| Field | Content |
+|---|---|
+| Id | `TP-ACM-11` |
+| Preconditions | Development build with the state probe. New Advanced Color Merge 6x6 game (preset Advanced Color Merge 6x6, Start), no moves made |
+| Steps | 1. Play a long game (to game over if it is reached), reading the probe after each move. 2. Note the stretches where one secondary dominates the board (for example several Large Magenta blocks, which lack Green). 3. In those stretches, as the board gets tighter, note how often the missing primary appears among the new indicators. |
+| Expected | When one secondary dominates, its missing primary comes noticeably more often as the board gets tighter, but not every time. Early in the game the colours look mixed. The probe's `spawnWeights` shift towards the missing primary as `danger` rises. |
+| Automated | manual — a long game judged by eye, with the development build's state probe |
+| Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
 
 ## Gameplay HUD (HUD)
 
@@ -770,6 +825,17 @@ Pass setup: start on the main menu with no Resume button (the state after TP-OVE
 | Expected | Step 2: the indicator is neutral: pale grey, with a rounded outline no tile uses. Step 3: it becomes a Small Red, Green or Blue block in place, and the new indicator shows its colour and shape. |
 | Automated | `PlayModeTests.SaveCases.TP_SAVE_14_ASaveFromBeforeCC007ResumesWithANeutralIndicator` — editor, device |
 | Roadmap id | CC-007 |
+
+### TP-SAVE-15 — An Advanced Color Merge game keeps its bias after resume (CC-035)
+
+| Field | Content |
+|---|---|
+| Id | `TP-SAVE-15` |
+| Preconditions | Development build with the state probe. An Advanced Color Merge 6x6 game in progress with at least 3 moves and `danger` above 0 |
+| Steps | 1. Read the probe and note `spawnPolicy`, `danger` and `spawnWeights` (red, green, blue). 2. Tap Main Menu. 3. Tap Resume. 4. Without moving, read the probe again. 5. Make one move and read the probe again. |
+| Expected | Step 4: `spawnPolicy` is NeedBiased and `danger` and `spawnWeights` equal the values noted in step 1. Step 5: the policy stays NeedBiased and the weights change as the board changes. The bias continues after resume: the profile is not saved, so the resumed game uses the current Advanced Color Merge profile. |
+| Automated | manual — reads the development build's state probe before and after resume |
+| Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
 
 ### TP-SAVE-10 — A broken newest save resumes one move earlier
 

@@ -1,0 +1,19 @@
+{
+    "name": "CatharticColours.SpawnBias.Editor",
+    "rootNamespace": "CatharticColours.SpawnBias",
+    "references": [
+        "CatharticColours.Core",
+        "CatharticColours.Simulation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

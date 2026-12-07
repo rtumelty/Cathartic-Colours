@@ -9,13 +9,20 @@ namespace Simulation
     }
 
     /// <summary>
-    /// A game mode as data: one rule from each family, plus the rules' settings (ADR-005). Unmanaged and
-    /// Burst-compatible. Never saved: <see cref="For"/> rebuilds it from the saved mode and settings.
+    /// A game mode as data: one rule from each family (merge, spawn, spawn colour, scoring, end condition, grid
+    /// change, timer), plus the rules' settings (ADR-005, ADR-009). Unmanaged and Burst-compatible. Never saved: <see cref="For"/> rebuilds it from the saved mode and settings.
     /// </summary>
     public struct GameRules
     {
         public MergeRuleKind Merge;
         public SpawnRuleKind Spawn;
+
+        /// <summary>Which colour a spawn gets (CC-035). Separate from <see cref="Spawn"/>, which decides where and when.</summary>
+        public SpawnColorPolicyKind SpawnColor;
+
+        /// <summary>The colour policy's settings (CC-035.3). Copied from the mode's profile, never saved.</summary>
+        public SpawnBias Bias;
+
         public ScoringRuleKind Scoring;
         public EndConditionKind End;
         public GridMutationKind Grid;
@@ -35,6 +42,7 @@ namespace Simulation
             {
                 Merge = MergeRuleFor(mode),
                 Spawn = settings.SpawnEnabled ? SpawnRuleKind.PreviewedPrimary : SpawnRuleKind.None,
+                SpawnColor = SpawnColorPolicyKind.Uniform,
                 Scoring = ScoringRuleKind.TierPoints,
                 End = EndConditionKind.NoMovesLeft,
                 Grid = GridMutationKind.None,
