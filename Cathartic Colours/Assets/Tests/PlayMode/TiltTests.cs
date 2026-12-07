@@ -16,6 +16,7 @@ using Simulation;
 using TestSupport;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace PlayModeTests
@@ -271,6 +272,58 @@ namespace PlayModeTests
             Assert.IsFalse(DevStateProbe.CaptureTilt(Game).overrideActive);
 
             Assert.AreEqual("41", DevStateProbe.Capture("41").requestId, "The request id is still echoed.");
+        }
+
+        // The sensor flood fix: with both sensors present only the attitude one is used, and the reader lets go of it
+        // while the app is paused and takes it back when it resumes. Virtual sensors stand in for the phone's and are
+        // removed afterwards. They stay enabled: enabling a virtual sensor that a test disabled crashes the editor in
+        // batchmode (inside InputManager.ResetDevice), so the reader, which leaves a sensor that was already on alone,
+        // never toggles them here; whether it switches a phone's sensor on and off is checked on the phone.
+        [UnityTest]
+        public IEnumerator OnlyTheAttitudeSensorIsOn_AndItIsOffWhileTheAppIsPaused()
+        {
+            var attitude = InputSystem.AddDevice<AttitudeSensor>();
+            var gravity = InputSystem.AddDevice<GravitySensor>();
+            try
+            {
+                attitude.MakeCurrent();
+                gravity.MakeCurrent();
+                yield return StartAndFit(5, 5);
+                yield return Frames(2);
+                Assert.AreEqual(TiltSensor.SourceAttitude, Game.TiltSensor.Source);
+                Assert.AreSame(attitude, Game.TiltSensor.ActiveSensor, "Only the attitude sensor is used.");
+
+                Game.TiltSensor.SendMessage("OnApplicationPause", true);
+                Assert.IsNull(Game.TiltSensor.ActiveSensor, "Paused: the reader lets go of the sensor.");
+                Assert.AreEqual(TiltSensor.SourceNone, Game.TiltSensor.Source);
+
+                Game.TiltSensor.SendMessage("OnApplicationPause", false);
+                Assert.AreSame(attitude, Game.TiltSensor.ActiveSensor, "Resumed: the attitude sensor is back.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(attitude);
+                InputSystem.RemoveDevice(gravity);
+            }
+        }
+
+        // Without an attitude sensor the gravity sensor is the fallback.
+        [UnityTest]
+        public IEnumerator WithoutAnAttitudeSensor_TheGravitySensorIsTurnedOn()
+        {
+            var gravity = InputSystem.AddDevice<GravitySensor>();
+            try
+            {
+                gravity.MakeCurrent();
+                yield return StartAndFit(5, 5);
+                yield return Frames(2);
+                Assert.IsNull(AttitudeSensor.current);
+                Assert.AreSame(gravity, Game.TiltSensor.ActiveSensor, "The gravity sensor is used.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(gravity);
+            }
         }
     }
 }

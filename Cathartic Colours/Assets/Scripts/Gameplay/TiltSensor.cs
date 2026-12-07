@@ -7,13 +7,14 @@ namespace Gameplay
     /// <summary>
     /// Reads how the phone is held (CC-059.3, D4 and D7, ADR-010). <see cref="GameRenderer"/> adds it at run time, so it
     /// exists only in the gameplay scene: it switches the Input System's attitude and gravity sensors on when it is
-    /// enabled and off again when it is disabled or destroyed, so the sensors cost no battery in the menu.
+    /// enabled and off again when it is disabled or destroyed, so the sensors cost no battery in the menu. They are
+    /// also off while the app is paused (in the background), so no readings queue up to arrive in one frame on resume.
     ///
-    /// Source: the attitude sensor when the phone has one, the gravity sensor otherwise. Both are turned on, and when
-    /// both give a reading the attitude one is used only if it agrees with gravity about which way is down (within
-    /// about 60 degrees), so a sensor whose convention differs from what <see cref="PhoneAngles.DownFromAttitude"/>
-    /// assumes can't turn the view the wrong way. With neither (the editor, a phone without sensors) <see cref="Source"/>
-    /// is "none", there is no reading and the view stays straight on.
+    /// Source (plan D4): the attitude sensor when the phone has one, the gravity sensor only when it doesn't. Only one
+    /// is turned on, sampled at <see cref="SamplingHz"/>: at the platform's default rate two sensors overflowed the
+    /// Input System's per-update event budget on the phone, which can drop touches with them. With neither (the
+    /// editor, a phone without sensors) <see cref="Source"/> is "none", there is no reading and the view stays
+    /// straight on.
     ///
     /// The Input System compensates both sensors for the screen's orientation (project setting
     /// <c>compensateForScreenOrientation</c>, default on), so the angles are in the screen's own frame in portrait and
@@ -25,6 +26,9 @@ namespace Gameplay
         public const string SourceGravity = "gravity";
         public const string SourceNone = "none";
         public const string SourceTest = "test";
+
+        /// <summary>The sensor's sampling rate: one reading per frame at 60 fps is all the smoothing needs.</summary>
+        public const float SamplingHz = 60f;
 
         /// <summary>
         /// A test hook: when set it supplies the phone's angles instead of the sensors (so a PlayMode test can give the
@@ -51,11 +55,23 @@ namespace Gameplay
 
         void OnDestroy() => DisableSensors();
 
-        // A sensor that wasn't there at enable time (a device added later) is picked up on the next read.
+        // In the background the sensors are off; they come back, at the sampling rate, when the app resumes.
+        void OnApplicationPause(bool paused)
+        {
+            if (!isActiveAndEnabled) return;
+            if (paused) DisableSensors();
+            else EnableSensors();
+        }
+
+        /// <summary>The sensor this reader has on now, or null (read by tests).</summary>
+        public Sensor ActiveSensor => enabledAttitude != null ? enabledAttitude : (Sensor)enabledGravity;
+
+        // A sensor that wasn't there at enable time (a device added later) is picked up on the next read. Gravity is
+        // turned on only when there is no attitude sensor.
         void EnableSensors()
         {
             TryEnable(AttitudeSensor.current, ref enabledAttitude, ref attitudeWasOn);
-            TryEnable(GravitySensor.current, ref enabledGravity, ref gravityWasOn);
+            if (enabledAttitude == null) TryEnable(GravitySensor.current, ref enabledGravity, ref gravityWasOn);
         }
 
         static void TryEnable<T>(T sensor, ref T enabled, ref bool wasOn) where T : Sensor
@@ -64,6 +80,7 @@ namespace Gameplay
             enabled = sensor;
             wasOn = sensor.enabled;
             if (!wasOn) InputSystem.EnableDevice(sensor);
+            sensor.samplingFrequency = SamplingHz; // a platform without rate control ignores it
         }
 
         void DisableSensors()
@@ -88,29 +105,23 @@ namespace Gameplay
                 return Angles;
             }
 
-            if (enabledAttitude == null || enabledGravity == null) EnableSensors();
-
-            Vector3? gravityDown = null;
-            if (enabledGravity != null)
-            {
-                Vector3 g = enabledGravity.gravity.ReadValue();
-                if (g.sqrMagnitude > 1e-4f) gravityDown = g.normalized;
-            }
-            Vector3? attitudeDown = null;
-            if (enabledAttitude != null)
-                attitudeDown = PhoneAngles.DownFromAttitude(enabledAttitude.attitude.ReadValue());
+            if (enabledAttitude == null) EnableSensors();
 
             Vector3? down = null;
             string source = SourceNone;
-            if (attitudeDown.HasValue && (!gravityDown.HasValue || Vector3.Dot(attitudeDown.Value, gravityDown.Value) > 0.5f))
+            if (enabledAttitude != null)
             {
-                down = attitudeDown;
+                down = PhoneAngles.DownFromAttitude(enabledAttitude.attitude.ReadValue());
                 source = SourceAttitude;
             }
-            else if (gravityDown.HasValue)
+            else if (enabledGravity != null)
             {
-                down = gravityDown;
-                source = SourceGravity;
+                Vector3 g = enabledGravity.gravity.ReadValue();
+                if (g.sqrMagnitude > 1e-4f)
+                {
+                    down = g.normalized;
+                    source = SourceGravity;
+                }
             }
 
             Source = source;
