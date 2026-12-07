@@ -244,6 +244,11 @@ So spawn colours lean towards what the board needs, by an amount that grows with
   - **Comfort off; Standard stays `Uniform`.**
 - **CC-035.6, no re-record (minor divergence).** The plan expected the recorded games of the enabled modes to be re-recorded. They don't change: recorded games build their rules with `GameRules.For` (always `Uniform`) or the fixed `RecordedGames.TestBias`, never from `Default.asset`. Turning the profiles on is a configuration change only, so every recorded hash stays as it is.
 - **CC-035.6 tests:** `ShippedSpawnBiasTests` (EditMode) pins the shipped values on `Default.asset`. The PlayMode probe test for an even split now uses Standard, since Advanced Color Merge's slot is no longer empty, and a new test checks that a resumed Advanced game reports `NeedBiased`. The probe test that swaps in its own profile now restores the slot's previous value.
+- **CC-035.7 checks (2026-12-07):**
+  - Development APK `CatharticColours-0.0.1-10309-dev.apk` built in 15 minutes.
+  - `run-playthrough -Device -Area ACM` on the phone: 8 passed, 0 failed, 3 manual.
+  - Release bundle `CatharticColours-0.0.1-10309-release.aab`: `check-probe.ps1 -Expect Absent` passes. The development APK passes `-Expect Present`.
+  - Routing: the Haiku worker folded the test cases into the test plan. The primary model ran the builds and device run (commands with time limits, no code) and reviewed the fold-in. It moved TP-SAVE-15 before the run-last SAVE cases.
 
 ## Feature test plan
 1. Advanced Color Merge, a long game: when one secondary dominates, its missing primary comes noticeably more often as the board gets tight, but not every time.
@@ -253,6 +258,8 @@ So spawn colours lean towards what the board needs, by an amount that grows with
 5. Advanced Color Merge, Magenta-heavy resumed board (CC-035.6): over several spawns Green comes more often than an even split; the probe shows `spawnPolicy` `NeedBiased` and Green with the largest weight. Because the profile is `Local`, the weights depend on the indicator's row and column.
 6. Advanced Color Merge, new game: the first spawns on a near-empty board look evenly mixed; the probe shows danger near 0 and weights close to even.
 7. Color Merge, a long game: when the board fills, the colour it needs comes more often than an even split (probe: `NeedBiased`, the needed colour has the largest weight once danger passes 20).
+
+Folded into the [test plan](../test-plan.md) in CC-035.7 as TP-ACM-09, TP-ACM-10, TP-ACM-11, TP-CM-08, TP-STD-12 and TP-SAVE-15.
 
 ## Status log
 - 2026-12-03: Options discussed with Ronan; plan drafted with D1–D10 from his review; CC-067 (#144) created for the drought guard
