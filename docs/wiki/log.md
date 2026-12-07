@@ -238,3 +238,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-07] approve | CC-035 | PR #154 merged (squash identical to branch tip); #55 and sub-issues #145-#151 closed. Removed from the roadmap phase order and id table; CC-068 (#152) row added, next in the sandbox
 ## [2026-12-07] implement | CC-068.1 | `FMODEventPathTests` (EditMode, Presentation.Tests, `FMODUnity` reference): loads every bank in every platform folder with the FMOD Studio API and checks every `FMODEventPaths` property; no allow-list. Fails on InvalidMove until CC-066, as Ronan decided (D3). Pages: audio-fmod, test-plan (TP-AUDIO-07), CC-068 feature page
 ## [2026-12-07] approve | CC-068 | PR #155 merged (squash identical to branch tip); #152 and #153 closed. Removed from the roadmap; the new test fails on InvalidMove until CC-066 (#142) adds the sound
+## [2026-12-07] plan | roadmap | CC-070 (package id) added to Quick fixes, next after CC-059; CC-069 (#161) row added
