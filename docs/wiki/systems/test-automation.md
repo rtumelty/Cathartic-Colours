@@ -260,7 +260,7 @@ A manual case has no test. To check one, write a scratch test:
 3. If the test itself is wrong (a step or board that does not match the plan), fix the test and say why in the commit.
 
 ### On the phone (CC-047)
-**Before a run:** the Galaxy S23 on USB with USB debugging on and this computer authorised, the screen on and unlocked (Developer options > Stay awake keeps it on while charging). Every script checks this first and stops with exit 3 if the phone isn't ready; it never waits or retries.
+**Before a run:** an Android phone (any model) on USB with USB debugging on and this computer authorised, the screen on and unlocked (Developer options > Stay awake keeps it on while charging). Every script checks this first and stops with exit 3 if the phone isn't ready; it never waits or retries.
 
 **Automated cases on the phone:** add `-Device` to the same commands: `tools\run-playthrough.ps1 -Device -Case TP-STD-04`, `-Device -Area STD`, `-Device -All`. The runner builds a separate test app (`com.catharticcolours.game.tests`) with the chosen tests (about 1 minute when the code hasn't changed, about 14 after a clean checkout), installs it beside the game, runs it and pulls the results ([ADR-007](../decisions/ADR-007-device-test-automation.md)). The report adds a `Platform: device (...)` line and links `logcat.txt`. `-SkipBuild <apk>` reuses an earlier test app; it runs the tests built into that app. A case whose Automated field says `— editor; device skipped (CC-nnn)` is reported SKIPPED on the phone.
 
@@ -283,7 +283,7 @@ It drives the installed development build through adb and the [state probe](#the
 | `key back\|home` | The only keys it sends |
 | `tilt <x> <y>` / `tilt off` | Holds the camera's tilt at x, y degrees through the probe (or gives it back to the phone), then prints the tilt, whether the override is active, the sensor source and the phone's angles (`tilt 10,0` also works). Repeatable screenshots at a known tilt; development builds only (CC-059.3) |
 | `screenshot <name>` | An Android screenshot (`screencap`): exactly what the player sees |
-| `logcat [-Tag Unity]` | The app's log since the run's first launch |
+| `logcat [-Tag Unity]` | The app's log since the run's first launch. In a game, development builds log `CC-TILT` lines every 2 s with the tilt sensor's source, down vector, phone angles and camera tilt (CC-059.3), which works even when the probe can't ([CC-069](https://github.com/rtumelty/Cathartic-Colours/issues/161)) |
 | `save-backup` / `save-restore` | Copies the game's `savegame*` files off the phone / puts them back and checks their md5 |
 
 #### Running a manual case on the phone, step by step

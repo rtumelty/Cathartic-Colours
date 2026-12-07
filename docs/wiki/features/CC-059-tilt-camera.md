@@ -89,7 +89,7 @@ Approval stop after each one, as usual.
 - **Tests:**
   - EditMode: the clamp at ±10°, the smoothing, the drift back to rest, no sensor meaning straight on, and the override taking priority.
   - PlayMode: with an override tilt the camera turns round the board centre at the fitted distance, and the board stays inside the free area. With `tiltEnabled` off it stays straight on.
-- **Device:** a quick check that the sensor responds on the S23, logged through the probe.
+- **Device:** a quick check that the sensor responds on the connected phone, logged through the probe.
 - **Pages:** input (the sensor), presentation, configuration (`BoardStyle`).
 
 ### CC-059.4 ([#159](https://github.com/rtumelty/Cathartic-Colours/issues/159)) — FOV comparison and choice
@@ -108,7 +108,7 @@ Approval stop after each one, as usual.
 ## Workflow
 - **Stop and tell Ronan over Remote Control if:**
   - the fit over the tilt range (D3) makes the board noticeably smaller than today at the chosen FOV, say more than 10% narrower on the phone;
-  - the Input System sensors don't work on the S23;
+  - the Input System sensors don't work on the phone;
   - hiding the board until the fit needs more than turning its renderers off and on.
 - Every batchmode, build, playthrough and device run has a hard time limit. Ronan's save is backed up and restored around device runs on the installed game.
 - Runs in the sandbox (`E:\Projects\Cathartic-Colours`), as the only feature session.
@@ -143,9 +143,10 @@ Approval stop after each one, as usual.
   - **Width check (stop rule):** on a phone the board is 1–7% narrower than the orthographic fit across 15°–60°. The narrowest is a 5x7 board at 60°, at 92.8%. That is inside the 10% limit.
 - **CC-059.3 (minor, implementation specifics):**
   - **Phone angles come from the direction of gravity in the phone's frame**, from the attitude sensor or the gravity sensor. Both sensors are turned on while the gameplay scene runs. The attitude reading is used only when it agrees with gravity about which way is down (within about 60°), to guard against a convention mismatch that can't be checked without the phone.
-  - **Limitation:** gravity can't see a turn about the phone's vertical axis while it is upright, like a door. Side to side responds to lowering one edge of the phone. If that feels dead on the S23, a follow-up can turn the camera from the attitude sensor's own rotation instead.
+  - **Limitation:** gravity can't see a turn about the phone's vertical axis while it is upright, like a door. Side to side responds to lowering one edge of the phone. If that feels dead on a phone, a follow-up can turn the camera from the attitude sensor's own rotation instead.
   - The test and device override (`GameRenderer.TiltOverride`, probe request `tilt <x> <y>` / `tilt off`, `device.ps1 tilt`) applies even when `tiltEnabled` is off, because it isn't the player's tilt.
   - `TiltSensor.TestReading` is a static test hook that stands in for the phone, reset in TearDown like the CC-059.1 hooks.
+  - **Device check (2026-12-07, Pixel 7, Android 17, development build 10704):** the probe can't receive requests on Android 17 ([CC-069](https://github.com/rtumelty/Cathartic-Colours/issues/161), new backlog item), so the check reads logcat instead. Development builds log `CC-TILT source=… down=… phone=… tilt=… override=…` every 2 s, from `GameRenderer.LogTilt`. Result: `source=attitude` (it agrees with gravity), `down=0.11,-0.16,-0.98` and phone angles 80.9°, 6.4° with the phone lying almost flat, and tilt 0.0, 0.0 while it was still, as designed. The board was framed and centred. The response to movement is part of MANUAL 2 at PR review. The save was backed up and restored, with matching md5.
   - **Finding, not changed:** the player settings allow auto-rotation to landscape (all four orientation flags on), although the default orientation is portrait. The tilt maths works in either, because the Input System compensates the sensors for screen orientation.
 
 ## Feature test plan

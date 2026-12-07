@@ -1248,6 +1248,7 @@ namespace Gameplay
             bool enabled = boardStyle == null || boardStyle.tiltEnabled;
             Vector2? angles = tiltSensor != null ? tiltSensor.Sample() : null;
             cameraTilt = tiltController.Step(angles, enabled, Time.unscaledDeltaTime);
+            LogTilt(angles);
 
             Vector3 rest = cameraFit.PositionAt(cameraTilt);
             mainCamera.transform.rotation = cameraFit.RotationAt(cameraTilt);
@@ -1257,6 +1258,19 @@ namespace Gameplay
                 rest += new Vector3(cameraShakeOffset.x, cameraShakeOffset.y, 0f);
             }
             mainCamera.transform.position = rest;
+        }
+
+        // Development builds log the sensor and the tilt every two seconds (tag CC-TILT), so a device check can read them
+        // from logcat without the state probe.
+        private float nextTiltLog;
+        private void LogTilt(Vector2? angles)
+        {
+            if (!Debug.isDebugBuild || Application.isEditor || Time.unscaledTime < nextTiltLog) return;
+            nextTiltLog = Time.unscaledTime + 2f;
+            string source = tiltSensor != null ? tiltSensor.Source : TiltSensor.SourceNone;
+            Vector3 down = tiltSensor != null ? tiltSensor.Down : Vector3.zero;
+            string phone = angles.HasValue ? $"{angles.Value.x:F1},{angles.Value.y:F1}" : "none";
+            Debug.Log($"CC-TILT source={source} down={down.x:F2},{down.y:F2},{down.z:F2} phone={phone} tilt={cameraTilt.x:F1},{cameraTilt.y:F1} override={tiltController.Override.HasValue}");
         }
 
         // Frames the board in the screen area between the header and the footer (CameraFit.Perspective).
