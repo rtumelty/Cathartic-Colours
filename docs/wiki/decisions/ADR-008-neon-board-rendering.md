@@ -7,6 +7,8 @@
 | Roadmap id | [CC-018](https://github.com/rtumelty/Cathartic-Colours/issues/30) |
 | Supersedes | — |
 
+> **Note (2026-12-08, [CC-070](../features/CC-070-package-id.md)):** the app ids changed from `com.catharticcolours.game` to `com.eggspree.colors` (Egg Spree Games, Ronan's Google Play account). This page uses the new ids; the decision is unchanged.
+
 ## Context
 CC-018 replaces the prototype board (a cube per cell, jelly spheres, no motion) with a dark neon board: glowing grid lines, thick bevelled tiles with a silhouette per colour, glow, and code-driven animation ([feature page](../features/CC-018-neon-board.md)). Ronan decided the main lines on 2026-12-01: URP Bloom for the glow (D5), the Universal (3D) Renderer with one directional light and no shadow maps (D6), procedural meshes and in-house tweens (D2), and a `BoardStyle` ScriptableObject for every tunable value (D3).
 
@@ -20,7 +22,7 @@ Constraints: Android first; no new dependencies without a reason; everything an 
 
 ## The spike
 - **Look-dev scene** `Assets/Scenes/Dev/LookDev.unity` (not in the game's build list). One object with `Gameplay.Dev.LookDevBoard` (Presentation, compiled only in the editor and development builds), which builds the whole scene in code: camera, light, Bloom volume, background, grid and a 5x5 board with every colour in Large, Medium and Small, plus the indicator.
-- **Look-dev app.** `CatharticColours.Build.LookDevBuild.CommandLine` builds it as its own app, `com.catharticcolours.game.lookdev` ("CC Look-dev"), so it installs beside the game and never touches the game or its save. Frame timing stats are on for this app only. Command:
+- **Look-dev app.** `CatharticColours.Build.LookDevBuild.CommandLine` builds it as its own app, `com.eggspree.colors.lookdev` ("CC Look-dev"), so it installs beside the game and never touches the game or its save. Frame timing stats are on for this app only. Command:
   `Unity.exe -batchmode -quit -projectPath "Cathartic Colours" -buildTarget Android -executeMethod CatharticColours.Build.LookDevBuild.CommandLine -logFile <log>` (first build 14 min, then about 6 min).
 - **On start** the app runs a benchmark: four settings, 3 s warm-up and 8 s (480 frames) measured each, with the GPU time from `FrameTimingManager`, logged to logcat under `LOOKDEV`. Then it shows each look for 5 s, and a script takes a screenshot over adb (`screencap`; the project has no screen capture module). After that, taps cycle the looks (middle), Bloom (top fifth) and the texture copies (bottom fifth), with the numbers on screen.
 

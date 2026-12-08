@@ -22,7 +22,7 @@ Set in `Cathartic Colours/ProjectSettings/ProjectSettings.asset`:
 
 | Setting | Value | Notes |
 |---|---|---|
-| Application id | `com.catharticcolours.game` | Permanent once the app is on Google Play ([D1](../features/CC-004-android-dev-builds.md#decisions)) |
+| Application id | `com.eggspree.colors` (company name `Egg Spree Games`) | Permanent once the app is on Google Play. Set by [CC-070](https://github.com/rtumelty/Cathartic-Colours/issues/162), replacing `com.catharticcolours.game` ([CC-004 D1](../features/CC-004-android-dev-builds.md#decisions)) |
 | Version name | `bundleVersion` = `0.0.1` | Bumped by hand |
 | Version code | `base × 100 + ahead` (see below) | Set on each build and restored afterwards, so the working tree stays clean |
 | Minimum API level | 26 | |
@@ -139,7 +139,7 @@ The Android SDK is installed with Unity at `C:\Program Files\Unity\Hub\Editor\60
 "<SDK>\build-tools\36.0.0\aapt.exe" dump badging "<apk>"
 ```
 
-The first line shows `package: name='com.catharticcolours.game' ... versionCode='<n>' versionName='0.0.1'`.
+The first line shows `package: name='com.eggspree.colors' ... versionCode='<n>' versionName='0.0.1'`.
 
 ## Installing on a phone
 Ronan's phone needs Developer options and USB debugging on, and the phone must accept the "Allow USB debugging" prompt.
@@ -154,7 +154,7 @@ Ronan's phone needs Developer options and USB debugging on, and the phone must a
 ## Development builds and the state probe (CC-047)
 - **State probe:** development builds (both development profiles, and the test app) contain a read-only state probe, which lets an agent read the game on the phone. Release builds don't. See [the state probe](test-automation.md#the-state-probe-development-builds) and [ADR-007](../decisions/ADR-007-device-test-automation.md). Check a package with `tools\check-probe.ps1 -Apk <package> -Expect Absent` (the release `.aab`) or `-Expect Present` (a development `.apk`).
 - **Cold start:** the Android Development profile has Autoconnect Profiler off since CC-050 ([#111](https://github.com/rtumelty/Cathartic-Colours/issues/111)), so a cold start no longer waits about 12 s for a profiler: on the S23 a development build is ready in about 4.5 s, down from 14 s (measured 2026-11-30), and TP-DROID-09's limit is 10 s. The Debuggable profile still waits, because it keeps Autoconnect on.
-- **Test apps:** `tools/device-tests.ps1` installs the Test Framework's test app as `com.catharticcolours.game.tests` (named "Cathartic Colours Tests"). It installs beside the game and never replaces it.
+- **Test apps:** `tools/device-tests.ps1` installs the Test Framework's test app as `com.eggspree.colors.tests` (named "Cathartic Colours Tests"). It installs beside the game and never replaces it.
 - **Settings files:** a build rewrites `Cathartic Colours/ProjectSettings/ProjectSettings.asset` and `Cathartic Colours/Assets/Graphics/UniversalRenderPipelineGlobalSettings.asset` with no real changes. `tools/device-tests.ps1` restores them itself. After a manual build, run `git diff --ignore-cr-at-eol -- <file>`; if it prints nothing, revert the file with `git checkout -- <file>`.
 
 ## FMOD banks

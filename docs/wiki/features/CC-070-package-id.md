@@ -84,7 +84,9 @@ Ronan has a Google Play developer account under the name **Egg Spree Games** (20
 1. **At PR review, open the new app on the phone.** Check that your game resumed where you left it before you remove the old app. Whether it's your game is something only you can tell.
 
 ## Divergences
-_None yet._
+- **D4, reaching the old app (implementation detail, 2026-12-08).** `device.ps1` refuses any `-Package` other than the game and test ids (a safety guard from CC-047), so it can't name the old app. Rather than add the old id back to the allow list, the D3 backup runs `develop`'s copy of `device.ps1` (`git show <pre-CC-070 commit>:tools/device.ps1`, saved outside the repo), which still targets `com.catharticcolours.game`; the restore uses the new script. The tools keep their guard and no longer name the old id.
+- **D5, ADR-008 (implementation detail).** ADR-008 also named the look-dev id, so it gets the same dated note as ADR-007.
+- **Leftover sandbox settings (2026-12-08).** The sandbox had uncommitted `ProjectSettings.asset` changes from CC-059 device builds (`stripEngineCode: 0`, `managedCodeVariant: Android: 3`) and line-ending-only changes in three other assets. They were not made by this feature and are left uncommitted; only the id and company hunks are staged. A copy of the diff is kept outside the repo. Ronan decides whether to keep or drop them.
 
 ## Feature test plan
 1. `tools/build-android.ps1`: `aapt` shows `com.eggspree.colors`.
@@ -94,3 +96,4 @@ _None yet._
 ## Status log
 - 2026-12-07: Planned. Ronan confirmed the id (US spelling), the save copy, and the start after CC-059
 - 2026-12-07: Approved by Ronan; issue #162, sub-issue #163
+- 2026-12-08: CC-070.1 implemented: Player settings set through a batchmode `PlayerSettings` call (only `companyName` and the Android and Standalone ids changed), test and look-dev ids, device tools, `PackageIdTests` (5 EditMode tests), wiki pages

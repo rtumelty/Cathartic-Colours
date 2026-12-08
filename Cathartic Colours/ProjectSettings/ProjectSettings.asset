@@ -12,7 +12,7 @@ PlayerSettings:
   targetDevice: 2
   useOnDemandResources: 0
   accelerometerFrequency: 60
-  companyName: Ronan Tumelty
+  companyName: Egg Spree Games
   productName: Cathartic Colours
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
@@ -171,8 +171,8 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.catharticcolours.game
-    Standalone: com.DefaultCompany.2D-URP
+    Android: com.eggspree.colors
+    Standalone: com.eggspree.colors
   buildNumber:
     Standalone: 0
     VisionOS: 0
