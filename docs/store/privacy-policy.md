@@ -1,0 +1,40 @@
+<!-- DRAFT for CC-071.2: Ronan checks every statement before publishing. -->
+
+# Privacy policy: Cathartic Colours
+
+Effective date: TODO (Ronan)
+
+## Who we are
+Cathartic Colours is made by Egg Spree Games. For questions about this policy, contact us at TODO (Ronan): contact email.
+
+## What the game stores on your device
+- **Your saved game.** The game saves your progress to a file in the app's private storage on your device.
+- **Settings.** A small number of settings, such as preferences, are stored on your device.
+
+This information stays on your device. We do not receive it, and we cannot see it. Uninstalling the game deletes it.
+
+## Crash and diagnostic data
+The game uses Unity Engine Diagnostics, a service provided by Unity Technologies. When the game crashes or stops responding, it automatically sends a report to Unity. The report can include:
+- the crash's stack trace;
+- your device model;
+- your operating system version;
+- the Unity version and the game's version.
+
+Unity stores the report and makes it available to us, and we use it only to find and fix crashes. Reports are sent over an encrypted (HTTPS) connection. Unity acts as our service provider for this. You can read Unity's privacy policy at <https://unity.com/legal/privacy-policy>.
+
+You cannot turn this off in the game. TODO (Ronan): confirm, and say how to request deletion of crash reports.
+
+[Remove this section if Engine Diagnostics is turned off before release.]
+
+## What we don't do
+- We show no ads.
+- We have no accounts, and you don't need to sign in.
+- We don't sell your data.
+- We don't track you across other apps or websites.
+- We don't offer in-app purchases at present.
+
+## Children
+Cathartic Colours is not directed at children under 13. TODO (Ronan): keep this section only if the target age group chosen in Play Console is 13 and over, and check the wording against that choice.
+
+## Changes to this policy
+If we change this policy, we will update the effective date at the top of this page. Where the change is significant, we will say so in the game's store listing.
