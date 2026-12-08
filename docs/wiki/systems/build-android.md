@@ -1,7 +1,7 @@
 # Android build
 
 ## Overview
-Describes how an Android development APK of Cathartic Colours is built from the command line, what the Android player settings and build profiles are, and how to install the result on a phone. The build is set up by [CC-004](https://github.com/rtumelty/Cathartic-Colours/issues/10) (see [the feature page](../features/CC-004-android-dev-builds.md)). Store releases (signing, App Bundles, Google Play) are not covered yet; see [Later work](#later-work).
+Describes how an Android development APK of Cathartic Colours is built from the command line, what the Android player settings and build profiles are, and how to install the result on a phone. The build is set up by [CC-004](https://github.com/rtumelty/Cathartic-Colours/issues/10) (see [the feature page](../features/CC-004-android-dev-builds.md)). Release builds are signed with the upload key from environment variables since [CC-071](https://github.com/rtumelty/Cathartic-Colours/issues/165) (see [Release signing](#release-signing-cc-071)); publishing to Google Play is being added by the same item.
 
 Unity paths are relative to the Unity project folder (`Cathartic Colours/`); repo paths are relative to the repo root.
 
@@ -9,8 +9,8 @@ Unity paths are relative to the Unity project folder (`Cathartic Colours/`); rep
 | File | Role |
 |---|---|
 | `tools/build-android.ps1` | Command-line wrapper: fetches `develop`, works out the version code, passes `-versionBase <n> -versionAhead <n>` to Unity, runs it in batch mode, prints the APK path. `-PrintVersionCode` prints the code without building |
-| `Cathartic Colours/Assets/Editor/Build/AndroidBuild.cs` | Editor entry point `CatharticColours.Build.AndroidBuild.Development` |
-| `Cathartic Colours/Assets/Editor/Build/AndroidBuildArgs.cs` | Pure helpers: `-versionCode` parsing, `-versionBase` and `-versionAhead` parsing, composition of the version code with its limits (`TryComposeVersionCode`), and the output file name |
+| `Cathartic Colours/Assets/Editor/Build/AndroidBuild.cs` | Editor entry points `CatharticColours.Build.AndroidBuild.CommandLine` (any profile) and `AndroidBuild.Release` (the release profile, signed, probe-checked; CC-071) |
+| `Cathartic Colours/Assets/Editor/Build/AndroidBuildArgs.cs` | Pure helpers: `-versionCode` parsing, `-versionBase` and `-versionAhead` parsing, composition of the version code with its limits (`TryComposeVersionCode`), the output file name, and since CC-071 reading the signing variables (`TryReadReleaseSigning`) and the release probe check (`TryCheckReleaseHasNoProbe`) |
 | `Cathartic Colours/Assets/Editor/Build/CatharticColours.Build.Editor.asmdef` | The editor-only assembly `CatharticColours.Build.Editor` |
 | `Cathartic Colours/Assets/Tests/EditMode/Build/` | EditMode tests for `AndroidBuildArgs` (assembly `CatharticColours.Build.Editor.Tests`) |
 | `Cathartic Colours/Assets/Settings/Build Profiles/Android™ Development.asset` | The development build profile used by the script by default |
@@ -50,7 +50,7 @@ Profiles are in `Cathartic Colours/Assets/Settings/Build Profiles/`.
 |---|---|---|---|
 | Android™ Development | `Development` (default) | Development build on, **Autoconnect Profiler off**, **script debugging off**, debug symbols **Symbol Table**, APK | Everyday device testing |
 | Android™ Development (Debuggable) | `Debuggable` | The same, but script debugging on (wait for managed debugger off) and Autoconnect Profiler on | When a C# debugger has to attach, or for profiling from the first frame ([CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29)) |
-| Android™ | `Release` | Unchanged: release settings, symbols Symbol Table, builds an App Bundle | Store release, set up in [CC-036](https://github.com/rtumelty/Cathartic-Colours/issues/57). Here only for timing comparisons |
+| Android™ | `Release` | Release settings, symbols Symbol Table, builds an App Bundle, signed with the upload key (CC-071) | Google Play uploads ([Release signing](#release-signing-cc-071)) |
 
 The development settings were chosen in [CC-043](https://github.com/rtumelty/Cathartic-Colours/issues/76) ([feature page](../features/CC-043-android-build-times.md#cc-0432--experiments-2026-11-20)):
 - **Debug symbols Symbol Table (was Full):** Gradle no longer extracts full native debug data from the IL2CPP library on every changed build. Native crash stacks keep function names but lose file and line numbers.
@@ -67,8 +67,8 @@ The development settings were chosen in [CC-043](https://github.com/rtumelty/Cat
   - sets the version code and calls `BuildPipeline.BuildPlayer` with the profile;
   - restores the previous version code in a `finally` block and saves the assets.
 - The profile's own `m_Development` and `m_BuildAppBundle` flags are read through `SerializedObject`, without changing the asset. They name the output `Cathartic Colours/Builds/Android/CatharticColours-<versionName>-<versionCode>-<dev|release>.<apk|aab>` (`AndroidBuildArgs.OutputFileName`). The log line is `APK: <path>` or `AAB: <path>`.
-- Exit codes: `0` success, `1` build failed (the build report's errors are logged), `2` bad arguments (missing or non-numeric `-versionCode`; `-versionBase` or `-versionAhead` missing or non-numeric; `ahead` over 99; a composed code over 2,100,000,000; empty `-buildProfile`; a profile name with path characters), `3` build profile not found.
-- Only the argument parsing, profile names and file name are unit-tested. The Unity build call is not.
+- Exit codes: `0` success, `1` build failed (the build report's errors are logged), `2` bad arguments (missing or non-numeric `-versionCode`; `-versionBase` or `-versionAhead` missing or non-numeric; `ahead` over 99; a composed code over 2,100,000,000; empty `-buildProfile`; a profile name with path characters; since CC-071 also a missing signing variable or keystore file, a release build that is a development build or defines `DEVELOPMENT_BUILD`, or `AndroidBuild.Release` given another profile), `3` build profile not found.
+- Only the argument parsing, profile names, file name, signing variables and release probe check are unit-tested (`AndroidBuildArgsTests`, `ReleaseSigningTests`). The Unity build call is not.
 
 ## Running a build
 From the repo root, with the Unity editor closed:
@@ -78,7 +78,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\build-android.ps1
 ```
 
 Options:
-- `-Profile <name>`: the build profile. `Development` (the default) is `Android™ Development`. `Release` is `Android™`, the release profile, which makes an App Bundle (`...-release.aab`, debug-signed when no keystore is set; for timing comparisons only, not for upload). Any other name is the asset name of a profile in `Assets/Settings/Build Profiles/` ([CC-043](https://github.com/rtumelty/Cathartic-Colours/issues/76)).
+- `-Profile <name>`: the build profile. `Development` (the default) is `Android™ Development`. `Release` is `Android™`, the release profile, which makes an App Bundle (`...-release.aab`) signed with the upload key. It needs the four `CC_ANDROID_*` variables ([Release signing](#release-signing-cc-071)) and is probe-checked after the build. Any other name is the asset name of a profile in `Assets/Settings/Build Profiles/` ([CC-043](https://github.com/rtumelty/Cathartic-Colours/issues/76)).
 - `-VersionCode <n>`: use this code instead of the composed code. Git is not used.
 - `-PrintVersionCode`: prints `Develop base`, `Commits ahead of develop` and `Version code`, then exits 0 without starting Unity. With `-VersionCode <n>` it prints that code only.
 - `-UnityExe <path>`: the Unity editor, default `C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe`.
@@ -157,6 +157,46 @@ Ronan's phone needs Developer options and USB debugging on, and the phone must a
 - **Test apps:** `tools/device-tests.ps1` installs the Test Framework's test app as `com.eggspree.colors.tests` (named "Cathartic Colours Tests"). It installs beside the game and never replaces it.
 - **Settings files:** a build rewrites `Cathartic Colours/ProjectSettings/ProjectSettings.asset` and `Cathartic Colours/Assets/Graphics/UniversalRenderPipelineGlobalSettings.asset` with no real changes. `tools/device-tests.ps1` restores them itself. After a manual build, run `git diff --ignore-cr-at-eol -- <file>`; if it prints nothing, revert the file with `git checkout -- <file>`.
 
+## Release signing (CC-071)
+Release builds (`-Profile Release`) are signed with the **upload key** ([CC-071](https://github.com/rtumelty/Cathartic-Colours/issues/165), [feature page](../features/CC-071-play-test-track-publishing.md) D5, D6). Google Play App Signing holds the app signing key; ours only proves an upload is ours, and Play support can reset it if it's lost.
+
+The key is never in git or in any clone. The build reads it from four environment variables:
+
+| Variable | Holds |
+|---|---|
+| `CC_ANDROID_KEYSTORE_PATH` | Full path to the upload keystore file |
+| `CC_ANDROID_KEYSTORE_PASS` | The keystore password |
+| `CC_ANDROID_KEY_ALIAS` | The key alias (`upload`) |
+| `CC_ANDROID_KEY_ALIAS_PASS` | The key password (the same as the keystore password for a PKCS12 keystore, which `keytool` makes by default) |
+
+- `build-android.ps1 -Profile Release` checks all four are set and the keystore file exists before starting Unity, and exits 2 naming the missing **variables** (never their values). It builds through `AndroidBuild.Release`, which checks them again and refuses a development profile or a `DEVELOPMENT_BUILD` define (the state probe would ship, [ADR-007](../decisions/ADR-007-device-test-automation.md)). After the build the script runs `tools\check-probe.ps1 -Expect Absent` on the `.aab` and exits 1 if the probe is in it.
+- During the build `AndroidBuild` puts the signing values into the player settings in memory and restores the old ones afterwards, so `ProjectSettings.asset` is unchanged. Nothing logs the values. Unity does write them into the generated Gradle project under `Library/Bee/` for the build, which is git-ignored and stays on the PC.
+- Development builds ignore the variables and stay debug-signed.
+- In CI the variables come from GitHub Actions secrets with the same names (CC-071.3).
+
+### Creating the upload keystore (MANUAL, Ronan, once)
+Only Ronan holds the key that proves future uploads are his, so only he creates it and types its password.
+1. Make a folder outside every clone, for example `%USERPROFILE%\AndroidKeys`.
+2. In PowerShell, run `keytool` from Unity's JDK. It asks for the password twice and for your name and organisation; it does not echo the password, and nothing goes into the shell history:
+   ```
+   & "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\AndroidKeys\eggspree-colors-upload.keystore" -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   `-validity 10000` is about 27 years; Google asks for at least 25. Use a long, unique password and save it in your password manager.
+3. Back up the `.keystore` file off the machine (for example as an attachment in the password manager, or on an encrypted drive).
+4. Check it: `keytool -list -keystore "$env:USERPROFILE\AndroidKeys\eggspree-colors-upload.keystore"` asks for the password and lists one `PrivateKeyEntry` named `upload`.
+
+### Signing a build by hand
+Set the variables for this PowerShell window only (not as permanent user variables), then build:
+```
+$env:CC_ANDROID_KEYSTORE_PATH = "$env:USERPROFILE\AndroidKeys\eggspree-colors-upload.keystore"
+$env:CC_ANDROID_KEY_ALIAS = 'upload'
+$secure = Read-Host 'Upload keystore password' -AsSecureString
+$env:CC_ANDROID_KEYSTORE_PASS = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+$env:CC_ANDROID_KEY_ALIAS_PASS = $env:CC_ANDROID_KEYSTORE_PASS
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\build-android.ps1 -Profile Release
+```
+Close the window afterwards so the password leaves the environment. Agents never run this with the real key; they test signing with a throwaway keystore.
+
 ## FMOD banks
 Android builds pack the Mobile banks, `Cathartic Colours - FMOD/Build/Mobile/`, not the Desktop ones. This is set by the `PlatformAndroid` entry in `Assets/Resources/FMOD/FMODStudioSettings.asset` ([CC-004](https://github.com/rtumelty/Cathartic-Colours/issues/10)). See [Audio and FMOD](audio-fmod.md#fmod-for-unity-settings) for the settings and the bank layout.
 
@@ -164,7 +204,8 @@ Android builds pack the Mobile banks, `Cathartic Colours - FMOD/Build/Mobile/`, 
 The five settings files that Unity 6.6 re-saved on every build (adding default fields from the upgrade) were committed with their new defaults in [CC-040](https://github.com/rtumelty/Cathartic-Colours/issues/69), so a build leaves the working tree clean, apart from the two settings files in [Development builds and the state probe](#development-builds-and-the-state-probe-cc-047). The Android version code is still set and restored by the build itself.
 
 ## Later work
-- [CC-036](https://github.com/rtumelty/Cathartic-Colours/issues/57): release signing (the keystore stays out of git, in local gitignored config), the release profile producing an App Bundle, and Google Play upload. CC-036 also confirms that the composed version code (`base × 100 + ahead`, see [Player settings](#player-settings)) works for store uploads.
+- [CC-071](https://github.com/rtumelty/Cathartic-Colours/issues/165): release signing (done in CC-071.1), Play Console setup and automatic upload to the closed testing track on every merge to `develop`.
+- [CC-036](https://github.com/rtumelty/Cathartic-Colours/issues/57): the production launch.
 - [CC-017](https://github.com/rtumelty/Cathartic-Colours/issues/29): profiling on device, which uses this build.
 
 ## Related test cases

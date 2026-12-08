@@ -9,6 +9,13 @@
 # Development (Debuggable)" profile: development build with script debugging on, for attaching a debugger), 'Release'
 # (the "Android" profile), or the asset name of any profile in Assets/Settings/Build Profiles.
 #
+# Release builds are signed with the upload key, read from four environment variables (set them in the shell for
+# this build only, or from CI secrets; never put the values in the repo or on a command line): CC_ANDROID_KEYSTORE_PATH,
+# CC_ANDROID_KEYSTORE_PASS, CC_ANDROID_KEY_ALIAS and CC_ANDROID_KEY_ALIAS_PASS. For -Profile Release the script checks
+# they are set and the keystore file exists (printing only the names of any that are missing, exit 2), builds through
+# AndroidBuild.Release, then runs tools\check-probe.ps1 on the AAB to confirm the development-only state probe is absent.
+# Unity inherits the variables from this process. Other profiles don't read them.
+#
 # Version code: PRs are squash-merged into develop, so counting commits on the current branch can give a feature
 # build a higher code than a later develop build. Instead the code is  base * 100 + ahead, where base is the commit
 # count at the merge base of HEAD and origin/develop and ahead is the number of commits on HEAD that aren't in
@@ -128,6 +135,26 @@ if (Test-Path -LiteralPath $LockFile) {
     exit 1
 }
 
+$IsRelease = $BuildProfile.Trim() -ieq 'Release'
+if ($IsRelease) {
+    # Names only: the values are secrets and are never printed.
+    $signingVars = @('CC_ANDROID_KEYSTORE_PATH', 'CC_ANDROID_KEYSTORE_PASS', 'CC_ANDROID_KEY_ALIAS', 'CC_ANDROID_KEY_ALIAS_PASS')
+    $missingVars = @($signingVars | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
+    if ($missingVars.Count -gt 0) {
+        Write-Host ('Release builds are signed with the upload key, but these environment variables are not set: ' + ($missingVars -join ', ')) -ForegroundColor Red
+        Write-Host 'See docs/wiki/systems/build-android.md.' -ForegroundColor Red
+        exit 2
+    }
+    $keystorePath = [Environment]::GetEnvironmentVariable('CC_ANDROID_KEYSTORE_PATH').Trim()
+    if (-not (Test-Path -LiteralPath $keystorePath -PathType Leaf)) {
+        Write-Host 'The file named by CC_ANDROID_KEYSTORE_PATH was not found.' -ForegroundColor Red
+        Write-Host 'See docs/wiki/systems/build-android.md.' -ForegroundColor Red
+        exit 2
+    }
+    Remove-Variable keystorePath
+}
+$EntryPoint = if ($IsRelease) { 'CatharticColours.Build.AndroidBuild.Release' } else { 'CatharticColours.Build.AndroidBuild.CommandLine' }
+
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $LogFile = Join-Path $LogDir 'unity-build.log'
 
@@ -135,7 +162,7 @@ $unityArgs = @(
     '-batchmode', '-quit',
     '-projectPath', ('"{0}"' -f $ProjectDir),
     '-buildTarget', 'Android',
-    '-executeMethod', 'CatharticColours.Build.AndroidBuild.CommandLine',
+    '-executeMethod', $EntryPoint,
     '-buildProfile', ('"{0}"' -f $BuildProfile)
 )
 Write-Host "Build profile: $BuildProfile"
@@ -177,6 +204,17 @@ if ($exitCode -eq 0) {
     if ($apks.Count -eq 0) {
         Write-Host 'Unity reported success but no APK or AAB was found.' -ForegroundColor Red
         exit 1
+    }
+
+    if ($IsRelease) {
+        foreach ($bundle in $apks) {
+            Write-Host "Checking $bundle for the state probe..."
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-probe.ps1') -Apk $bundle -Expect Absent
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host 'The release bundle failed the state probe check. Do not upload it.' -ForegroundColor Red
+                exit 1
+            }
+        }
     }
 } else {
     Write-Host 'The build failed. See the log for details.' -ForegroundColor Red

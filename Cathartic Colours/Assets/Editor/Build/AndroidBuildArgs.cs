@@ -236,6 +236,129 @@ namespace CatharticColours.Build
             return $"Assets/Settings/Build Profiles/{assetName}.asset";
         }
 
+        /// <summary>Environment variable holding the path of the upload keystore file.</summary>
+        public const string KeystorePathVariable = "CC_ANDROID_KEYSTORE_PATH";
+
+        /// <summary>Environment variable holding the keystore password.</summary>
+        public const string KeystorePasswordVariable = "CC_ANDROID_KEYSTORE_PASS";
+
+        /// <summary>Environment variable holding the name of the key (alias) inside the keystore.</summary>
+        public const string KeyAliasVariable = "CC_ANDROID_KEY_ALIAS";
+
+        /// <summary>Environment variable holding the password of that key.</summary>
+        public const string KeyAliasPasswordVariable = "CC_ANDROID_KEY_ALIAS_PASS";
+
+        /// <summary>
+        /// The upload-key details a release build is signed with, read from the environment.
+        /// <see cref="ToString"/> never includes any of the values, so logging the struct can't leak them.
+        /// </summary>
+        public readonly struct ReleaseSigning
+        {
+            public ReleaseSigning(string keystorePath, string keystorePassword, string keyAlias, string keyAliasPassword)
+            {
+                KeystorePath = keystorePath;
+                KeystorePassword = keystorePassword;
+                KeyAlias = keyAlias;
+                KeyAliasPassword = keyAliasPassword;
+            }
+
+            public string KeystorePath { get; }
+            public string KeystorePassword { get; }
+            public string KeyAlias { get; }
+            public string KeyAliasPassword { get; }
+
+            public override string ToString()
+            {
+                return "ReleaseSigning(values hidden)";
+            }
+        }
+
+        /// <summary>Release builds are signed with the upload key; development builds ignore the variables.</summary>
+        public static bool RequiresReleaseSigning(bool development)
+        {
+            return !development;
+        }
+
+        /// <summary>
+        /// Reads the upload-key details from the four CC_ANDROID_* environment variables. A variable that is
+        /// null, empty or only whitespace counts as missing, and every missing name is reported in one error.
+        /// The path is trimmed; the passwords and alias are used exactly as given, because a password may
+        /// contain spaces. The error names variables but never shows a value.
+        /// </summary>
+        /// <param name="getEnvironmentVariable">Looks up a variable by name; returns null when it isn't set.</param>
+        /// <param name="fileExists">Tells whether the keystore file exists.</param>
+        public static bool TryReadReleaseSigning(
+            Func<string, string> getEnvironmentVariable,
+            Func<string, bool> fileExists,
+            out ReleaseSigning signing,
+            out string error)
+        {
+            if (getEnvironmentVariable == null)
+                throw new ArgumentNullException(nameof(getEnvironmentVariable));
+            if (fileExists == null)
+                throw new ArgumentNullException(nameof(fileExists));
+
+            signing = default;
+            error = null;
+
+            string path = getEnvironmentVariable(KeystorePathVariable);
+            string storePass = getEnvironmentVariable(KeystorePasswordVariable);
+            string alias = getEnvironmentVariable(KeyAliasVariable);
+            string aliasPass = getEnvironmentVariable(KeyAliasPasswordVariable);
+
+            var missing = new System.Collections.Generic.List<string>();
+            if (string.IsNullOrWhiteSpace(path)) missing.Add(KeystorePathVariable);
+            if (string.IsNullOrWhiteSpace(storePass)) missing.Add(KeystorePasswordVariable);
+            if (string.IsNullOrWhiteSpace(alias)) missing.Add(KeyAliasVariable);
+            if (string.IsNullOrWhiteSpace(aliasPass)) missing.Add(KeyAliasPasswordVariable);
+
+            if (missing.Count > 0)
+            {
+                error = $"Release builds are signed with the upload key, but these environment variables are not set: {string.Join(", ", missing)}. See docs/wiki/systems/build-android.md.";
+                return false;
+            }
+
+            string trimmedPath = path.Trim();
+            if (!fileExists(trimmedPath))
+            {
+                error = $"The file named by {KeystorePathVariable} was not found. See docs/wiki/systems/build-android.md.";
+                return false;
+            }
+
+            signing = new ReleaseSigning(trimmedPath, storePass, alias, aliasPass);
+            return true;
+        }
+
+        /// <summary>
+        /// Checks that a release build can't contain the development-only state probe. The probe is compiled in
+        /// when DEVELOPMENT_BUILD is defined (ADR-007), so a development build, or a DEVELOPMENT_BUILD define in
+        /// the profile, fails the check. Null defines mean none.
+        /// </summary>
+        public static bool TryCheckReleaseHasNoProbe(bool development, string[] scriptingDefines, out string error)
+        {
+            error = null;
+
+            if (development)
+            {
+                error = "A release build must not be a development build: the state probe is compiled into development builds, so it would ship to Google Play (ADR-007).";
+                return false;
+            }
+
+            if (scriptingDefines != null)
+            {
+                foreach (string define in scriptingDefines)
+                {
+                    if (define != null && string.Equals(define.Trim(), "DEVELOPMENT_BUILD", StringComparison.Ordinal))
+                    {
+                        error = "The build profile defines DEVELOPMENT_BUILD, which compiles the state probe into the build, so it would ship to Google Play (ADR-007). Remove that define from the release profile.";
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
         public static string OutputFileName(string versionName, int versionCode, bool development, bool appBundle)
         {
             if (string.IsNullOrWhiteSpace(versionName))

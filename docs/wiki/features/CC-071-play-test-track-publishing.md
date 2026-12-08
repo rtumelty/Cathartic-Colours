@@ -160,9 +160,14 @@ Every merge into `develop` builds the signed release App Bundle and publishes it
 | CC-071.5 | Low | Haiku | Wiki and test plan |
 
 ## Divergences
-_None yet._
+- **CC-071.1 specifics (minor, recorded here):**
+  - The variable names are `CC_ANDROID_KEYSTORE_PATH`, `CC_ANDROID_KEYSTORE_PASS`, `CC_ANDROID_KEY_ALIAS` and `CC_ANDROID_KEY_ALIAS_PASS`. CC-071.3 uses the same names for the GitHub secrets.
+  - The probe and signing checks apply to every non-development build, through `AndroidBuild.CommandLine` as well as the new `AndroidBuild.Release`, so no route builds an unsigned or probe-carrying release bundle.
+  - `build-android.ps1 -Profile Release` also runs `check-probe.ps1 -Expect Absent` on the bundle itself, so a hand-built release is checked the same way as CI's (D9).
+  - Unity writes the signing values into its generated Gradle project under `Library/Bee/` for the build. That folder is git-ignored and stays on the PC, and on the runner it's in the CI clone.
 
 ## Status log
 - 2026-12-07: Requested by Ronan; issue #165 created; plan drafted
 - 2026-12-07: Ronan's answers: a self-hosted runner on his PC, the closed testing track, CC-071 absorbs CC-036's setup, and an EditMode gate
 - 2026-12-08: Approved by Ronan; sub-issues #167 to #171
+- 2026-12-08: CC-071.1 implemented (Sonnet worker, reviewed by the primary). EditMode 966 passed, 2 skipped, 1 failed (the known `event:/SFX/InvalidMove` bank test, red until CC-066); PlayMode 151 of 151 passed

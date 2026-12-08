@@ -17,7 +17,14 @@ namespace CatharticColours.Build
     /// The profile defaults to Development; "Release" selects the release profile, and any other name is the asset
     /// name of a build profile in Assets/Settings/Build Profiles. Whether the output is an APK or an AAB, and whether
     /// it is named "dev" or "release", comes from the profile's own settings.
-    /// Exit codes: 0 success, 1 build failed, 2 bad arguments, 3 build profile missing.
+    /// <see cref="Release"/> is the entry point for release builds: it always uses the Release profile.
+    /// Every non-development build is signed with the upload key, read from the environment variables
+    /// CC_ANDROID_KEYSTORE_PATH, CC_ANDROID_KEYSTORE_PASS, CC_ANDROID_KEY_ALIAS and CC_ANDROID_KEY_ALIAS_PASS
+    /// (see <see cref="AndroidBuildArgs.TryReadReleaseSigning"/>). The values are applied to the player settings for
+    /// the build only, never logged, and the previous settings are restored afterwards. Development builds ignore
+    /// the variables. Non-development builds are also refused if the development-only state probe would be compiled in.
+    /// Exit codes: 0 success, 1 build failed, 2 bad arguments, missing signing variables or a release build that
+    /// would contain the state probe, 3 build profile missing.
     /// </summary>
     public static class AndroidBuild
     {
@@ -29,6 +36,22 @@ namespace CatharticColours.Build
 
         public static void CommandLine()
         {
+            Run(null);
+        }
+
+        /// <summary>
+        /// Entry point for release builds: the profile is always "Release". Passing <c>-buildProfile Release</c>
+        /// as well is fine; any other profile is an error.
+        /// </summary>
+        public static void Release()
+        {
+            Run(ReleaseProfileName);
+        }
+
+        const string ReleaseProfileName = "Release";
+
+        static void Run(string forcedProfile)
+        {
             try
             {
                 string[] args = Environment.GetCommandLineArgs();
@@ -38,6 +61,19 @@ namespace CatharticColours.Build
                     Debug.LogError(error);
                     EditorApplication.Exit(2);
                     return;
+                }
+
+                if (forcedProfile != null)
+                {
+                    bool profileFlagGiven = Array.IndexOf(args, AndroidBuildArgs.BuildProfileFlag) >= 0;
+                    if (profileFlagGiven && !string.Equals(profileName, forcedProfile, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Debug.LogError($"AndroidBuild.Release always builds the {forcedProfile} profile, but {AndroidBuildArgs.BuildProfileFlag} asked for a different one. Use AndroidBuild.CommandLine for other profiles.");
+                        EditorApplication.Exit(2);
+                        return;
+                    }
+
+                    profileName = forcedProfile;
                 }
 
                 string profilePath = AndroidBuildArgs.ProfileAssetPath(profileName);
@@ -67,12 +103,42 @@ namespace CatharticColours.Build
         {
             ReadProfileSettings(profile, profileName, out bool development, out bool appBundle);
 
-            // Setting the version code rewrites ProjectSettings.asset, so the old value is put back afterwards
-            // to leave the working tree clean.
+            // Any non-development build is a release build and must not contain the development-only state probe.
+            if (!development && !AndroidBuildArgs.TryCheckReleaseHasNoProbe(development, profile.scriptingDefines, out string probeError))
+            {
+                Debug.LogError(probeError);
+                return 2;
+            }
+
+            AndroidBuildArgs.ReleaseSigning signing = default;
+            bool sign = AndroidBuildArgs.RequiresReleaseSigning(development);
+            if (sign && !AndroidBuildArgs.TryReadReleaseSigning(Environment.GetEnvironmentVariable, File.Exists, out signing, out string signingError))
+            {
+                Debug.LogError(signingError);
+                return 2;
+            }
+
+            // Setting the version code and the signing details rewrites ProjectSettings.asset, so the old values
+            // are put back afterwards to leave the working tree clean (and the secrets out of it).
             int previousVersionCode = PlayerSettings.Android.bundleVersionCode;
+            bool previousUseCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+            string previousKeystoreName = PlayerSettings.Android.keystoreName;
+            string previousKeystorePass = PlayerSettings.Android.keystorePass;
+            string previousKeyaliasName = PlayerSettings.Android.keyaliasName;
+            string previousKeyaliasPass = PlayerSettings.Android.keyaliasPass;
             try
             {
                 PlayerSettings.Android.bundleVersionCode = versionCode;
+
+                if (sign)
+                {
+                    PlayerSettings.Android.useCustomKeystore = true;
+                    PlayerSettings.Android.keystoreName = signing.KeystorePath;
+                    PlayerSettings.Android.keystorePass = signing.KeystorePassword;
+                    PlayerSettings.Android.keyaliasName = signing.KeyAlias;
+                    PlayerSettings.Android.keyaliasPass = signing.KeyAliasPassword;
+                    Debug.Log("Signing the release build with the upload key from the CC_ANDROID_* environment variables.");
+                }
 
                 string projectDir = Directory.GetParent(Application.dataPath).FullName;
                 string outputDir = Path.Combine(projectDir, "Builds", "Android");
@@ -109,6 +175,14 @@ namespace CatharticColours.Build
             finally
             {
                 PlayerSettings.Android.bundleVersionCode = previousVersionCode;
+                if (sign)
+                {
+                    PlayerSettings.Android.useCustomKeystore = previousUseCustomKeystore;
+                    PlayerSettings.Android.keystoreName = previousKeystoreName;
+                    PlayerSettings.Android.keystorePass = previousKeystorePass;
+                    PlayerSettings.Android.keyaliasName = previousKeyaliasName;
+                    PlayerSettings.Android.keyaliasPass = previousKeyaliasPass;
+                }
                 AssetDatabase.SaveAssets();
             }
         }

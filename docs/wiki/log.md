@@ -263,3 +263,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-08] approve | CC-070 | PR #166 merged (squash identical to the branch tip): package id com.eggspree.colors, company Egg Spree Games; #162 and #163 Done; removed from the roadmap. CC-071 is next once its plan is approved
 
 ## [2026-12-08] approve | CC-071 | Plan approved by Ronan: a self-hosted runner on his PC, the closed testing track, CC-036 setup absorbed, an EditMode gate. Sub-issues #167 to #171; feature page added
+
+## [2026-12-08] implement | CC-071.1 | Release builds signed with the upload key from four CC_ANDROID_* environment variables (names only in logs and errors); new AndroidBuild.Release entry point refuses a development profile or DEVELOPMENT_BUILD define; build-android.ps1 checks the variables first and runs check-probe.ps1 on the release bundle; ReleaseSigningTests. Pages: build-android (Release signing section, keytool steps), index, CC-071 feature page
