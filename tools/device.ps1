@@ -44,7 +44,7 @@ param(
     [Parameter(Position = 2)][string]$Extra,
     [string]$Run,
     [string]$Serial,
-    [string]$Package = 'com.catharticcolours.game',
+    [string]$Package = 'com.eggspree.colors',
     [int]$Distance = 600,
     [int]$DurationMs = 150,
     [int]$TimeoutSeconds = 15,
@@ -59,8 +59,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$GameId = 'com.catharticcolours.game'
-$TestAppId = 'com.catharticcolours.game.tests'
+$GameId = 'com.eggspree.colors'
+$TestAppId = 'com.eggspree.colors.tests'
 $Activity = 'com.unity3d.player.UnityPlayerGameActivity'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $RunsRoot = Join-Path $RepoRoot 'TestResults\device-runs'

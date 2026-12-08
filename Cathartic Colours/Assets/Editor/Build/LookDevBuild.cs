@@ -24,7 +24,7 @@ namespace CatharticColours.Build
     public static class LookDevBuild
     {
         public const string ScenePath = "Assets/Scenes/Dev/LookDev.unity";
-        public const string AppId = "com.catharticcolours.game.lookdev";
+        public const string AppId = "com.eggspree.colors.lookdev";
         public const string ProductName = "CC Look-dev";
         const string ComponentType = "Gameplay.Dev.LookDevBoard, CatharticColours.Presentation";
 

@@ -10,7 +10,7 @@
 #      and editor connection, and exit the editor when the build is done. The chosen tests are built into the app.
 #      Unity is killed if it runs past -BuildTimeoutMinutes. Settings files that were unchanged before the build
 #      and that Unity rewrote are restored from git.
-#   3. Checks the APK's package is com.catharticcolours.game.tests. It never installs anything else.
+#   3. Checks the APK's package is com.eggspree.colors.tests. It never installs anything else.
 #   4. Installs the test app, launches it, and waits for the "done" marker it writes when the tests finish
 #      (TestSupport.DeviceTestResults). Exit 4 if the app stops without it or the run passes -RunTimeoutMinutes.
 #   5. Pulls results.xml and the screenshots, saves the app's logcat, and stops the test app.
@@ -21,7 +21,7 @@
 # 3 the phone isn't connected, awake and unlocked; 4 the app crashed, stopped without results, or timed out.
 #
 # Phone safety: never changes phone settings, never uninstalls anything, and only installs the test app. The game
-# (com.catharticcolours.game) and its save are never touched. Run it in the agent sandbox only.
+# (com.eggspree.colors) and its save are never touched. Run it in the agent sandbox only.
 
 param(
     [string]$Category,
@@ -37,7 +37,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$TestAppId = 'com.catharticcolours.game.tests'
+$TestAppId = 'com.eggspree.colors.tests'
 $Activity = 'com.unity3d.player.UnityPlayerGameActivity'
 $DeviceFolder = "/storage/emulated/0/Android/data/$TestAppId/files/cc-test-results"
 $RepoRoot = Split-Path -Parent $PSScriptRoot

@@ -7,12 +7,14 @@
 | Roadmap id | [CC-047](https://github.com/rtumelty/Cathartic-Colours/issues/102) |
 | Supersedes | — |
 
+> **Note (2026-12-08, [CC-070](../features/CC-070-package-id.md)):** the app ids changed from `com.catharticcolours.game` to `com.eggspree.colors` (Egg Spree Games, Ronan's Google Play account). This page uses the new ids; the decision is unchanged.
+
 ## Context
 CC-046 ([ADR-006](ADR-006-official-test-tools.md)) runs the test-plan cases as PlayMode tests in a batchmode editor. Ronan's main use case is the phone: real GPU, file system, FMOD and touch. CC-047 runs the same tests on a Galaxy S23 over USB and adds an adb driver for agents.
 
 Constraints:
 - **Official tools first.** Custom code only fills a named gap (as in ADR-006).
-- **Never touch the installed game or its save.** The game (`com.catharticcolours.game`) is Ronan's own build with his save.
+- **Never touch the installed game or its save.** The game (`com.eggspree.colors`) is Ronan's own build with his save.
 - **Never hang.** Agents run these unattended, and Ronan follows over Remote Control.
 - **USB only.** The phone is on USB; the network between the PC and the phone isn't something a run should depend on.
 
@@ -56,7 +58,7 @@ The spike in CC-047.1 ran the smoke tests, the CC-046 tool spike tests and four 
 | Gap | Filled by | Where |
 |---|---|---|
 | 1, 2: results over the network; hang | `TestPlayerBuildModifier` (build only, when `CC_TEST_PLAYER_APK` is set; no `AutoRunPlayer`, `ConnectToHost` or `WaitForPlayerConnection`) and its `PostBuildCleanup` (exits the editor once the Test Framework has restored the project's app id, 0 if the APK exists). `DeviceTestResults` (`TestRunCallback`) writes `results.xml` and a `done` marker to `<persistentDataPath>/cc-test-results/`, logs one `CC-TEST` line per test to logcat, then quits. `tools/device-tests.ps1` waits with limits: build (40 min), run (20 min), and stops at once if the app's process disappears. | `Assets/Tests/TestPlayer/` (editor only), `Assets/Tests/Support/DeviceTestResults.cs` (player) |
-| 3: shared test app id | The same modifier sets the id `com.catharticcolours.game.tests` and name "Cathartic Colours Tests". The Test Framework restores the project's id and product name after the build, so they never reach `ProjectSettings.asset`. The script refuses to install an APK whose package (read with `aapt`) is anything else. | Editor only; script |
+| 3: shared test app id | The same modifier sets the id `com.eggspree.colors.tests` and name "Cathartic Colours Tests". The Test Framework restores the project's id and product name after the build, so they never reach `ProjectSettings.asset`. The script refuses to install an APK whose package (read with `aapt`) is anything else. | Editor only; script |
 | 4: settings churn | The script restores the three settings files from git if they were unchanged before the build. | Script |
 | Screenshots in a player | `GameDriver`'s default report folder in a player is `<persistentDataPath>/cc-test-results/screenshots`, pulled with the results. | Player |
 

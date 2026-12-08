@@ -253,5 +253,9 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-07] implement | CC-059.5 | Feature test plan folded into test-plan.md: new Camera tilt subsection in the HUD area, TP-HUD-10 to TP-HUD-13 (tilt and clamp, drift back, swipes while tilted, tilt turned off). Pages: test-plan, CC-059 feature page
 ## [2026-12-07] plan | roadmap | CC-070 (package id) added to Quick fixes, next after CC-059; CC-069 (#161) row added
 
+## [2026-12-07] plan | CC-070 | Package id com.eggspree.colors (Egg Spree Games), test and look-dev ids, device tools, phone save copied into the new app; starts after CC-059
+## [2026-12-07] approve | CC-070 | Approved; issue #162, sub-issue #163
+
 ## [2026-12-08] approve | CC-059 | PR #164 merged (squash identical to the branch tip); #122 and #156-#160 Done; removed from the roadmap. CC-070 is next in the sandbox
 ## [2026-12-08] plan | CC-071 | Issue #165 created (publish each develop merge to the Google Play closed testing track from a self-hosted runner); plan drafted, awaiting approval. Duplicate CC-069 roadmap row removed
+## [2026-12-08] implement | CC-070.1 | Package id `com.eggspree.colors`, company `Egg Spree Games`, Standalone id matched; test app `.tests`, look-dev app `.lookdev`; device tools updated; `PackageIdTests` pins the ids. Pages: build-android, test-automation, save-system, test-plan, ADR-007, ADR-008 (dated notes), CC-004 D1 (superseded note), index, CC-070 feature page

@@ -28,7 +28,7 @@ namespace CatharticColours.TestPlayer
     /// </summary>
     public class TestPlayerBuildModifier : ITestPlayerBuildModifier, IPostBuildCleanup
     {
-        public const string TestAppId = "com.catharticcolours.game.tests";
+        public const string TestAppId = "com.eggspree.colors.tests";
         public const string TestProductName = "Cathartic Colours Tests";
         public const string ApkPathVariable = "CC_TEST_PLAYER_APK";
 
