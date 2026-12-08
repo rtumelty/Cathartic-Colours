@@ -24,8 +24,6 @@ Unity stores the report and makes it available to us, and we use it only to find
 
 You cannot turn this off in the game. TODO (Ronan): confirm, and say how to request deletion of crash reports.
 
-[Remove this section if Engine Diagnostics is turned off before release.]
-
 ## What we don't do
 - We show no ads.
 - We have no accounts, and you don't need to sign in.

@@ -269,3 +269,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-08] approve | CC-071.1 | Release signing approved by Ronan; #167 closed
 
 ## [2026-12-08] implement | CC-071.2 | Play Console setup drafts (Haiku worker, primary checked): click paths, store listing, content rating, target audience, data safety with Engine Diagnostics on/off variants, closed track, first manual upload, service account; draft privacy policy in docs/store. Findings: Engine Diagnostics sends crash data to Unity; release manifest has BILLING from the Unity IAP package. Pages: play-console (new), index, CC-071 feature page
+
+## [2026-12-08] decision | CC-071.2 | Ronan: Engine Diagnostics stays on (data safety Variant A); billing stays because in-app purchases are planned

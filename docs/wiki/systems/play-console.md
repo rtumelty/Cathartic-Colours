@@ -90,9 +90,9 @@ Expected result: roughly **PEGI 3 / Everyone**. The questionnaire decides, not t
 | Appeals to children? | No, if the age is 13 and over | Must match the age group chosen. |
 
 #### 3f. Data safety
-Play Console → **Policy and programs** → **App content** → **Data safety**. Choose the variant that matches the final build. The recommended draft is the first one, because the build as it stands has Engine Diagnostics on.
+Play Console → **Policy and programs** → **App content** → **Data safety**. **Ronan chose Variant A (2026-12-08): Engine Diagnostics stays on.** Variant B is kept only for reference, in case that changes; the answers must always match the uploaded build.
 
-**Variant A (recommended draft): Engine Diagnostics ON**
+**Variant A (chosen): Engine Diagnostics ON**
 
 | Question | Draft answer | Why |
 |---|---|---|
@@ -116,7 +116,7 @@ Local saves are not "collected" in Play's sense. They stay on the device and are
 | Does the app collect or share user data? | No | With diagnostics off, the game sends nothing to anyone. |
 | Is data encrypted in transit? | Not applicable | Nothing is sent. |
 
-> **Decision for Ronan: Engine Diagnostics on or off?**
+> **Decided by Ronan, 2026-12-08: on.** The options were:
 >
 > - **On (Variant A, the draft as the build stands).** Crashes and ANR reports reach us, so we can find and fix them. Play needs the data safety entries above, and the privacy policy keeps its crash section.
 > - **Off (Variant B).** Nothing leaves the device. Play's data safety form is simpler and the privacy policy's crash section is removed. The cost is that we have no crash reports from testers and players. Turning it off is a project-wide change that also affects release builds and forces a full C++ rebuild (see [build-android](build-android.md#running-a-build)). It is the `m_EngineDiagnosticsEnabled` setting in `ProjectSettings/UnityConnectSettings.asset` (in the editor, under Project Settings → Services), and the build profiles also carry `m_BuildProfileEngineDiagnosticsState`. The agent can make and test the change on your word; it should be committed before the first upload.
@@ -130,7 +130,7 @@ Local saves are not "collected" in Play's sense. They stay on the device and are
 | Financial features | None |
 | Health | No |
 | News app | No |
-| In-app purchases | None offered yet. The Unity IAP package is installed, so the release manifest contains the `com.android.vending.BILLING` permission. Play may ask about this. Answer that no purchases are offered yet. |
+| In-app purchases | None offered yet, but the game will include them (Ronan, 2026-12-08), so the Unity IAP package and the `com.android.vending.BILLING` permission stay in the build. If Play asks, answer that no purchases are offered yet. When purchases ship, update the content rating (purchase of digital goods), the store listing ("Contains in-app purchases"), data safety (purchase history, if collected) and the privacy policy. |
 
 ### 4. Testers and the closed track
 Play Console → **Test and release** → **Testing** → **Closed testing**.
