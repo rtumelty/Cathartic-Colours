@@ -163,6 +163,35 @@ namespace Gameplay.Tests
         }
 
         [Test]
+        public void ProjectCells_WorksThroughAPerspectiveCamera()
+        {
+            // The game camera is perspective since CC-059.2. A 90 degree camera 2 units in front of the grid sees 4 units
+            // of height on 200 pixels: 50 pixels per unit at the grid's depth, the same numbers as the orthographic case.
+            var go = new GameObject("ProbeTestCamera");
+            var texture = new RenderTexture(100, 200, 0);
+            try
+            {
+                var camera = go.AddComponent<Camera>();
+                camera.orthographic = false;
+                camera.fieldOfView = 90f;
+                camera.targetTexture = texture;
+                go.transform.position = new Vector3(0.5f, 0.5f, -2f);
+                var tokens = new string[2, 2];
+
+                var cells = DevStateProbe.ProjectCells(camera, 2, 2, (x, y) => new Vector3(x, y, 0f), tokens);
+
+                Assert.AreEqual((25, 75), (cells[0].sx, cells[0].sy));
+                Assert.AreEqual((25, 125), (cells[2].sx, cells[2].sy));
+                Assert.AreEqual(50, DevStateProbe.CellPixels(camera, new Vector3(0, 0, 0f), 1f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
         public void ProjectCells_GivesEachCellsScreenCentreWithATopLeftOrigin()
         {
             // A 2x2 grid of 1-unit cells (centres 0 and 1) seen by a 100x200 pixel orthographic camera, 4 units tall,

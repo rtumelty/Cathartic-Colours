@@ -64,6 +64,8 @@ namespace Gameplay.Board
         readonly Stack<MeshRenderer> freeRings = new Stack<MeshRenderer>();
         readonly List<MeshRenderer> allRings = new List<MeshRenderer>();
         float now;
+        float fade = 1f;
+        bool hidden;
 
         public TileVisualPool(BoardStyle style, Transform parent, float cellSize)
         {
@@ -217,6 +219,7 @@ namespace Gameplay.Board
             visual.MeshRenderer.SetPropertyBlock(tileBlock);
             visual.AppliedFlash = 0f;
             visual.AppliedBrightness = 1f;
+            visual.RequestedBrightness = 1f;
 
             haloBlock.Clear();
             haloBlock.SetColor(BaseColorId, renderColour);
@@ -233,6 +236,7 @@ namespace Gameplay.Board
         void ShowAsPing(TileVisual visual)
         {
             visual.AppliedBrightness = 1f;
+            visual.RequestedBrightness = 1f;
             visual.MeshRenderer.enabled = false;
             visual.HaloRenderer.enabled = false;
             visual.PingRenderer.enabled = true;
@@ -288,6 +292,7 @@ namespace Gameplay.Board
             pingBlock.SetFloat(IntensityId, style.pingIntensity); // the shared block may still hold another ping's dimmed value
             visual.PingRenderer.SetPropertyBlock(pingBlock);
             visual.AppliedBrightness = 1f;
+            visual.RequestedBrightness = 1f;
         }
 
         /// <summary>Adds white to a tile's glow (merge pops, appears and disappears, CC-018.4); 0 is none. Skips the indicator.</summary>
@@ -302,10 +307,29 @@ namespace Gameplay.Board
 
         /// <summary>
         /// Sets how bright a visual is drawn (CC-018.6, the game-over dim): 1 is full. Tiles scale their whole colour
-        /// and their halo, the indicator its intensity. A new look (the visual is reused) goes back to full.
+        /// and their halo, the indicator its intensity. A new look (the visual is reused) goes back to full. What is
+        /// drawn is this brightness times the pool's <see cref="Fade"/>.
         /// </summary>
         public void SetBrightness(TileVisual visual, float brightness)
         {
+            visual.RequestedBrightness = brightness;
+            WriteBrightness(visual);
+        }
+
+        /// <summary>The brightness every visual is scaled by (CC-059.1: the board fades in once the camera is fitted); 1 = none.</summary>
+        public float Fade => fade;
+
+        /// <summary>Scales every visual in use by <paramref name="value"/> (0..1), on top of each one's own brightness.</summary>
+        public void SetFade(float value)
+        {
+            fade = Mathf.Clamp01(value);
+            foreach (var visual in all)
+                if (visual.InUse && visual.Applied) WriteBrightness(visual);
+        }
+
+        void WriteBrightness(TileVisual visual)
+        {
+            float brightness = visual.RequestedBrightness * fade;
             if (visual.AppliedBrightness == brightness) return;
             if (visual.IsIndicator)
             {
@@ -323,6 +347,26 @@ namespace Gameplay.Board
                 visual.HaloRenderer.SetPropertyBlock(haloBlock);
             }
             visual.AppliedBrightness = brightness;
+        }
+
+        /// <summary>True while the board is held back (CC-059.1): every tile, halo, ping and ring is switched off from rendering.</summary>
+        public bool Hidden => hidden;
+
+        /// <summary>
+        /// Turns rendering of every visual and ring off or on (<c>Renderer.forceRenderingOff</c>, which leaves each
+        /// renderer's own enabled flag alone). Visuals made or taken from the pool later follow it.
+        /// </summary>
+        public void SetHidden(bool value)
+        {
+            hidden = value;
+            foreach (var visual in all)
+            {
+                visual.MeshRenderer.forceRenderingOff = value;
+                visual.HaloRenderer.forceRenderingOff = value;
+                visual.PingRenderer.forceRenderingOff = value;
+            }
+            foreach (var ring in allRings)
+                if (ring != null) ring.forceRenderingOff = value;
         }
 
         /// <summary>A shockwave ring quad (a halo drawn as a thin ring) for a clear, from the pool; hidden again by <see cref="ReleaseRing"/>.</summary>
@@ -395,13 +439,14 @@ namespace Gameplay.Board
             return visual;
         }
 
-        static MeshRenderer Configure(MeshRenderer renderer, Material material)
+        MeshRenderer Configure(MeshRenderer renderer, Material material)
         {
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            renderer.forceRenderingOff = hidden; // made while the board is held back (CC-059.1)
             return renderer;
         }
 

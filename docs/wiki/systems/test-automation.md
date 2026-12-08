@@ -176,6 +176,8 @@ Development builds (the Android Development profile and every test app) contain 
   - `ui`: every named UI Toolkit element with `name`, `type`, `document`, `text` (a label's text or a field's value), `visible`, and its rectangle in screen pixels (`x`, `y`, `width`, `height`, top-left origin) with the centre `cx`, `cy` to tap;
   - `audio`: the last 20 FMOD event paths the board raised, each prefixed with its frame number.
   - `view` (CC-049): where the board is drawn. `present` (false without a gameplay renderer), `visuals` (block visuals the renderer holds, to compare with `game.blocks`), `animating` (true while tiles are still moving, since CC-018.4), `gridColor` and `backgroundColor` (RRGGBB), `cellPixels` (one cell's width on screen) and `cells`: for each cell, rows top first, `x`, `y`, the board `token` there and `sx`, `sy`, its centre in screen pixels with a top-left origin, as screenshots and `adb input` use. TP-DROID-15 samples a screenshot at those points. Since CC-018.3 it measures the empty-cell colour on the screen (the median of the cells the game says are empty) instead of using `gridColor`, which still reports the colour profile's grid colour that the neon board no longer draws.
+  - `tilt` (CC-059.3): the camera's tilt. `present`, `x`, `y` (degrees; x positive = camera above the board, y positive = camera to the left), `overrideActive`, `enabled` (the style's `tiltEnabled`), `source` (`attitude`, `gravity` or `none`), `hasReading`, `phoneX`, `phoneY` (the phone's angles: top leaning away, right edge lowered), `restX`, `restY` (the angle the view treats as straight on) and `downX`, `downY`, `downZ` (gravity in the device frame).
+- **Setting the tilt (CC-059.3):** a request text of `tilt <x> <y>` (degrees, `.` as the decimal point) holds the camera at that tilt, clamped to the style's limit, and `tilt off` gives it back to the phone. The request id echoed in `state.json` is the whole text (`tilt 10 0`). Any other text is a plain request id, as before. The probe applies it when it answers, and the camera follows on the next frame, so ask a second time to read the new tilt (`device.ps1 tilt` does both). It only exists in development builds, like the rest of the probe; it is the test override (`GameRenderer.TiltOverride`), which applies even with `tiltEnabled` off.
 - `tools/device.ps1 state` (CC-047.4) does all of this in one call; see [On the phone](#on-the-phone-cc-047).
 
 ### Known behaviour worth knowing
@@ -258,7 +260,7 @@ A manual case has no test. To check one, write a scratch test:
 3. If the test itself is wrong (a step or board that does not match the plan), fix the test and say why in the commit.
 
 ### On the phone (CC-047)
-**Before a run:** the Galaxy S23 on USB with USB debugging on and this computer authorised, the screen on and unlocked (Developer options > Stay awake keeps it on while charging). Every script checks this first and stops with exit 3 if the phone isn't ready; it never waits or retries.
+**Before a run:** an Android phone (any model) on USB with USB debugging on and this computer authorised, the screen on and unlocked (Developer options > Stay awake keeps it on while charging). Every script checks this first and stops with exit 3 if the phone isn't ready; it never waits or retries.
 
 **Automated cases on the phone:** add `-Device` to the same commands: `tools\run-playthrough.ps1 -Device -Case TP-STD-04`, `-Device -Area STD`, `-Device -All`. The runner builds a separate test app (`com.catharticcolours.game.tests`) with the chosen tests (about 1 minute when the code hasn't changed, about 14 after a clean checkout), installs it beside the game, runs it and pulls the results ([ADR-007](../decisions/ADR-007-device-test-automation.md)). The report adds a `Platform: device (...)` line and links `logcat.txt`. `-SkipBuild <apk>` reuses an earlier test app; it runs the tests built into that app. A case whose Automated field says `— editor; device skipped (CC-nnn)` is reported SKIPPED on the phone.
 
@@ -273,14 +275,15 @@ It drives the installed development build through adb and the [state probe](#the
 |---|---|
 | `new-run [name]` | Starts a run folder with `report.md` |
 | `install [apk]` | Installs the newest `*-dev.apk` (or the one given) with `adb install -r`. Only the game or the test app; never uninstalls |
-| `launch` / `stop` | Starts the app and waits for the probe (reports `TotalTime` and `ready` ms) / force-stops it |
+| `launch` / `stop` | Starts the app and waits for the probe (reports `TotalTime` and `ready` ms) / force-stops it. Since CC-059.4, `launch -Fov <degrees> -TiltArg <x,y>` starts a development build with that camera field of view and a fixed tilt (intent extras `cc_fov` and `cc_tilt`, read once by `DevLaunchSettings`, logged as `CC-LAUNCH`), and `-NoProbe` skips the probe wait, for phones where the probe doesn't answer ([CC-069](https://github.com/rtumelty/Cathartic-Colours/issues/161)). Stop the app first: a running app keeps its first intent. Quote the tilt in PowerShell (`-TiltArg '10,0'`) |
 | `state` | Asks the probe; prints the scene, the board, Moves, Score and every visible named element with its tap point; saves `state-<n>.json` and `state-latest.json` |
 | `wait-for <scene or element>` | Polls `state` until the scene is shown or the element is visible |
 | `tap <element>` / `tap <x>,<y>` | Taps a visible element by name (its centre) or a point |
 | `swipe up\|down\|left\|right [-Distance 600]` | A finger swipe from the screen centre |
 | `key back\|home` | The only keys it sends |
+| `tilt <x> <y>` / `tilt off` | Holds the camera's tilt at x, y degrees through the probe (or gives it back to the phone), then prints the tilt, whether the override is active, the sensor source and the phone's angles (`tilt 10,0` also works). Repeatable screenshots at a known tilt; development builds only (CC-059.3) |
 | `screenshot <name>` | An Android screenshot (`screencap`): exactly what the player sees |
-| `logcat [-Tag Unity]` | The app's log since the run's first launch |
+| `logcat [-Tag Unity]` | The app's log since the run's first launch. In a game, development builds log `CC-TILT` lines every 2 s with the tilt sensor's source, down vector, phone angles and camera tilt (CC-059.3), which works even when the probe can't ([CC-069](https://github.com/rtumelty/Cathartic-Colours/issues/161)) |
 | `save-backup` / `save-restore` | Copies the game's `savegame*` files off the phone / puts them back and checks their md5 |
 
 #### Running a manual case on the phone, step by step

@@ -255,6 +255,29 @@ namespace Data
         [Tooltip("Wobbles per second.")]
         [Min(0.1f)] public float invalidMoveShakeFrequencyHz = 18f;
 
+        [Header("First fit (CC-059.1)")]
+        [Tooltip("The board isn't drawn until the camera has been fitted to the screen. Seconds it then takes to fade in (0 = at once).")]
+        [Min(0f)] public float boardFadeInSeconds = 0.15f;
+
+        [Header("Camera (CC-059.2, CC-059.3, ADR-010)")]
+        [Tooltip("Vertical field of view of the perspective camera, in degrees. Smaller is flatter: the camera stands further back.")]
+        [Range(5f, 90f)] public float cameraFieldOfView = 35f;
+        [Tooltip("Largest tilt of the view on each axis, in degrees. The camera is fitted so the board stays inside the free area at every tilt up to this.")]
+        [Range(0f, 30f)] public float tiltMaxDegrees = 10f;
+        [Tooltip("The view tilts as the phone moves. Off keeps the camera straight on (the phone's sensors are still read, but not used).")]
+        public bool tiltEnabled = true;
+        [Tooltip("How quickly the view follows the phone, in seconds (the time constant of the smoothing). Larger hides hand shake but lags more; 0 follows at once.")]
+        [Min(0f)] public float tiltSmoothingSeconds = 0.12f;
+        [Tooltip("How long the view takes to treat the way the phone is held as straight on, in seconds (the time constant of the drift). Smaller forgets sooner; 0 never shows any tilt.")]
+        [Min(0f)] public float tiltDriftSeconds = 3f;
+        [Tooltip("How far in front of the grid the back of the tiles sits, in cells. Small keeps the tiles on their cells under perspective; too small lets a tile flipping in dip behind the grid.")]
+        [Min(0f)] public float tileLift = 0.15f;
+
+        /// <summary>The thickest tile's thickness, in cells (the tile depth times the largest size's scale and depth multiplier).</summary>
+        public float MaxTileThickness =>
+            tileDepth * Mathf.Max(smallTile.scale * smallTile.depthMultiplier,
+                Mathf.Max(mediumTile.scale * mediumTile.depthMultiplier, largeTile.scale * largeTile.depthMultiplier));
+
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch
         {

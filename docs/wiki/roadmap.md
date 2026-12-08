@@ -42,6 +42,7 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-060 | [#134](https://github.com/rtumelty/Cathartic-Colours/issues/134) | Make the EditMode and PlayMode test runs faster |
 | CC-062 | [#138](https://github.com/rtumelty/Cathartic-Colours/issues/138) | Move new-game setup from GameRenderer into Core |
 | CC-065 | [#141](https://github.com/rtumelty/Cathartic-Colours/issues/141) | The device test build leaves project settings changed |
+| CC-069 | [#161](https://github.com/rtumelty/Cathartic-Colours/issues/161) | The device state probe gets no requests on Android 17 |
 | CC-066 | [#142](https://github.com/rtumelty/Cathartic-Colours/issues/142) | Add the invalid-move sound in FMOD |
 | CC-067 | [#144](https://github.com/rtumelty/Cathartic-Colours/issues/144) | Explore a drought guard for the spawn colour bias |
 | CC-069 | [#161](https://github.com/rtumelty/Cathartic-Colours/issues/161) | The device state probe gets no requests on Android 17 |

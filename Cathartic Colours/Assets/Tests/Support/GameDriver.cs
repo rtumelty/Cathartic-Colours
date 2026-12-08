@@ -25,6 +25,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using ECS.Components;
+using Gameplay;
 using NUnit.Framework;
 using SaveSystem;
 using Simulation;
@@ -725,14 +726,18 @@ namespace TestSupport
             if (camera != null)
             {
                 var savedTarget = camera.targetTexture;
+                bool savedOrthographic = camera.orthographic;
                 var savedSize = camera.orthographicSize;
-                var savedPosition = camera.transform.position;
+                var savedFieldOfView = camera.fieldOfView;
+                camera.transform.GetPositionAndRotation(out var savedPosition, out var savedRotation);
                 camera.targetTexture = cameraTarget;
                 FrameBoardForEditorShot(camera, width, height);
                 camera.Render();
                 camera.targetTexture = savedTarget;
+                camera.orthographic = savedOrthographic;
                 camera.orthographicSize = savedSize;
-                camera.transform.position = savedPosition;
+                camera.fieldOfView = savedFieldOfView;
+                camera.transform.SetPositionAndRotation(savedPosition, savedRotation);
                 board = Read(cameraTarget, width, height);
             }
             RenderTexture.ReleaseTemporary(cameraTarget);
@@ -785,17 +790,8 @@ namespace TestSupport
             float headerHeight = header != null ? header.worldBound.yMax : 0;
             float footerHeight = footer != null ? screenHeight - footer.worldBound.yMin : 0;
             var margin = uiManager.GridMarginInPixels;
-            float step = renderer.cellSize + renderer.cellSpacing;
-            float gridWidth = (GridWidth - 1) * step + renderer.cellSize;
-            float gridHeight = (GridHeight - 1) * step + renderer.cellSize;
-            float freeWidth = screenWidth - margin.x - margin.z;
-            float freeHeight = screenHeight - headerHeight - footerHeight - margin.y - margin.w;
-            camera.orthographicSize = gridWidth / gridHeight < freeWidth / freeHeight
-                ? gridHeight * screenHeight / (2 * freeHeight)
-                : gridWidth * screenHeight / (2 * freeWidth);
-            float worldPerPixel = camera.orthographicSize * 2 / screenHeight;
-            float shift = ((footerHeight + margin.w) - (headerHeight + margin.y)) / 2f * worldPerPixel;
-            camera.transform.position = new Vector3((GridWidth - 1) * step / 2f, (GridHeight - 1) * step / 2f - shift, -10);
+            // The game's own fit (CC-059.2) for the panel's size, at the game's current tilt.
+            renderer.FitFor(screenWidth, screenHeight, headerHeight, footerHeight, margin).ApplyTo(camera, renderer.CameraTilt);
         }
 
         /// <summary>FMOD event paths raised since the last call (recorded before AudioSystem plays them).</summary>

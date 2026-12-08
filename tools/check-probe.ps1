@@ -26,7 +26,7 @@ if (-not (Test-Path -LiteralPath $Apk -PathType Leaf)) {
     exit 2
 }
 
-$names = @('DevStateProbe', 'DevStateProbeRunner', 'DevAudioRecorderSystem')
+$names = @('DevStateProbe', 'DevStateProbeRunner', 'DevAudioRecorderSystem', 'DevLaunchSettings')
 # Latin-1 maps every byte to one character, so an ordinal string search finds the ASCII names in binary files.
 $latin1 = [Text.Encoding]::GetEncoding(28591)
 

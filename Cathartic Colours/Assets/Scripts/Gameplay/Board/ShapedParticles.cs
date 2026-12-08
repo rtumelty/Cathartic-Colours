@@ -23,6 +23,7 @@ namespace Gameplay.Board
         readonly Dictionary<TileShape, ParticleSystem> systems = new Dictionary<TileShape, ParticleSystem>();
         readonly List<Mesh> meshes = new List<Mesh>();
         uint seed = 2463534242u;
+        bool hidden;
 
         public ShapedParticles(BoardStyle style, Transform parent, float cellSize)
         {
@@ -80,6 +81,14 @@ namespace Gameplay.Board
             }
             EmittedCount += count;
             LastShape = shape;
+        }
+
+        /// <summary>Turns rendering of every burst system off or on (CC-059.1: the board is held back until the camera is fitted).</summary>
+        public void SetHidden(bool value)
+        {
+            hidden = value;
+            foreach (var system in systems.Values)
+                if (system != null) system.GetComponent<ParticleSystemRenderer>().forceRenderingOff = value;
         }
 
         /// <summary>Clears every live particle (a new game).</summary>
@@ -141,6 +150,7 @@ namespace Gameplay.Board
             particleRenderer.alignment = ParticleSystemRenderSpace.View;
             particleRenderer.shadowCastingMode = ShadowCastingMode.Off;
             particleRenderer.receiveShadows = false;
+            particleRenderer.forceRenderingOff = hidden;
 
             system.Play(); // keeps simulating, so a hand-emitted particle moves
             systems[shape] = system;
