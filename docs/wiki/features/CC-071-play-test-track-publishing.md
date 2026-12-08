@@ -165,9 +165,11 @@ Every merge into `develop` builds the signed release App Bundle and publishes it
   - The probe and signing checks apply to every non-development build, through `AndroidBuild.CommandLine` as well as the new `AndroidBuild.Release`, so no route builds an unsigned or probe-carrying release bundle.
   - `build-android.ps1 -Profile Release` also runs `check-probe.ps1 -Expect Absent` on the bundle itself, so a hand-built release is checked the same way as CI's (D9).
   - Unity writes the signing values into its generated Gradle project under `Library/Bee/` for the build. That folder is git-ignored and stays on the PC, and on the runner it's in the CI clone.
+  - Restoring an empty keystore name after a release build makes Unity save `AndroidKeystoreName: '{inproject}: '` (its own form of "none"), which left `ProjectSettings.asset` changed after every release build. That normalised value is committed, so the restore writes back what's in git. To be confirmed by CC-071.2's signed build.
 
 ## Status log
 - 2026-12-07: Requested by Ronan; issue #165 created; plan drafted
 - 2026-12-07: Ronan's answers: a self-hosted runner on his PC, the closed testing track, CC-071 absorbs CC-036's setup, and an EditMode gate
 - 2026-12-08: Approved by Ronan; sub-issues #167 to #171
 - 2026-12-08: CC-071.1 implemented (Sonnet worker, reviewed by the primary). EditMode 966 passed, 2 skipped, 1 failed (the known `event:/SFX/InvalidMove` bank test, red until CC-066); PlayMode 151 of 151 passed
+- 2026-12-08: CC-071.1 follow-up: signed release build with a throwaway keystore (11:48, code 11202). Signed with the test certificate, no state probe, the test password, alias and keystore name absent from the Unity log and script output. The password is in `Library/Bee/` Gradle files only (git-ignored), as expected
