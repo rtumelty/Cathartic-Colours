@@ -251,3 +251,4 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 
 ## [2026-12-07] approve | CC-059.4 | Approved by Ronan (FOV 35); #159 closed
 ## [2026-12-07] implement | CC-059.5 | Feature test plan folded into test-plan.md: new Camera tilt subsection in the HUD area, TP-HUD-10 to TP-HUD-13 (tilt and clamp, drift back, swipes while tilted, tilt turned off). Pages: test-plan, CC-059 feature page
+## [2026-12-07] plan | roadmap | CC-070 (package id) added to Quick fixes, next after CC-059; CC-069 (#161) row added
