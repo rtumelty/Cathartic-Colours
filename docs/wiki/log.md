@@ -259,3 +259,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-08] approve | CC-059 | PR #164 merged (squash identical to the branch tip); #122 and #156-#160 Done; removed from the roadmap. CC-070 is next in the sandbox
 ## [2026-12-08] plan | CC-071 | Issue #165 created (publish each develop merge to the Google Play closed testing track from a self-hosted runner); plan drafted, awaiting approval. Duplicate CC-069 roadmap row removed
 ## [2026-12-08] implement | CC-070.1 | Package id `com.eggspree.colors`, company `Egg Spree Games`, Standalone id matched; test app `.tests`, look-dev app `.lookdev`; device tools updated; `PackageIdTests` pins the ids. Pages: build-android, test-automation, save-system, test-plan, ADR-007, ADR-008 (dated notes), CC-004 D1 (superseded note), index, CC-070 feature page
+
+## [2026-12-08] approve | CC-070 | PR #166 merged (squash identical to the branch tip): package id com.eggspree.colors, company Egg Spree Games; #162 and #163 Done; removed from the roadmap. CC-071 is next once its plan is approved
