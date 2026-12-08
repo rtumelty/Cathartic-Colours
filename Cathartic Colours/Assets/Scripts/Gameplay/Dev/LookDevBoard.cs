@@ -269,7 +269,9 @@ namespace Gameplay.Dev
             var cameraObject = new GameObject("LookDev Camera");
             cam = cameraObject.AddComponent<Camera>();
             cameraObject.tag = "MainCamera";
-            cam.orthographic = true;
+            // Perspective, like the game camera (CC-059.2, ADR-010).
+            cam.orthographic = false;
+            cam.fieldOfView = FieldOfView;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
             cam.allowHDR = true;
@@ -298,9 +300,20 @@ namespace Gameplay.Dev
 
         void FrameBoard()
         {
-            cam.transform.position = new Vector3((Columns - 1) * Pitch / 2f, (Rows - 1) * Pitch / 2f, -10f);
-            float boardWidth = Columns * Pitch + 0.4f;
-            cam.orthographicSize = Mathf.Max(boardWidth / cam.aspect, Rows * Pitch + 0.4f) / 2f;
+            Frame(new Vector3((Columns - 1) * Pitch / 2f, (Rows - 1) * Pitch / 2f, 0f), Columns * Pitch + 0.4f, Rows * Pitch + 0.4f);
+        }
+
+        // The game camera's field of view, chosen by Ronan in CC-059.4.
+        const float FieldOfView = 35f;
+
+        // Puts the camera straight on in front of centre, far enough back that a width x height area at z = 0 fills the view.
+        void Frame(Vector3 centre, float width, float height)
+        {
+            float tanY = Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2f);
+            float distance = Mathf.Max(height / 2f / tanY, width / 2f / (tanY * cam.aspect));
+            cam.transform.position = centre - new Vector3(0f, 0f, distance);
+            cam.farClipPlane = Mathf.Max(cam.farClipPlane, distance * 2f + 10f);
+            if (background != null) background.localPosition = new Vector3(0f, 0f, cam.farClipPlane * 0.9f);
             FitBackground();
         }
 
@@ -309,7 +322,7 @@ namespace Gameplay.Dev
         void FitBackground()
         {
             if (background == null) return;
-            float height = cam.orthographicSize * 2f;
+            float height = 2f * background.localPosition.z * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2f);
             background.localScale = new Vector3(height * cam.aspect, height, 1f);
         }
 
@@ -514,9 +527,8 @@ namespace Gameplay.Dev
             // Frame the showcase grid, with room for the row and column labels.
             int columns = Colours.Length, rows = ShowcaseSizes.Length;
             // One extra column on the left for the row numbers.
-            cam.transform.position = ShowcaseOrigin + new Vector3((columns - 2) * Pitch / 2f, (rows - 1) * Pitch / 2f - Pitch, -10f);
-            cam.orthographicSize = Mathf.Max(((columns + 1) * Pitch + 0.4f) / cam.aspect, rows * Pitch + 6f) / 2f;
-            FitBackground();
+            Frame(ShowcaseOrigin + new Vector3((columns - 2) * Pitch / 2f, (rows - 1) * Pitch / 2f - Pitch, 0f),
+                (columns + 1) * Pitch + 0.4f, rows * Pitch + 6f);
             revealStart = Time.time;
         }
 

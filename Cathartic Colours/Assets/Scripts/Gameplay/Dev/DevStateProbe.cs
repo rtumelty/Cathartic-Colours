@@ -49,6 +49,34 @@ namespace Gameplay.Dev
         public ProbeElement[] ui = Array.Empty<ProbeElement>();
         public string[] audio = Array.Empty<string>();
         public ProbeView view = new ProbeView();
+        public ProbeTilt tilt = new ProbeTilt();
+    }
+
+    /// <summary>
+    /// The camera's tilt (CC-059.3): where it is, whether a test override is holding it, and what the phone's sensors
+    /// say. Angles are in degrees.
+    /// </summary>
+    [Serializable]
+    public class ProbeTilt
+    {
+        /// <summary>False when there is no gameplay renderer.</summary>
+        public bool present;
+        /// <summary>The camera's tilt now: x about the board's horizontal axis (positive = camera above), y about its vertical axis (positive = camera to the left).</summary>
+        public float x, y;
+        /// <summary>True while a tilt request (or a test) holds the tilt; the phone is then ignored.</summary>
+        public bool overrideActive;
+        /// <summary>The style's tiltEnabled.</summary>
+        public bool enabled;
+        /// <summary>"attitude", "gravity" or "none" (no sensor, or no reading yet).</summary>
+        public string source = "none";
+        /// <summary>True when the sensors gave a reading this frame.</summary>
+        public bool hasReading;
+        /// <summary>The phone's angles: phoneX how far the top leans away from the player, phoneY how far the right edge is lowered. Zero with no reading.</summary>
+        public float phoneX, phoneY;
+        /// <summary>The phone angle the view treats as straight on now (the drifting rest angle).</summary>
+        public float restX, restY;
+        /// <summary>The direction of gravity in the device frame (x right, y up the screen, z out of it); zero with no reading.</summary>
+        public float downX, downY, downZ;
     }
 
     /// <summary>
@@ -153,6 +181,7 @@ namespace Gameplay.Dev
                 audio = DevAudioRecorderSystem.Recent()
             };
             state.view = CaptureView(PresentationRegistry.ActiveGameRenderer, Camera.main, World.DefaultGameObjectInjectionWorld);
+            state.tilt = CaptureTilt(PresentationRegistry.ActiveGameRenderer);
 
             var elements = new List<ProbeElement>();
             foreach (var doc in UnityEngine.Object.FindObjectsByType<UIDocument>())
@@ -265,6 +294,67 @@ namespace Gameplay.Dev
             view.cells = ProjectCells(camera, grid.Width, grid.Height, renderer.CellCentre, CellTokens(grid.Width, grid.Height, blocks));
             view.cellPixels = CellPixels(camera, renderer.CellCentre(0, 0), renderer.cellSize);
             return view;
+        }
+
+        /// <summary>The camera's tilt and what the sensors say (CC-059.3); present is false without a gameplay renderer.</summary>
+        public static ProbeTilt CaptureTilt(GameRenderer renderer)
+        {
+            var tilt = new ProbeTilt();
+            if (renderer == null)
+                return tilt;
+            tilt.present = true;
+            tilt.x = renderer.CameraTilt.x;
+            tilt.y = renderer.CameraTilt.y;
+            tilt.overrideActive = renderer.TiltOverride.HasValue;
+            tilt.enabled = renderer.Style == null || renderer.Style.tiltEnabled;
+            var controller = renderer.TiltController;
+            if (controller.HasRest)
+            {
+                tilt.restX = controller.Rest.x;
+                tilt.restY = controller.Rest.y;
+            }
+            var sensor = renderer.TiltSensor;
+            if (sensor != null)
+            {
+                tilt.source = sensor.Source;
+                if (sensor.Angles.HasValue)
+                {
+                    tilt.hasReading = true;
+                    tilt.phoneX = sensor.Angles.Value.x;
+                    tilt.phoneY = sensor.Angles.Value.y;
+                }
+                tilt.downX = sensor.Down.x;
+                tilt.downY = sensor.Down.y;
+                tilt.downZ = sensor.Down.z;
+            }
+            return tilt;
+        }
+
+        /// <summary>
+        /// Applies a tilt request (CC-059.3): <c>tilt &lt;x&gt; &lt;y&gt;</c> holds the camera at that tilt in degrees
+        /// (clamped to the style's limit), <c>tilt off</c> gives it back to the phone. Returns true when the text was a
+        /// tilt request. Any other text is a plain request id.
+        /// </summary>
+        public static bool TryApplyTiltRequest(string request, GameRenderer renderer)
+        {
+            if (request == null)
+                return false;
+            string[] parts = request.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0 || !string.Equals(parts[0], "tilt", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (renderer == null)
+                return true;
+            if (parts.Length == 2 && string.Equals(parts[1], "off", StringComparison.OrdinalIgnoreCase))
+            {
+                renderer.TiltOverride = null;
+            }
+            else if (parts.Length == 3
+                     && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x)
+                     && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float y))
+            {
+                renderer.TiltOverride = new Vector2(x, y);
+            }
+            return true;
         }
 
         /// <summary>Each cell's centre projected through the camera, in pixels with a top-left origin, with its token.</summary>
@@ -436,6 +526,7 @@ namespace Gameplay.Dev
                 return false;
             string requestId = File.ReadAllText(request).Trim();
             File.Delete(request);
+            TryApplyTiltRequest(requestId, PresentationRegistry.ActiveGameRenderer);
 
             string json = CaptureJson(requestId);
             string target = Path.Combine(folder, StateFileName);

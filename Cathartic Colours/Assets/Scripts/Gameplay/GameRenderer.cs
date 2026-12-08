@@ -122,6 +122,21 @@ namespace Gameplay
 
         private Camera mainCamera;
 
+        // CC-059.1: the board is never shown unfitted. It is held back (rendering off, only the background shows) until
+        // the camera has been fitted from the first layout, then fades in. A restart keeps the fit and does not hide it again.
+        private bool cameraFitted;
+        private float fitDeadline = float.PositiveInfinity; // unscaled time at which a fit with no layout is made; set once a game has started
+        private bool boardHidden;
+        private float boardFade = 1f;     // 0..1, how far the fade-in has got
+        private float fadeStart;
+        private float gridLevel = 1f;     // the grid's own brightness (the game-over flicker), before the fade scales it
+
+        /// <summary>
+        /// Seconds (unscaled) after a game starts that the camera is fitted without a layout if none has arrived, with
+        /// no header or footer, so the board never stays hidden. Tests set it; the game never changes it.
+        /// </summary>
+        public static float LayoutFallbackSeconds = 0.5f;
+
         private void Awake()
         {
             PresentationRegistry.ActiveGameRenderer = this;
@@ -133,8 +148,11 @@ namespace Gameplay
         private void Start()
         {
             SetupUI(); 
+            SubscribeToUIEvents();
             SetupLook();
+            SetupTilt();
             InitializeGame();
+            HoldBoardUntilFitted();
         }
 
         private void OnEnable()
@@ -151,10 +169,22 @@ namespace Gameplay
                 yield return null;
             }
 
-            // Subscribe to UI manager events
-            PresentationRegistry.ActiveGameUIManager.OnRestartRequested += RestartGame;
-            PresentationRegistry.ActiveGameUIManager.OnNextLevelRequested += OnNextLevel;
-            PresentationRegistry.ActiveGameUIManager.OnLayoutRecalculated += UpdateCamera;
+            SubscribeToUIEvents();
+        }
+
+        // Subscribes to UI manager events. Safe to call more than once: it unsubscribes first. Start calls it right after
+        // SetupUI, because the first layout is reported in the first frame (CC-059.1) and a subscription made a frame
+        // later by the coroutine above would miss it.
+        private void SubscribeToUIEvents()
+        {
+            var uiManager = PresentationRegistry.ActiveGameUIManager;
+            if (uiManager == null) return;
+            uiManager.OnRestartRequested -= RestartGame;
+            uiManager.OnNextLevelRequested -= OnNextLevel;
+            uiManager.OnLayoutRecalculated -= UpdateCamera;
+            uiManager.OnRestartRequested += RestartGame;
+            uiManager.OnNextLevelRequested += OnNextLevel;
+            uiManager.OnLayoutRecalculated += UpdateCamera;
         }
 
         private void OnDisable()
@@ -338,6 +368,9 @@ namespace Gameplay
 
             mainCamera.allowHDR = true;
             mainCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            // Perspective from the start (CC-059.2, ADR-010), so the background is sized for it before the first fit.
+            mainCamera.orthographic = false;
+            mainCamera.fieldOfView = FieldOfViewSetting;
         }
 
         // The tile pool and the one directional light the tiles are lit by.
@@ -392,7 +425,12 @@ namespace Gameplay
         private void FitBackground()
         {
             if (backgroundObject == null || mainCamera == null) return;
-            float height = mainCamera.orthographicSize * 2f;
+            // Orthographic: the view's height. Perspective: the frustum's height at the quad's depth.
+            float height = mainCamera.orthographic
+                ? mainCamera.orthographicSize * 2f
+                : 2f * backgroundObject.transform.localPosition.z * Mathf.Tan(mainCamera.fieldOfView * Mathf.Deg2Rad / 2f);
+            // A little larger than the view, so a tilted or shaken camera never shows its edge.
+            height *= BackgroundOverscan;
             backgroundObject.transform.localScale = new Vector3(height * mainCamera.aspect, height, 1f);
         }
 
@@ -500,16 +538,82 @@ namespace Gameplay
             gridMaterial.SetFloat(GridGlowWidthId, boardStyle.gridGlowWidth);
             gridMaterial.SetFloat(GridGlowStrengthId, boardStyle.gridGlowIntensity);
             gridMaterial.SetColor(GridCellFillId, boardStyle.cellFill);
-            gridMaterial.SetFloat(GridIntensityId, 1f); // full brightness: a restart undoes the game-over flicker
+            gridLevel = 1f; // full brightness: a restart undoes the game-over flicker
+            WriteGridIntensity();
+            gridRenderer.forceRenderingOff = boardHidden;
             ripples.Clear();
             ApplyRipples(Time.time);
         }
 
         private void Update()
         {
+            if (!cameraFitted && Time.unscaledTime >= fitDeadline && gridWidth > 0 && gridHeight > 0)
+            {
+                // No layout arrived in time: fit with no header or footer, so the board is never left hidden. A real
+                // layout that comes later still refits through UpdateCamera.
+                var uiManager = PresentationRegistry.ActiveGameUIManager;
+                FitCamera(0f, 0f, uiManager != null ? uiManager.GridMarginInPixels : Vector4.zero);
+            }
+            UpdateTilt();
             gameOverPanelReady = true; // UpdateVisuals holds it back while the game-over sequence runs
             UpdateVisuals();
+            UpdateFade();
             UpdateUI();
+        }
+
+        // ------------------------------------------------------------------ first fit (CC-059.1)
+
+        // Called once a game has started: until the camera is fitted the board is not drawn, and the fallback clock starts.
+        private void HoldBoardUntilFitted()
+        {
+            fitDeadline = Time.unscaledTime + LayoutFallbackSeconds;
+            if (cameraFitted) return;
+            SetBoardHidden(true);
+            boardFade = 0f;
+            ApplyFade();
+        }
+
+        // The camera has been fitted for the first time: the board is drawn again and starts to fade in.
+        private void MarkFitted()
+        {
+            if (cameraFitted) return;
+            cameraFitted = true;
+            fitDeadline = float.PositiveInfinity;
+            fadeStart = Time.unscaledTime;
+            SetBoardHidden(false);
+            UpdateFade();
+        }
+
+        // Turns rendering of everything drawn on the board (tiles, halos, pings, rings, particles, grid) off or on. The
+        // renderers' own enabled flags are left alone, so a visual that is a tile or a ping keeps its look.
+        private void SetBoardHidden(bool hidden)
+        {
+            boardHidden = hidden;
+            tilePool?.SetHidden(hidden);
+            shapedParticles?.SetHidden(hidden);
+            if (gridRenderer != null) gridRenderer.forceRenderingOff = hidden;
+        }
+
+        // Moves the fade-in on (it runs on unscaled time, like the fallback) until the board is at full brightness.
+        private void UpdateFade()
+        {
+            if (!cameraFitted || boardFade >= 1f) return;
+            float seconds = boardStyle != null ? boardStyle.boardFadeInSeconds : 0f;
+            boardFade = seconds <= 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - fadeStart) / seconds);
+            ApplyFade();
+        }
+
+        // Scales the tiles' and the grid's brightness by the fade (their own dimming, the game-over look, stays underneath).
+        private void ApplyFade()
+        {
+            tilePool?.SetFade(boardFade);
+            WriteGridIntensity();
+        }
+
+        private void WriteGridIntensity()
+        {
+            if (gridMaterial != null)
+                gridMaterial.SetFloat(GridIntensityId, gridLevel * boardFade);
         }
 
         /// <summary>
@@ -864,8 +968,9 @@ namespace Gameplay
             }
             if (gridMaterial != null)
             {
-                gridMaterial.SetFloat(GridIntensityId, GameOverSequence.GridBrightness(age, boardStyle.gameOverFlickerStartSeconds,
-                    boardStyle.gameOverFlickerSeconds, boardStyle.gameOverGridLevel));
+                gridLevel = GameOverSequence.GridBrightness(age, boardStyle.gameOverFlickerStartSeconds,
+                    boardStyle.gameOverFlickerSeconds, boardStyle.gameOverGridLevel);
+                WriteGridIntensity();
             }
         }
 
@@ -880,8 +985,8 @@ namespace Gameplay
                 foreach (var visual in blockVisuals.Values)
                     tilePool.SetBrightness(visual, 1f);
             }
-            if (gridMaterial != null)
-                gridMaterial.SetFloat(GridIntensityId, 1f);
+            gridLevel = 1f;
+            WriteGridIntensity();
         }
 
         private bool IsMergeTarget(Vector2Int cell)
@@ -905,8 +1010,8 @@ namespace Gameplay
             return false;
         }
 
-        /// <summary>True when no slide, pop, appear, disappear or shockwave is running (CC-018.4; tests and the probe wait for it).</summary>
-        public bool VisualsIdle => (animator == null || animator.IsIdle) && !shake.Active && !gameOverRunning;
+        /// <summary>True when no slide, pop, appear, disappear or shockwave is running and the board has been fitted and faded in (CC-018.4, CC-059.1; tests and the probe wait for it).</summary>
+        public bool VisualsIdle => (animator == null || animator.IsIdle) && !shake.Active && !gameOverRunning && cameraFitted && boardFade >= 1f;
 
         /// <summary>
         /// False while the game-over sequence is still running, so <see cref="GameUIManager"/> keeps the game-over panel
@@ -932,11 +1037,31 @@ namespace Gameplay
         /// <summary>The merge particles' systems; null if the style has no particle shader (read by tests, CC-018.6).</summary>
         public ShapedParticles ShapedParticles => shapedParticles;
 
-        /// <summary>The grid's brightness (1 = full; the game-over flicker lowers it).</summary>
-        public float GridBrightness => gridMaterial != null ? gridMaterial.GetFloat(GridIntensityId) : 1f;
+        /// <summary>True once the camera has been fitted to the screen, from the first layout or the fallback (CC-059.1; read by tests).</summary>
+        public bool IsCameraFitted => cameraFitted;
+
+        /// <summary>True while the board is held back: its renderers are switched off and only the background shows (CC-059.1; read by tests).</summary>
+        public bool BoardHidden => boardHidden;
+
+        /// <summary>How far the board's fade-in has got after the first fit: 0 = not drawn yet, 1 = done (CC-059.1; read by tests).</summary>
+        public float BoardFade => boardFade;
+
+        /// <summary>The grid's own brightness (1 = full; the game-over flicker lowers it), without the board's fade-in.</summary>
+        public float GridBrightness => gridLevel;
+
+        /// <summary>The grid's brightness as drawn: <see cref="GridBrightness"/> times the fade-in (CC-059.1).</summary>
+        public float GridDrawnBrightness => gridMaterial != null ? gridMaterial.GetFloat(GridIntensityId) : 1f;
 
         /// <summary>Where a block in cell (x, y) is drawn: the cell's centre, in front of the grid (z = -1).</summary>
-        public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), -1);
+        public Vector3 CellCentre(int x, int y) => new Vector3(x * (cellSize + cellSpacing), y * (cellSize + cellSpacing), TileZ);
+
+        // Tiles sit just in front of the grid (z = 0), so under perspective they stay on their cells (CC-059.2). The
+        // orthographic camera used z = -1, which a perspective camera would show as tiles floating off their cells.
+        private float TileZ => -(boardStyle != null ? boardStyle.tileLift : DefaultTileLift) * cellSize;
+        private const float DefaultTileLift = 0.15f;
+
+        /// <summary>The front of the board's box for the camera fit (the front of the thickest tile); its back is the grid at z = 0.</summary>
+        public float BoardFrontZ => TileZ - (boardStyle != null ? boardStyle.MaxTileThickness : 0.25f) * cellSize;
 
         /// <summary>The visual drawing each block entity (read by tests).</summary>
         public IReadOnlyDictionary<Entity, TileVisual> TileVisuals => blockVisuals;
@@ -1052,43 +1177,125 @@ namespace Gameplay
         private void UpdateCamera(float headerHeight, float footerHeight)
         {
             if (PresentationRegistry.ActiveGameUIManager == null) return;
-            
-            var gridMarginInPixels = PresentationRegistry.ActiveGameUIManager.GridMarginInPixels;
-            
-            float actualGridWidth = (gridWidth - 1) * (cellSize + cellSpacing) + cellSize;
-            float actualGridHeight = (gridHeight - 1) * (cellSize + cellSpacing) + cellSize;
-            
-            float effectiveScreenWidth = Screen.width - gridMarginInPixels.x - gridMarginInPixels.z;
-            float effectiveScreenHeight = Screen.height - headerHeight - footerHeight 
-                                          - gridMarginInPixels.y - gridMarginInPixels.w;
-            
-            float effectiveAspectRatio = effectiveScreenWidth / effectiveScreenHeight;
-            float gridAspectRatio = actualGridWidth / actualGridHeight;
-            bool verticallyConstrained = gridAspectRatio < effectiveAspectRatio;
-            
-            if (verticallyConstrained)
-            {
-                mainCamera.orthographicSize = (actualGridHeight * Screen.height) / (2 * effectiveScreenHeight);
-            }
-            else
-            {
-                mainCamera.orthographicSize = (actualGridWidth * Screen.height) / (2 * effectiveScreenWidth);
-            }
+            FitCamera(headerHeight, footerHeight, PresentationRegistry.ActiveGameUIManager.GridMarginInPixels);
+        }
 
-            float worldUnitsPerPixel = (mainCamera.orthographicSize * 2) / Screen.height;
-    
-            float spaceBelow = footerHeight + gridMarginInPixels.w;
-            float spaceAbove = headerHeight + gridMarginInPixels.y;
-            float verticalShiftInPixels = (spaceBelow - spaceAbove) / 2f;
-            float verticalShiftInWorldUnits = verticalShiftInPixels * worldUnitsPerPixel;
-            
-            Vector3 gridCenter = new Vector3(
-                (gridWidth - 1) * (cellSize + cellSpacing) / 2f,
-                (gridHeight - 1) * (cellSize + cellSpacing) / 2f,
-                -10
-            );
-            
-            Vector3 rest = gridCenter + new Vector3(0, -verticalShiftInWorldUnits, 0);
+        /// <summary>
+        /// The perspective fit (CC-059.2, ADR-010) for this board on a screen of the given size: the board box from
+        /// the front of the thickest tile to the grid, the style's field of view and tilt clamp. The test driver uses
+        /// it to frame its editor screenshots the way the game does.
+        /// </summary>
+        public CameraFitResult FitFor(float screenWidth, float screenHeight, float headerHeight, float footerHeight, Vector4 gridMarginInPixels)
+        {
+            float fieldOfView = FieldOfViewSetting;
+            float maxTilt = boardStyle != null ? boardStyle.tiltMaxDegrees : DefaultTiltMaxDegrees;
+            return CameraFit.Perspective(gridWidth, gridHeight, cellSize, cellSpacing, BoardFrontZ, 0f,
+                screenWidth, screenHeight, headerHeight, footerHeight, gridMarginInPixels, fieldOfView, maxTilt);
+        }
+
+        // CC-059.4: dev launch settings for the FOV comparison shots (development builds only).
+        private float FieldOfViewSetting
+        {
+            get
+            {
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                if (Dev.DevLaunchSettings.FieldOfView.HasValue) return Dev.DevLaunchSettings.FieldOfView.Value;
+#endif
+                return boardStyle != null ? boardStyle.cameraFieldOfView : DefaultFieldOfView;
+            }
+        }
+
+        private const float DefaultFieldOfView = 35f;
+        private const float DefaultTiltMaxDegrees = 10f;
+        private const float DefaultTiltSmoothingSeconds = 0.12f;
+        private const float DefaultTiltDriftSeconds = 3f;
+        private const float BackgroundOverscan = 1.1f;
+
+        private CameraFitResult cameraFit;
+        private Vector2 cameraTilt; // degrees; set every frame by UpdateTilt from the phone's tilt (CC-059.3)
+        private readonly CameraTilt tiltController = new CameraTilt(DefaultTiltMaxDegrees, DefaultTiltSmoothingSeconds, DefaultTiltDriftSeconds);
+        private TiltSensor tiltSensor;
+
+        /// <summary>The camera's current fit (CC-059.2; read by tests and, later, the tilt).</summary>
+        public CameraFitResult CurrentFit => cameraFit;
+
+        /// <summary>The camera's tilt in degrees, x about the board's horizontal axis and y about its vertical axis.</summary>
+        public Vector2 CameraTilt => cameraTilt;
+
+        /// <summary>The tilt maths (rest angle, drift, smoothing, clamp, override); read by tests and the probe (CC-059.3).</summary>
+        public CameraTilt TiltController => tiltController;
+
+        /// <summary>The phone's sensor reader; null before the scene has started (CC-059.3).</summary>
+        public TiltSensor TiltSensor => tiltSensor;
+
+        /// <summary>
+        /// A tilt that takes priority over the phone (degrees; null = follow the phone). A test and device tool: tests
+        /// and the probe's <c>tilt</c> request set it so screenshots and checks are repeatable. It applies even when
+        /// <see cref="BoardStyle.tiltEnabled"/> is off, because it is not the player's tilt. Tests put it back to null.
+        /// </summary>
+        public Vector2? TiltOverride
+        {
+            get => tiltController.Override;
+            set => tiltController.Override = value;
+        }
+
+        // The sensor reader lives only as long as the gameplay scene: it turns the phone's sensors on and off with itself.
+        private void SetupTilt()
+        {
+            tiltSensor = GetComponent<TiltSensor>();
+            if (tiltSensor == null) tiltSensor = gameObject.AddComponent<TiltSensor>();
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            // CC-059.4: dev launch settings for the FOV comparison shots.
+            if (Dev.DevLaunchSettings.Tilt.HasValue) TiltOverride = Dev.DevLaunchSettings.Tilt;
+#endif
+        }
+
+        // Each frame: the phone's reading becomes the tilt, and the camera sits at the fitted pose for it. The shake
+        // adds on top of that rest pose, so the rest follows the tilt while a shake runs (D5).
+        private void UpdateTilt()
+        {
+            if (!cameraFitted || mainCamera == null) return;
+            if (boardStyle != null)
+            {
+                tiltController.MaxDegrees = boardStyle.tiltMaxDegrees;
+                tiltController.SmoothingSeconds = boardStyle.tiltSmoothingSeconds;
+                tiltController.DriftSeconds = boardStyle.tiltDriftSeconds;
+            }
+            bool enabled = boardStyle == null || boardStyle.tiltEnabled;
+            Vector2? angles = tiltSensor != null ? tiltSensor.Sample() : null;
+            cameraTilt = tiltController.Step(angles, enabled, Time.unscaledDeltaTime);
+            LogTilt(angles);
+
+            Vector3 rest = cameraFit.PositionAt(cameraTilt);
+            mainCamera.transform.rotation = cameraFit.RotationAt(cameraTilt);
+            if (cameraShaking)
+            {
+                cameraRest = rest;
+                rest += new Vector3(cameraShakeOffset.x, cameraShakeOffset.y, 0f);
+            }
+            mainCamera.transform.position = rest;
+        }
+
+        // Development builds log the sensor and the tilt every two seconds (tag CC-TILT), so a device check can read them
+        // from logcat without the state probe.
+        private float nextTiltLog;
+        private void LogTilt(Vector2? angles)
+        {
+            if (!Debug.isDebugBuild || Application.isEditor || Time.unscaledTime < nextTiltLog) return;
+            nextTiltLog = Time.unscaledTime + 2f;
+            string source = tiltSensor != null ? tiltSensor.Source : TiltSensor.SourceNone;
+            Vector3 down = tiltSensor != null ? tiltSensor.Down : Vector3.zero;
+            string phone = angles.HasValue ? $"{angles.Value.x:F1},{angles.Value.y:F1}" : "none";
+            Debug.Log($"CC-TILT source={source} down={down.x:F2},{down.y:F2},{down.z:F2} phone={phone} tilt={cameraTilt.x:F1},{cameraTilt.y:F1} override={tiltController.Override.HasValue}");
+        }
+
+        // Frames the board in the screen area between the header and the footer (CameraFit.Perspective).
+        private void FitCamera(float headerHeight, float footerHeight, Vector4 gridMarginInPixels)
+        {
+            cameraFit = FitFor(Screen.width, Screen.height, headerHeight, footerHeight, gridMarginInPixels);
+            cameraFit.ApplyTo(mainCamera, cameraTilt);
+
+            Vector3 rest = mainCamera.transform.position;
             if (cameraShaking)
             {
                 // A shake is running: the layout moves where the camera rests, the shake stays on top of it.
@@ -1097,6 +1304,7 @@ namespace Gameplay
             }
             mainCamera.transform.position = rest;
             FitBackground();
+            MarkFitted();
         }
     }
 }
