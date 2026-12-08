@@ -61,10 +61,10 @@ Ronan has a Google Play developer account under the name **Egg Spree Games** (20
   - quiz.
 
 ## Definition of Done (template plus)
-- [ ] The APK package is `com.eggspree.colors`, and the test app is `com.eggspree.colors.tests`
-- [ ] Ronan's save resumes in the new app; the old app is untouched
-- [ ] No other Player setting changes in the diff
-- [ ] No mention of the old id is left in tools or code (`grep catharticcolours`), only in history pages
+- [x] The APK package is `com.eggspree.colors`, and the test app is `com.eggspree.colors.tests`
+- [x] Ronan's save resumes in the new app; the old app is untouched
+- [x] No other Player setting changes in the diff
+- [x] No mention of the old id is left in tools or code (`grep catharticcolours`), only in history pages
 
 ## Workflow
 - One deliverable, so there's one approval: Ronan's review of the PR.
@@ -86,7 +86,7 @@ Ronan has a Google Play developer account under the name **Egg Spree Games** (20
 ## Divergences
 - **D4, reaching the old app (implementation detail, 2026-12-08).** `device.ps1` refuses any `-Package` other than the game and test ids (a safety guard from CC-047), so it can't name the old app. Rather than add the old id back to the allow list, the D3 backup runs `develop`'s copy of `device.ps1` (`git show <pre-CC-070 commit>:tools/device.ps1`, saved outside the repo), which still targets `com.catharticcolours.game`; the restore uses the new script. The tools keep their guard and no longer name the old id.
 - **D5, ADR-008 (implementation detail).** ADR-008 also named the look-dev id, so it gets the same dated note as ADR-007.
-- **Leftover sandbox settings (2026-12-08).** The sandbox had uncommitted `ProjectSettings.asset` changes from CC-059 device builds (`stripEngineCode: 0`, `managedCodeVariant: Android: 3`) and line-ending-only changes in three other assets. They were not made by this feature and are left uncommitted; only the id and company hunks are staged. A copy of the diff is kept outside the repo. Ronan decides whether to keep or drop them.
+- **Leftover sandbox settings (2026-12-08).** The sandbox had uncommitted `ProjectSettings.asset` changes left by an earlier build (`stripEngineCode: 0`, `managedCodeVariant: Android: 3`) and line-ending-only changes in three other assets. They were not committed, and Ronan chose to drop them before the APK build. Builds still rewrite some assets with line-ending-only changes; these are reverted after each build.
 
 ## Feature test plan
 1. `tools/build-android.ps1`: `aapt` shows `com.eggspree.colors`.
@@ -97,3 +97,4 @@ Ronan has a Google Play developer account under the name **Egg Spree Games** (20
 - 2026-12-07: Planned. Ronan confirmed the id (US spelling), the save copy, and the start after CC-059
 - 2026-12-07: Approved by Ronan; issue #162, sub-issue #163
 - 2026-12-08: CC-070.1 implemented: Player settings set through a batchmode `PlayerSettings` call (only `companyName` and the Android and Standalone ids changed), test and look-dev ids, device tools, `PackageIdTests` (5 EditMode tests), wiki pages
+- 2026-12-08: Device checks: development APK `0.0.1-11003` is `com.eggspree.colors` and has the state probe; save backed up from `com.catharticcolours.game` (3 files, MD5-checked), restored into the new app, and the game resumed at 48 moves and score 1290 as saved. `TP-STD-04` passed on the phone through `com.eggspree.colors.tests`. Old app and its test app still installed
