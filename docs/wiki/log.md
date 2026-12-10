@@ -261,3 +261,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-08] implement | CC-070.1 | Package id `com.eggspree.colors`, company `Egg Spree Games`, Standalone id matched; test app `.tests`, look-dev app `.lookdev`; device tools updated; `PackageIdTests` pins the ids. Pages: build-android, test-automation, save-system, test-plan, ADR-007, ADR-008 (dated notes), CC-004 D1 (superseded note), index, CC-070 feature page
 
 ## [2026-12-08] approve | CC-070 | PR #166 merged (squash identical to the branch tip): package id com.eggspree.colors, company Egg Spree Games; #162 and #163 Done; removed from the roadmap. CC-071 is next once its plan is approved
+
+## [2026-12-10] plan | roadmap | CC-072 (Unity 6.7 LTS upgrade, #172) takes the sandbox now while CC-071 is paused on Google identity verification; CC-071 continues on 6.7 afterwards
