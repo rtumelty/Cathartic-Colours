@@ -1321,8 +1321,8 @@ Pass setup: Unity Hub with the editor named in `ProjectSettings/ProjectVersion.t
 |---|---|
 | Id | `TP-TOOL-14` |
 | Preconditions | Editor closed. Run each script as `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <script>` |
-| Steps | 1. Run `tools\build-android.ps1 -PrintVersionCode`. 2. Run `tools\build-android.ps1 -UnityExe C:\nope\Unity.exe -VersionCode 1`. 3. Run `tools\run-playthrough.ps1 -Case TP-STD-04` with no `-UnityExe`. |
-| Expected | Step 1 prints the version code and exits 0. Step 2 exits 1 with "Unity.exe not found" and "Install Unity <version> (the version in ProjectSettings/ProjectVersion.txt)", where the version matches `ProjectVersion.txt`. Step 3 runs the case on the editor that `ProjectVersion.txt` names, with no path given. |
+| Steps | 1. Run `tools\build-android.ps1 -PrintVersionCode`. 2. Run `tools\build-android.ps1 -UnityExe C:\nope\Unity.exe -VersionCode 1`. 3. Run `tools\run-playthrough.ps1 -Case TP-STD-04` with no `-UnityExe`. 4. In a new PowerShell window, set `$env:UNITY_EDITORS_DIR = 'D:\Editors'` and run `tools\build-android.ps1 -VersionCode 1`. |
+| Expected | Step 1 prints the version code and exits 0. Step 2 exits 1 with "Unity.exe not found" and "Install Unity <version> (the version in ProjectSettings/ProjectVersion.txt)", where the version matches `ProjectVersion.txt`. Step 3 runs the case on the editor that `ProjectVersion.txt` names, with no path given. Step 4 exits 1, looking for `D:\Editors\<version>\Editor\Unity.exe`. |
 | Automated | manual — checks the tools scripts themselves |
 | Roadmap id | CC-072 |
 

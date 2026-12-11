@@ -281,3 +281,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] plan | roadmap | CC-073 (review the audio events for missing sounds, #176) added to Polish, after CC-055
 
 ## [2026-12-11] implement | CC-072.3 | Device check on 6.7: dev build installs over 6.6 keeping the save, tilt reads through the core Input System, TP-STD-04 passes on the phone, the release bundle has no probe. First-build URP settings committed. CC-079 (test build makes a bundle after a release build) logged; TP-TOOL-14 added
+
+## [2026-12-11] implement | CC-072.3 | Editor-path helper takes the editors folder from UNITY_EDITORS_DIR when set (Hub default otherwise), after the quiz; set for Ronan's user on this machine. CLAUDE.md §4, build-android and TP-TOOL-14 updated
