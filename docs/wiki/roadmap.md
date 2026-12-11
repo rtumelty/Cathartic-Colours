@@ -17,7 +17,7 @@ Each release is a GitHub milestone ([milestones](https://github.com/rtumelty/Cat
 - **v0.0.1:** everything merged to `develop` up to 2026-12-11.
 - **v0.0.2**, in this order:
   1. **Play publishing:** [CC-071](https://github.com/rtumelty/Cathartic-Colours/issues/165) (release signing and publishing every `develop` merge to the Google Play closed testing track). Its EditMode gate is unblocked now that CC-066 has merged.
-  2. **Phone build and test fixes, as one batch:** [CC-069](https://github.com/rtumelty/Cathartic-Colours/issues/161) (the device state probe gets no requests on Android 17), [CC-079](https://github.com/rtumelty/Cathartic-Colours/issues/182) (the device test build makes an App Bundle after a release build), [CC-065](https://github.com/rtumelty/Cathartic-Colours/issues/141) (the device test build leaves project settings changed) and [CC-081](https://github.com/rtumelty/Cathartic-Colours/issues/187) (mute audio when PlayMode tests run headless).
+  2. ~~Phone build and test fixes~~: done in CC-082 (quick-fix batch 4, PR #190, merged 2026-12-11).
   3. **Easier to learn**, from the 2026-12-11 design review: [CC-075](https://github.com/rtumelty/Cathartic-Colours/issues/178) (mix colours like paint), first, because it changes the colours every mode shows, then [CC-076](https://github.com/rtumelty/Cathartic-Colours/issues/179) (Advanced Color Merge blocks drawn as shapes that fit together), then [CC-078](https://github.com/rtumelty/Cathartic-Colours/issues/181) (onboarding: first-time hints and teaching puzzles; its plan settles whether hand-made boards are enough without the CC-009 puzzle generator).
 
 ## Later, by phase (not yet in a release)
@@ -49,9 +49,7 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-058 | [#121](https://github.com/rtumelty/Cathartic-Colours/issues/121) | Add a reduce-motion setting |
 | CC-060 | [#134](https://github.com/rtumelty/Cathartic-Colours/issues/134) | Make the EditMode and PlayMode test runs faster |
 | CC-062 | [#138](https://github.com/rtumelty/Cathartic-Colours/issues/138) | Move new-game setup from GameRenderer into Core |
-| CC-065 | [#141](https://github.com/rtumelty/Cathartic-Colours/issues/141) | The device test build leaves project settings changed |
 | CC-067 | [#144](https://github.com/rtumelty/Cathartic-Colours/issues/144) | Explore a drought guard for the spawn colour bias |
-| CC-069 | [#161](https://github.com/rtumelty/Cathartic-Colours/issues/161) | The device state probe gets no requests on Android 17 |
 | CC-071 | [#165](https://github.com/rtumelty/Cathartic-Colours/issues/165) | Publish the release build to a Google Play test track on every merge to develop |
 | CC-073 | [#176](https://github.com/rtumelty/Cathartic-Colours/issues/176) | Review the audio events and suggest where sound is missing |
 | CC-074 | [#177](https://github.com/rtumelty/Cathartic-Colours/issues/177) | Add random and lookahead bots to the spawn tuning tool |
@@ -59,6 +57,4 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-076 | [#179](https://github.com/rtumelty/Cathartic-Colours/issues/179) | Draw Advanced Color Merge blocks as shapes that fit together |
 | CC-077 | [#180](https://github.com/rtumelty/Cathartic-Colours/issues/180) | Explore showing a blend's missing shape as a faint outline |
 | CC-078 | [#181](https://github.com/rtumelty/Cathartic-Colours/issues/181) | Onboarding: first-time rule hints and teaching puzzles |
-| CC-079 | [#182](https://github.com/rtumelty/Cathartic-Colours/issues/182) | On-phone test build makes an App Bundle after a release build |
 | CC-080 | [#184](https://github.com/rtumelty/Cathartic-Colours/issues/184) | Port the tool scripts to a cross-platform language for macOS and iOS work |
-| CC-081 | [#187](https://github.com/rtumelty/Cathartic-Colours/issues/187) | Mute audio when PlayMode tests run headless |
