@@ -11,6 +11,7 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
@@ -23,6 +24,31 @@ namespace Gameplay.Tests
 
         static BlockComponent Indicator(int x, int y) =>
             new BlockComponent { Color = BlockColor.White, Size = BlockSize.Small, GridPosition = new int2(x, y), IsNextColorIndicator = true };
+
+        // CC-069: on Android 17 the app doesn't see files adb's shell user writes in its external folder, so an Android
+        // player keeps the probe in its internal files folder (reached with run-as); everything else is unchanged.
+        [Test]
+        public void ResolveBaseFolder_AndroidPlayer_UsesTheInternalFilesFolder()
+        {
+            string folder = DevStateProbe.ResolveBaseFolder(false, RuntimePlatform.Android, "/storage/emulated/0/Android/data/p/files", () => "/data/user/0/p/files");
+            Assert.AreEqual("/data/user/0/p/files", folder);
+        }
+
+        [Test]
+        public void ResolveBaseFolder_EditorAndOtherPlayers_UsePersistentDataPath()
+        {
+            Assert.AreEqual("pdp", DevStateProbe.ResolveBaseFolder(true, RuntimePlatform.Android, "pdp", () => "/data/user/0/p/files"), "editor with Android target");
+            Assert.AreEqual("pdp", DevStateProbe.ResolveBaseFolder(true, RuntimePlatform.WindowsEditor, "pdp", () => "x"), "editor");
+            Assert.AreEqual("pdp", DevStateProbe.ResolveBaseFolder(false, RuntimePlatform.WindowsPlayer, "pdp", () => "x"), "desktop player");
+        }
+
+        [Test]
+        public void ResolveBaseFolder_AndroidPlayerWithoutTheInternalFolder_FallsBackToPersistentDataPath()
+        {
+            Assert.AreEqual("pdp", DevStateProbe.ResolveBaseFolder(false, RuntimePlatform.Android, "pdp", () => null), "no folder");
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("CC-PROBE can't read the internal files folder"));
+            Assert.AreEqual("pdp", DevStateProbe.ResolveBaseFolder(false, RuntimePlatform.Android, "pdp", () => throw new System.InvalidOperationException("no activity")), "JNI failure");
+        }
 
         [Test]
         public void FormatBoard_WritesRowsTopFirstInTestPlanNotation()

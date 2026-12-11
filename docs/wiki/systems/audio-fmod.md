@@ -10,6 +10,7 @@ Unity paths are relative to the Unity project folder (`Cathartic Colours/`); FMO
 |---|---|
 | `Assets/Scripts/ECS/Utilities/FMODEventPaths.cs` | The event path constants, six `event:/SFX/…` paths, all in the FMOD project and banks (since CC-066) |
 | `Assets/Scripts/ECS/Utilities/SafeOneShot.cs` | Plays a one-shot without throwing; reports a missing event once per path (CC-064) |
+| `Assets/Scripts/ECS/Utilities/AudioMute.cs`, `Assets/Tests/Support/TestRunAudio.cs` | Mute FMOD's output in unattended test runs (CC-081, [below](#silent-test-runs-cc-081)) |
 | `Assets/Scripts/ECS/Components/AudioEventComponent.cs` | Event entity component (`FixedString64Bytes EventPath`) |
 | `Assets/Scripts/ECS/Systems/AudioSystem.cs` | Plays and destroys audio event entities |
 | `Assets/Scripts/ECS/Systems/BoardStepSystem.cs` | Emits move, merge and game-over sounds for accepted moves (since CC-006.3) |
@@ -75,6 +76,11 @@ Platform build folders (checked 2026-11-19 in the package source, and on a devic
 - Before CC-004, the Android entry was inactive with no `BuildDirectory`, so an Android build packed the **Desktop** banks (checked by MD5 of the APK's `assets/Master.bank`). Since [CC-004](https://github.com/rtumelty/Cathartic-Colours/issues/10), the `PlatformAndroid` entry has `active: 1` and `BuildDirectory: Mobile` (the same as adding an Android override in the FMOD settings window), and the APK's `Master.bank` is byte-identical to `Build/Mobile/Master.bank`. While the editor's build target is Android, play-in-editor reads the Mobile banks too.
 
 The Android native libraries are present under `Packages/com.fmod.fmod-for-unity.v204/platforms/android/lib/`.
+
+### Silent test runs (CC-081)
+Unattended test runs make no sound: the command-line PlayMode suite and `tools/run-playthrough.ps1` (editor batch mode), and the on-phone test app (`com.eggspree.colors.tests`). A `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]` hook in `CatharticColours.TestSupport`, an assembly that exists only in the editor and in players built with the tests, calls `AudioMute.MuteAll()` when `AudioMute.ShouldMuteTestRun(isEditor, isBatchMode)` is true (any player, or the editor in batch mode). The log says `[Audio] Muted for an unattended test run (CC-081)`.
+- It mutes the FMOD core system's master channel group, the last stage before the speakers. Events are still created and play (silently), so `SafeOneShot`, its "Could not play" warning, the CC-068 event-path test and the probe's recent-event list behave as before. `TestRunAudioTests` checks that a real event still has a playing instance while muted.
+- Unchanged: play in the editor, tests started from the editor's Test Runner window, and the game on the phone (release and development builds, including the one the `DROID` device cases drive). Audio never feeds the simulation, so recorded-game hashes and timing don't change.
 
 ### Local changes to the FMOD package
 The package folder is vendor code ([ADR-003](../decisions/ADR-003-fmod-embedded-package.md)). These are the only local changes to it, so the next FMOD update can redo or drop them:

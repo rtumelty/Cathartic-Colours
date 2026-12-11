@@ -299,3 +299,19 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] approve | CC-066 | PR #188 merged (squash identical to the branch tip): `event:/SFX/InvalidMove` added and every FMOD event moved into an SFX folder; the FMOD event-path test is green, so develop's EditMode suite passes again; #142 and #186 Done; removed from the roadmap
 
 ## [2026-12-11] plan | roadmap | Releases as GitHub milestones: v0.0.1 = everything merged to date (127 closed items); v0.0.2 = CC-071, then the phone build and test batch (CC-069, CC-079, CC-065, CC-081), then CC-075 → CC-076 → CC-078. Added CC-074 to CC-078 and CC-081 to the roadmap
+
+## [2026-12-11] approve | CC-082 | Quick-fix batch 4 (CC-069, CC-079, CC-065, CC-081) started on Ronan's request: one session, no approval stops or manual steps, Ronan reviews the final PR; it takes the sandbox while CC-071 is paused
+
+## [2026-12-11] plan | CC-082 | Plan written on the feature page: probe to internal storage via run-as (CC-069), test build forces an APK (CC-079), byte-for-byte settings snapshot (CC-065), FMOD master mute for unattended test runs (CC-081); all primary model, no sub-agents
+
+## [2026-12-11] implement | CC-069 | The development state probe lives in the app's internal files folder on Android; `device.ps1` reaches it with `run-as` and copies answers out through `/data/local/tmp`. ADR-007 amended; test-automation updated
+
+## [2026-12-11] implement | CC-079 | `TestPlayerBuildModifier` turns "Build App Bundle" off for the test build and restores it; `device-tests.ps1` refuses a bundle with a clear message
+
+## [2026-12-11] implement | CC-065 | `device-tests.ps1` snapshots every ProjectSettings, build profile and URP asset and writes back changes byte for byte; the build-only exit waits for the managed code variant. ADR-007 and build-android updated
+
+## [2026-12-11] implement | CC-081 | `AudioMute` mutes FMOD's master channel group in unattended test runs (editor batch mode, on-phone test app), from a hook in TestSupport; events still play. audio-fmod updated
+
+## [2026-12-11] diverge | CC-082 | Implementation specifics only (feature page): no `#if` in the probe file, bundle setting only written when on (it lives in the active build profile), script snapshot checked on a copy instead of an EditMode test. Test-plan cases TP-TOOL-15 to 18 added
+
+## [2026-12-11] diverge | CC-079 | Revised after Ronan's PR review: the test app is built with the Android Development build profile (named by `TestPlayerBuildModifier` through the Test Framework's profile overload) instead of swapping "Build App Bundle" off and back

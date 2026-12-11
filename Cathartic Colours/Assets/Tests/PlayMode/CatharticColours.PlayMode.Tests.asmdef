@@ -6,6 +6,7 @@
         "CatharticColours.Presentation",
         "CatharticColours.Simulation",
         "CatharticColours.TestSupport",
+        "FMODUnity",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.Entities",

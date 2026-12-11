@@ -13,7 +13,7 @@
 #                                  Start the app, then wait (up to 20 s) for the state probe to answer: "ready ms".
 #                                  -Fov / -TiltArg pass the camera's field of view and a fixed tilt (degrees) to a development
 #                                  build as launch extras (am start --ef cc_fov / --es cc_tilt; CC-059.4). -NoProbe skips the
-#                                  probe wait and reports am start's result only (the probe doesn't answer on Android 17).
+#                                  probe wait and reports am start's result only.
 #   stop                           am force-stop the app
 #   state                          Ask the probe for the game state and print it (scene, board, visible UI elements)
 #   tap <element-name | x,y>       Tap a visible UI element by name (centre of its rectangle), or a screen point
@@ -33,7 +33,9 @@
 # Exit codes: 0 ok; 1 the step failed; 2 usage or setup error; 3 the phone isn't connected, awake and unlocked.
 #
 # The state probe exists in development builds only (see docs/wiki/systems/test-automation.md). The script writes a request
-# id to <app files>/cc-probe/request and reads cc-probe/state.json, which the app writes within about 0.25 s.
+# id to cc-probe/request in the app's internal files folder and reads cc-probe/state.json, which the app writes within
+# about 0.25 s. Both go through `adb shell run-as <package>`, which works because development builds are debuggable
+# (CC-069: on Android 17 the app doesn't see files the shell user writes in its external folder).
 #
 # Phone safety: never uninstalls, never clears data, never changes settings, only sends the BACK and HOME keys, and only
 # installs the game or the test app. Save files are only touched by save-backup and save-restore.
@@ -70,7 +72,10 @@ $RunsRoot = Join-Path $RepoRoot 'TestResults\device-runs'
 $SdkDir = Get-UnityAndroidSdkDir -UnityExe $UnityExe
 $Adb = Get-UnityAdbPath -UnityExe $UnityExe
 $DataDir = "/storage/emulated/0/Android/data/$Package/files"
-$ProbeDir = "$DataDir/cc-probe"
+# Relative to the app's data folder, where run-as starts: <internal files>/cc-probe (DevStateProbe.Folder in a player).
+$ProbeDir = 'files/cc-probe'
+# Where the shell user copies the answer out, for adb pull (run-as can read the app's folder; adb pull can't).
+$ProbeCopy = '/data/local/tmp/cc-probe-state.json'
 $Utf8 = New-Object Text.UTF8Encoding($false)
 
 function Show-Usage {
@@ -239,18 +244,27 @@ function Get-ProbeState {
     param([string]$Id, [string]$OutFile, [int]$TimeoutMs = 5000)
     $req = "$ProbeDir/request"
     $st = "$ProbeDir/state.json"
-    Invoke-Adb @('shell', "mkdir -p $ProbeDir; rm -f $st; echo $Id > $req") | Out-Null
-    $poll = "if grep -q 'requestId.: .$Id.' $st 2>/dev/null; then echo READY; elif [ ! -e $req ]; then echo $Id > $req; fi"
+    $as = "run-as $Package"
+    $ask = "$as rm -f $st; echo $Id | $as tee $req >/dev/null"
+    Invoke-Adb @('shell', "$as mkdir -p $ProbeDir; $ask") | Out-Null
+    # The app writes state.json whole (temporary file, then a move), so once it exists it can be copied out. If the
+    # request went and no answer came (the app was restarting), ask again.
+    $poll = "if $as test -e $st; then $as cat $st > $ProbeCopy && echo READY; elif ! $as test -e $req; then echo $Id | $as tee $req >/dev/null; fi"
     $sw = [Diagnostics.Stopwatch]::StartNew()
     while ($true) {
-        if ((Invoke-Adb @('shell', $poll)).Output -match 'READY') {
-            Invoke-Adb @('pull', $st, $OutFile) | Out-Null
+        $out = (Invoke-Adb @('shell', $poll)).Output
+        if ($out -match 'not debuggable|unknown package') {
+            Write-Host "run-as can't reach $Package ($($out.Trim())). The probe needs a development build." -ForegroundColor Red
+            return $null
+        }
+        if ($out -match 'READY') {
+            Invoke-Adb @('pull', $ProbeCopy, $OutFile) | Out-Null
             if (Test-Path -LiteralPath $OutFile) {
-                try {
-                    return ([IO.File]::ReadAllText($OutFile, $Utf8) | ConvertFrom-Json)
-                } catch {
-                    # caught mid-write: try again
-                }
+                $state = $null
+                try { $state = [IO.File]::ReadAllText($OutFile, $Utf8) | ConvertFrom-Json } catch { }
+                if ($null -ne $state -and "$((Get-Prop $state 'requestId' ''))" -eq "$Id") { return $state }
+                # An answer to an older request: clear it and ask again.
+                Invoke-Adb @('shell', $ask) | Out-Null
             }
         }
         if ($sw.ElapsedMilliseconds -gt $TimeoutMs) { return $null }

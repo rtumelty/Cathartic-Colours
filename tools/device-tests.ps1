@@ -48,12 +48,20 @@ $ProjectDir = Join-Path $RepoRoot 'Cathartic Colours'
 $LockFile = Join-Path $ProjectDir 'Temp\UnityLockfile'
 $SdkDir = Get-UnityAndroidSdkDir -UnityExe $UnityExe
 $Adb = Get-UnityAdbPath -UnityExe $UnityExe
-# Settings Unity rewrites during a test build without a real change (CC-047.1): restored if they were clean before.
-$WatchedSettings = @(
-    'Cathartic Colours/ProjectSettings/ProjectSettings.asset',
-    'Cathartic Colours/ProjectSettings/EditorBuildSettings.asset',
-    'Cathartic Colours/Assets/Graphics/UniversalRenderPipelineGlobalSettings.asset'
-)
+# Settings files the test build may rewrite (CC-047.1, CC-065): the Test Framework changes engine stripping, the
+# managed code variant, the app id and the scene list for a test player, and Unity re-serialises the render pipeline
+# and build profile assets. Each is read before the build and written back byte for byte afterwards if it changed,
+# whatever its git state, so changes someone made before the run are kept and nothing the build wrote stays.
+function Get-WatchedSettings {
+    $files = @()
+    $files += Get-ChildItem -LiteralPath (Join-Path $ProjectDir 'ProjectSettings') -Filter '*.asset' -File
+    $files += Get-ChildItem -LiteralPath (Join-Path $ProjectDir 'Assets/Settings/Build Profiles') -Filter '*.asset' -File -ErrorAction SilentlyContinue
+    foreach ($relative in @('Assets/Settings/Rendering/UniversalRP.asset', 'Assets/Graphics/UniversalRenderPipelineGlobalSettings.asset')) {
+        $path = Join-Path $ProjectDir $relative
+        if (Test-Path -LiteralPath $path -PathType Leaf) { $files += Get-Item -LiteralPath $path }
+    }
+    return @($files | ForEach-Object { $_.FullName })
+}
 
 function Show-Usage {
     Write-Host 'Usage: tools\device-tests.ps1 (-Category "TP_STD_04;TP_STD_05" | -Filter <regex>) [-OutDir <dir>] [-Serial <id>] [-SkipBuild <apk>] [-BuildTimeoutMinutes 40] [-RunTimeoutMinutes 20]'
@@ -89,11 +97,6 @@ function Start-AdbServer {
         Write-Summary 'adb start-server did not finish within 30 seconds.'
         exit 2
     }
-}
-
-function Invoke-Git {
-    param([string[]]$GitArgs)
-    return Invoke-Native -Exe 'git' -Arguments (@('-C', $RepoRoot) + $GitArgs)
 }
 
 function Test-UnityLocked {
@@ -178,7 +181,8 @@ if ($SkipBuild) {
         Write-Host "The project is open in Unity ($LockFile is in use). Close the editor and try again." -ForegroundColor Red
         exit 2
     }
-    $cleanBefore = @($WatchedSettings | Where-Object { (Invoke-Git @('status', '--porcelain', '--', $_)).Output -eq '' })
+    $snapshot = @{}
+    foreach ($file in (Get-WatchedSettings)) { $snapshot[$file] = [IO.File]::ReadAllBytes($file) }
 
     $unityLog = Join-Path $OutDir 'unity.log'
     $unityArgs = @(
@@ -210,9 +214,11 @@ if ($SkipBuild) {
     }
     $buildTime = (Get-Date) - $started
 
-    foreach ($file in $cleanBefore) {
-        if ((Invoke-Git @('status', '--porcelain', '--', $file)).Output -ne '') {
-            Invoke-Git @('checkout', '--', $file) | Out-Null
+    foreach ($file in $snapshot.Keys) {
+        $before = $snapshot[$file]
+        $now = if (Test-Path -LiteralPath $file -PathType Leaf) { [IO.File]::ReadAllBytes($file) } else { $null }
+        if ($null -eq $now -or -not [Linq.Enumerable]::SequenceEqual([byte[]]$before, [byte[]]$now)) {
+            [IO.File]::WriteAllBytes($file, $before)
             Write-Host "Restored $file (Unity rewrote it during the test build)."
         }
     }
@@ -232,6 +238,23 @@ if ($SkipBuild) {
 Start-AdbServer
 
 # 3. Only ever install the test app.
+# An App Bundle has BundleConfig.pb at its root (CC-079). The test build turns "Build App Bundle" off itself, so this
+# only catches an older modifier or a -SkipBuild file that is really a bundle.
+function Test-IsAppBundle {
+    param([string]$Path)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+        try { return [bool]($zip.Entries | Where-Object { $_.FullName -eq 'BundleConfig.pb' } | Select-Object -First 1) }
+        finally { $zip.Dispose() }
+    } catch {
+        return $false
+    }
+}
+if (Test-IsAppBundle $apk) {
+    Write-Host "Refusing to install ${apk}: it is an Android App Bundle (.aab content), not an APK. Unity built it with 'Build App Bundle' on, which a release build leaves set. Build the Development profile once (tools\build-android.ps1), then run again." -ForegroundColor Red
+    exit 2
+}
 $aapt = Get-ChildItem -Path (Join-Path $SdkDir 'build-tools') -Filter 'aapt.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($null -eq $aapt) {
     Write-Host "aapt.exe not found under $SdkDir\build-tools, so the APK's package can't be checked." -ForegroundColor Red

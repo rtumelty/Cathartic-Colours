@@ -1326,6 +1326,50 @@ Pass setup: Unity Hub with the editor named in `ProjectSettings/ProjectVersion.t
 | Automated | manual — checks the tools scripts themselves |
 | Roadmap id | CC-072 |
 
+### TP-TOOL-15 — The state probe answers on Android 17
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-15` |
+| Preconditions | A development build installed (`tools\device.ps1 install`). Phone on Android 17 or later, connected, awake and unlocked |
+| Steps | 1. `tools\device.ps1 new-run`. 2. `tools\device.ps1 launch`. 3. `tools\device.ps1 state`. 4. `tools\device.ps1 tilt 10 0`, then `tilt off`. |
+| Expected | Step 2 reports the probe ready in a few seconds (before CC-069: "the probe gave no state within 20 s"). Step 3 prints the scene and visible elements. Step 4 reports the tilt held, then released. `adb shell run-as com.eggspree.colors ls files/cc-probe` lists `state.json`. |
+| Automated | `tools/device.ps1` — device |
+| Roadmap id | CC-069 |
+
+### TP-TOOL-16 — The on-phone test app is an APK after a release build
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-16` |
+| Preconditions | Editor closed. Phone connected, awake and unlocked |
+| Steps | 1. `tools\build-android.ps1 -Profile Release`. 2. `tools\run-playthrough.ps1 -Device -Case TP-STD-04`. |
+| Expected | Step 2 builds `CatharticColours-tests.apk` as a real APK, installs it and runs the case (before CC-079 it was an App Bundle, refused as "its package isn't com.eggspree.colors.tests", and the case was NOT RUN). If an App Bundle ever reaches the install step, the script says it is an App Bundle and how to recover. |
+| Automated | manual — needs a release build first (about 14 min) |
+| Roadmap id | CC-079 |
+
+### TP-TOOL-17 — An on-phone test run leaves the working tree as it was
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-17` |
+| Preconditions | Editor closed. `git status` clean. Phone connected, awake and unlocked |
+| Steps | 1. `tools\run-playthrough.ps1 -Device -Case TP-STD-04`. 2. `git status`. 3. Change one line of `ProjectSettings/ProjectSettings.asset` by hand, repeat step 1, then `git diff`. |
+| Expected | Step 2 shows no changes (before CC-065: `ProjectSettings.asset` with `stripEngineCode: 0` and `managedCodeVariant: Android: 3`, and `UniversalRP.asset`). Step 3 shows only the hand change: the run put back what it found. Revert the hand change afterwards. |
+| Automated | manual — checks the tools scripts themselves |
+| Roadmap id | CC-065 |
+
+### TP-TOOL-18 — Unattended test runs are silent
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-18` |
+| Preconditions | Editor closed. PC speakers on |
+| Steps | 1. Run the command-line PlayMode suite (project `CLAUDE.md` §4). 2. `tools\run-playthrough.ps1 -Case TP-AUDIO-01`. 3. Open the project in the editor, press Play and make a move. 4. Run a PlayMode test from the Test Runner window. |
+| Expected | Steps 1 and 2 make no sound and log `[Audio] Muted for an unattended test run (CC-081)`; all tests pass, including the FMOD event checks. Steps 3 and 4 play sound as before. |
+| Automated | `TestRunAudioTests.UnattendedRun_IsMuted_AndARealEventStillPlays` — editor, device (the sound itself: manual) |
+| Roadmap id | CC-081 |
+
 ## Project tracking (TRACK)
 
 Pass setup: signed in to GitHub as a repo admin, with the [project board](https://github.com/users/rtumelty/projects/1) and the repo's Issues tab open. These cases check the tracking set up in CC-034 ([ADR-002](decisions/ADR-002-issue-tracking.md)), not the game.
