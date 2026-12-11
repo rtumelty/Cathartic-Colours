@@ -21,7 +21,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`).
 | `Assets/Tests/PlayMode/Cases/CaseChecks.cs` | Checks the case files share: the merge case, the first-move case and the game-over boards |
 | `Assets/Tests/PlayMode/SmokeTests.cs`, `ToolSpikeTests.cs` | The first tests built on the driver |
 | `Assets/Tests/Support/DeviceTestResults.cs` | In a test player: writes `results.xml` and a `done` marker for `tools/device-tests.ps1`, logs a `CC-TEST` line per test, then quits (CC-047, ADR-007) |
-| `Assets/Tests/TestPlayer/TestPlayerBuildModifier.cs` | Editor only: gives the Android test app its own id and, for `tools/device-tests.ps1`, builds it without installing, launching or connecting (ADR-007). Since CC-079 it always builds an APK: it turns "Build App Bundle" off for the test build if a release build left it on, and puts it back afterwards |
+| `Assets/Tests/TestPlayer/TestPlayerBuildModifier.cs` | Editor only: gives the Android test app its own id and, for `tools/device-tests.ps1`, builds it without installing, launching or connecting (ADR-007). Since CC-079 it builds the test app with the Android Development build profile (the Test Framework builds with a profile the modifier names), so the test app is a development APK whatever settings a release build left in the editor |
 | `Assets/Scripts/Gameplay/Dev/DevStateProbe.cs` | Development builds only: the state probe (below) |
 | `tools/device-tests.ps1`, `tools/check-probe.ps1` | Run tests on the phone; check an APK for the probe |
 

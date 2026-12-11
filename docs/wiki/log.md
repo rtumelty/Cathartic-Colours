@@ -313,3 +313,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] implement | CC-081 | `AudioMute` mutes FMOD's master channel group in unattended test runs (editor batch mode, on-phone test app), from a hook in TestSupport; events still play. audio-fmod updated
 
 ## [2026-12-11] diverge | CC-082 | Implementation specifics only (feature page): no `#if` in the probe file, bundle setting only written when on (it lives in the active build profile), script snapshot checked on a copy instead of an EditMode test. Test-plan cases TP-TOOL-15 to 18 added
+
+## [2026-12-11] diverge | CC-079 | Revised after Ronan's PR review: the test app is built with the Android Development build profile (named by `TestPlayerBuildModifier` through the Test Framework's profile overload) instead of swapping "Build App Bundle" off and back

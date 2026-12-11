@@ -2,6 +2,7 @@
     "name": "CatharticColours.TestPlayer.Editor",
     "rootNamespace": "CatharticColours.TestPlayer",
     "references": [
+        "CatharticColours.Build.Editor",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner"
     ],

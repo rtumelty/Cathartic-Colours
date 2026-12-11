@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.Build.Profile;
+using CatharticColours.Build;
 using UnityEditor.TestTools;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -25,9 +27,10 @@ namespace CatharticColours.TestPlayer
     /// the network and hangs batch mode when it can't. The editor then exits (0 if the APK exists, 1 if not), the
     /// pattern in the Test Framework's TestPlayerBuildModifier documentation. The script installs and runs the APK
     /// over adb and pulls the results the player writes (TestSupport.DeviceTestResults).</item>
-    /// <item>Always builds an APK (CC-079): the Test Framework builds with the editor's current settings, and a release
-    /// profile build leaves "Build App Bundle" on. The setting is turned off for the test build and put back in
-    /// <see cref="Cleanup"/>.</item>
+    /// <item>Builds with the Android Development build profile (CC-079), so the test app has the development build's
+    /// settings (an APK, not an App Bundle) whatever the editor's own settings are. The Test Framework builds with a
+    /// profile when the modifier names one in <see cref="ModifyOptions(BuildPlayerWithProfileOptions)"/>; otherwise it
+    /// would use the editor's current settings, which a release build can leave set to App Bundle.</item>
     /// </list>
     /// </summary>
     [NoAutoStaticsCleanup]
@@ -39,7 +42,6 @@ namespace CatharticColours.TestPlayer
 
         // Static: the Test Framework constructs a new instance for the cleanup.
         static string s_BuildOnlyApk;
-        static bool? s_PreviousAppBundle;
 
         public BuildPlayerOptions ModifyOptions(BuildPlayerOptions playerOptions)
         {
@@ -59,9 +61,16 @@ namespace CatharticColours.TestPlayer
 
         public BuildPlayerWithProfileOptions ModifyOptions(BuildPlayerWithProfileOptions playerOptions)
         {
-            // Used instead of the overload above only when a build profile is given; the Test Framework gives none.
+            // The Test Framework calls both overloads and builds with this one when it names a build profile. It names
+            // none, so the Development profile is given here (CC-079).
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 return playerOptions;
+            if (playerOptions.buildProfile == null)
+            {
+                playerOptions.buildProfile = DevelopmentProfile();
+                if (playerOptions.buildProfile == null)
+                    Debug.LogError($"[CC-079] Build profile not found at {DevelopmentProfilePath}; the test app is built with the editor's current settings.");
+            }
             ApplyIdentity();
             string apk = BuildOnlyApkPath();
             if (apk != null)
@@ -76,7 +85,6 @@ namespace CatharticColours.TestPlayer
 
         public void Cleanup()
         {
-            RestoreAppBundle();
             if (s_BuildOnlyApk == null || !Application.isBatchMode)
                 return;
             int code = File.Exists(s_BuildOnlyApk) ? 0 : 1;
@@ -100,34 +108,13 @@ namespace CatharticColours.TestPlayer
             };
         }
 
-        /// <summary>Turns "Build App Bundle" off for the test build, remembering the editor's value (CC-079).</summary>
-        public static void ForceApk() => ForceApk(() => EditorUserBuildSettings.buildAppBundle, value => EditorUserBuildSettings.buildAppBundle = value);
+        /// <summary>The build profile the test app is built with: Android Development (CC-079).</summary>
+        public static string DevelopmentProfilePath => AndroidBuildArgs.ProfileAssetPath(AndroidBuildArgs.DefaultProfile);
 
-        /// <summary>Puts back the "Build App Bundle" value <see cref="ForceApk()"/> changed. Does nothing if it changed nothing.</summary>
-        public static void RestoreAppBundle() => RestoreAppBundle(value => EditorUserBuildSettings.buildAppBundle = value);
-
-        // The setting is written to the active build profile asset, so it is only written when it is on: an ordinary
-        // test build (bundle already off) leaves the profile untouched. Testable with a fake setting.
-        public static void ForceApk(Func<bool> get, Action<bool> set)
-        {
-            if (s_PreviousAppBundle != null || !get())
-                return;
-            s_PreviousAppBundle = true;
-            set(false);
-        }
-
-        public static void RestoreAppBundle(Action<bool> set)
-        {
-            if (s_PreviousAppBundle == null)
-                return;
-            bool previous = s_PreviousAppBundle.Value;
-            s_PreviousAppBundle = null;
-            set(previous);
-        }
+        public static BuildProfile DevelopmentProfile() => AssetDatabase.LoadAssetAtPath<BuildProfile>(DevelopmentProfilePath);
 
         static void ApplyIdentity()
         {
-            ForceApk();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, TestAppId);
             PlayerSettings.productName = TestProductName;
         }
