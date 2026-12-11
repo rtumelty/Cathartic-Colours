@@ -252,7 +252,7 @@ function Test-IsAppBundle {
     }
 }
 if (Test-IsAppBundle $apk) {
-    Write-Host "Refusing to install ${apk}: it is an Android App Bundle (.aab content), not an APK. Unity built it with 'Build App Bundle' on, which a release build leaves set. Build the Development profile once (toolsuild-android.ps1), then run again." -ForegroundColor Red
+    Write-Host "Refusing to install ${apk}: it is an Android App Bundle (.aab content), not an APK. Unity built it with 'Build App Bundle' on, which a release build leaves set. Build the Development profile once (tools\build-android.ps1), then run again." -ForegroundColor Red
     exit 2
 }
 $aapt = Get-ChildItem -Path (Join-Path $SdkDir 'build-tools') -Filter 'aapt.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
