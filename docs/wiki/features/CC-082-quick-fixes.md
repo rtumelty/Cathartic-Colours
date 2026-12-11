@@ -61,7 +61,15 @@ All four are small and tightly linked to what the session just read, so no sub-a
 Full EditMode and PlayMode suites, the feature test plan folded into `test-plan.md`, systems pages (test-automation, build-android, audio-fmod), ADR-007 amendment, index and log, one PR, development APK installed on the phone if connected, quiz.
 
 ## Divergences
-—
+Implementation specifics only; no change of scope, order or routing.
+- **CC-069:** the planned EditMode test of the folder choice became three tests of `DevStateProbe.ResolveBaseFolder` (Android player, editor and other players, fallback). The JNI call has no `#if`: `ReleaseBuildProbeTests` requires a single development guard in the probe file, and the call only runs in an Android player anyway.
+- **CC-079:** `EditorUserBuildSettings.buildAppBundle` writes through to the active build profile asset (the first test run re-serialised `Android™ Development.asset`). So the modifier only writes the setting when it is on, and the EditMode tests use a fake setting instead of the real one.
+- **CC-065:** the planned EditMode test of the watched-file list became a check of the script's snapshot and restore on a copy of the settings files (33 files; a changed `ProjectSettings.asset` and a line-ending change to `UniversalRP.asset` both put back). PowerShell scripts have no test assembly.
+- **Seen in passing:** the editor PlayMode suite leaves `ProjectSettings.asset` and `EditorBuildSettings.asset` with line-ending-only changes (git shows no content change). Not part of CC-065, which is the on-phone build; reverted after each run.
 
 ## Feature test plan
-_Written by the feature session._
+Shortest path, in one sitting with the phone connected (cases folded into [test-plan](../test-plan.md), area TOOL):
+1. **TP-TOOL-18** (CC-081): run the command-line PlayMode suite with the speakers on: silent, all green. Press Play in the editor: sound as before.
+2. **TP-TOOL-15** (CC-069): install the development APK, `tools\device.ps1 new-run`, `launch`, `state`: the probe answers on Android 17.
+3. **TP-TOOL-16** (CC-079): `tools\build-android.ps1 -Profile Release`, then `tools\run-playthrough.ps1 -Device -Case TP-STD-04`: the test app installs and the case runs.
+4. **TP-TOOL-17** (CC-065): `git status` after step 3 is clean.
