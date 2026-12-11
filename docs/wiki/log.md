@@ -317,3 +317,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] diverge | CC-079 | Revised after Ronan's PR review: the test app is built with the Android Development build profile (named by `TestPlayerBuildModifier` through the Test Framework's profile overload) instead of swapping "Build App Bundle" off and back
 
 ## [2026-12-11] approve | CC-082 | PR #190 merged (squash identical to the branch tip): probe in internal storage via run-as (CC-069), test app built with the Development profile (CC-079), settings files restored byte-for-byte (CC-065), FMOD master muted in headless tests and the test app (CC-081); #189, #161, #182, #141, #187 Done; phone checks accepted unverified by Ronan. CC-071 takes the sandbox back
+
+## [2026-12-11] approve | CC-075 | Plan approved by Ronan (planning session): five deliverables (rename to paint names, rainbow tile, paint palette from phone screenshots, on-screen names and test plan, wrap-up); ADR-012 proposed, ADR-008 to be amended for the rainbow tile; sub-issues #191-#195
