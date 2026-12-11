@@ -4,7 +4,7 @@
 |---|---|
 | Issue | [#142](https://github.com/rtumelty/Cathartic-Colours/issues/142) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-066-invalid-move-sound` (from `develop`, created by the coordination session on approval) |
-| PR | — |
+| PR | [#188](https://github.com/rtumelty/Cathartic-Colours/pull/188) |
 | Sub-issue | CC-066.1 [#186](https://github.com/rtumelty/Cathartic-Colours/issues/186) |
 | Unblocks | [CC-071](https://github.com/rtumelty/Cathartic-Colours/issues/165): its release workflow runs the EditMode tests as a gate, and they are red until this event exists |
 | Related | [audio-fmod](../systems/audio-fmod.md), [CC-064](https://github.com/rtumelty/Cathartic-Colours/issues/140) (added the feedback in code), [CC-068](CC-068-fmod-event-path-test.md) (the event-path test), test-plan TP-AUDIO-07 |
