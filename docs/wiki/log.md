@@ -263,3 +263,7 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-08] approve | CC-070 | PR #166 merged (squash identical to the branch tip): package id com.eggspree.colors, company Egg Spree Games; #162 and #163 Done; removed from the roadmap. CC-071 is next once its plan is approved
 
 ## [2026-12-10] plan | roadmap | CC-072 (Unity 6.7 LTS upgrade, #172) takes the sandbox now while CC-071 is paused on Google identity verification; CC-071 continues on 6.7 afterwards
+
+## [2026-12-11] schema | CLAUDE.md §6 | Session roles: the long-running session becomes the coordination session (roadmap, board, hand-off, post-merge review); each item's plan is written in its own planning session after deep exploration, and approved there
+
+## [2026-12-11] plan | roadmap | CC-073 (review the audio events for missing sounds, #176) added to Polish, after CC-055
