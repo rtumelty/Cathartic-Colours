@@ -77,11 +77,11 @@ The project opens, compiles, passes its tests and builds for Android on the **Un
 5. List any compile errors for CC-072.2. They're not fixed here.
 
 **DoD:**
-- [ ] `ProjectVersion.txt` names the new version
-- [ ] Package resolution has no errors
-- [ ] A before/after package table is on this page
-- [ ] The diff is reviewed
-- [ ] Template items
+- [x] `ProjectVersion.txt` names the new version
+- [x] Package resolution has no errors
+- [x] A before/after package table is on this page
+- [x] The diff is reviewed
+- [x] Template items (the full test suites run in CC-072.2)
 
 ### CC-072.2 ([#174](https://github.com/rtumelty/Cathartic-Colours/issues/174)) — Compile and API fixes, and the test suites
 **Risk:** High (Entities, Input System as a core package, FMOD) · **Worker:** primary
@@ -144,9 +144,74 @@ The project opens, compiles, passes its tests and builds for Android on the **Un
 | CC-072.3 | Medium | Sonnet | Editor-path helper, tools and docs; the primary does the device check |
 
 ## Divergences
-_None yet._
+- **CC-072.1, install route (minor, 2026-12-10).** The installed Unity Hub is the Microsoft Store build (4.0.2), which has no headless mode: `-- --headless install` answers that it isn't supported and points to Unity's standalone CLI. The editor was installed with that CLI instead (`%LOCALAPPDATA%\Unity\bin\unity.exe`), same modules as D2, the OpenJDK id carrying its version:
+  `unity install 6000.7.0f1 -m android android-sdk-ndk-tools "android-open-jdk-17.0.21.1+2" --cm --accept-eula --no-elevate`
+  - Ronan approved accepting the Android SDK, NDK and OpenJDK licences (`--accept-eula`).
+  - Ronan gave his account Modify rights on `C:\Program Files\Unity\Hub\Editor` (one `icacls` command, run by him as admin), so the CLI can write there with `--no-elevate`. The editor and the zip modules (SDK, NDK, OpenJDK) then install with no admin step.
+  - **The editor installer and the Android Build Support installer still ask for Windows admin approval** whatever the folder rights. Ronan approved the editor's prompt.
+  - **Android Build Support failed from the CLI** because the CLI installs the SDK first. The Android installer clears `AndroidPlayer` before installing, and it can't delete `SDK\cmdline-tools\21.0\lib\external\com\google\guava\listenablefuture\9999.0-empty-to-avoid-conflict-with-guava\listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar`. Under the Hub path that file's path is 261 characters, one over the Windows limit, and the installer isn't long-path aware even with `LongPathsEnabled` on. The failed run also removed the NDK, OpenJDK and most of the SDK.
+  - **What worked:** the agent deleted the leftover `SDK` folder with a `\\?\` long-path delete. Ronan added Android Build Support from the Hub window. The agent then reinstalled the SDK, NDK and OpenJDK with `unity install-modules --editor-version 6000.7.0f1 -m android-sdk-ndk-tools "android-open-jdk-17.0.21.1+2" --cm --force --no-elevate`.
+  - **For the next upgrade:** install Android Build Support first (Hub, or the CLI with only `-m android`), then the SDK, NDK and OpenJDK modules.
+  - **Installed and checked:** `AndroidPlayer` holds the build program, SDK build-tools 36.0.0, platforms 34, 36 and 37, NDK 27.2.12479018 (r27c), and OpenJDK 17.0.21.1.
+
+## Upgrade record (CC-072.1)
+**Editor:** 6000.6.9f1 → **6000.7.0f1** (newest 6.7 LTS offered on 2026-12-10, D1).
+
+**Packages** (resolved versions from `packages-lock.json`; engine modules left out):
+
+| Package | Source | Before (6000.6.9f1) | After (6000.7.0f1) |
+|---|---|---|---|
+| com.fmod.fmod-for-unity.v204 | embedded | 2.04 | 2.04 (unchanged) |
+| com.unity.burst | builtin | 2.0.0 | 2.0.0 |
+| com.unity.collections | builtin | 6.6.0 | 6.7.0 |
+| com.unity.entities | builtin | 6.6.0 | 6.7.0 |
+| com.unity.ext.nunit | builtin | 2.1.0 | 2.1.1 |
+| com.unity.graph-authoring | builtin | 1.0.0 | 1.0.0 |
+| com.unity.ide.rider | registry | 3.1.0 | 3.1.0 |
+| com.unity.inputsystem | registry | 1.20.1 | **6.7.0, builtin** (core package) |
+| com.unity.nuget.mono-cecil | registry | 1.11.6 | 1.11.6 |
+| com.unity.nuget.newtonsoft-json | registry | 3.2.2 | 3.2.2 |
+| com.unity.profiling.core | registry | 1.0.3 | 1.0.3 |
+| com.unity.purchasing | registry | 5.5.1 | 5.5.1 (unchanged) |
+| com.unity.render-pipelines.core | builtin | 17.6.0 | 17.7.0 |
+| com.unity.render-pipelines.universal | builtin | 17.6.0 | 17.7.0 |
+| com.unity.render-pipelines.universal-config | builtin | 17.6.0 | 17.7.0 |
+| com.unity.scriptablebuildpipeline | registry | 3.0.3 | 4.0.3 (dependency) |
+| com.unity.searcher | registry | 4.9.5 | 4.9.5 |
+| com.unity.services.core | registry | 1.19.0 | 1.19.1 |
+| com.unity.services.deployment | registry | 1.7.2 | 1.8.0 |
+| com.unity.services.deployment.api | registry | 1.1.3 | 1.1.3 |
+| com.unity.shadergraph | builtin | 17.6.0 | 17.7.0 |
+| com.unity.test-framework | builtin | 1.8.0 | 1.9.0 |
+| com.unity.test-framework.performance | builtin | 6.6.0 | 6.7.0 |
+| com.unity.ugui | builtin | 2.6.0 | 2.7.0 |
+| com.unity.ui.test-framework | builtin | 6.6.0 | 6.7.0 |
+
+**Manifest:** Entities 6.7.0, Input System 6.7.0, URP 17.7.0, Test Framework 1.9.0 and UI Test Framework 6.7.0 follow the editor (D3). Rider 3.1.0 and Unity IAP 5.5.1 are unchanged. No package is in preview.
+- **Input System** keeps its `manifest.json` line, now `6.7.0`. The lock file lists it as `builtin`, shipped with the editor, and no longer from the registry.
+- **The upgrader added three engine modules:** `localizationruntime`, `smartstrings` and `spritemask`. This is 6.7 splitting existing engine features into modules, not new features chosen for the game (D3). They're kept, because removing them could take out features the project already uses.
+
+**Re-serialisation review** (first 6.7 open, 2026-12-11: 0 `error CS`, package resolution with no errors). Every change is a version or format bump:
+- `ProjectVersion.txt`: 6000.7.0f1 (ea2b73bb28cf).
+- `ProjectSettings.asset`:
+  - `serializedVersion` 30 → 32, with new default-valued fields (Android window insets, vector-drawable icon slots, Android TV banner sizes, Switch storage, `windowsCopyVCRuntime`, `m_UseLegacyStaticBatchingDefault`).
+  - Removed obsolete fields: `AndroidEnableTango`, `iOSAutomaticallyDetectAndAddCapabilities`.
+  - `webProgressiveAssetLoading` moved.
+  - The iOS and tvOS minimum OS went 15.0 → 16.0, the new editor minimum. The game ships on Android only.
+  - **D7:** the new `AndroidCompileSdkVersion: 0` is "highest installed", matching `AndroidTargetSdkVersion: 0`. Min SDK (26) and the version code (9) are unchanged.
+- `GraphicsSettings.asset`: new built-in skinning and blend-shape compute shader references, plus `fastBuildMode` and `m_DefaultMeshBufferTarget` at their defaults.
+- `URPProjectSettings.asset`: material version 10 → 11.
+- `UniversalRenderPipelineGlobalSettings.asset`: asset version 11 → 14. The render-pipeline resource lists were re-created with 17.7's resource types, and the 2D shadow shaders were merged into one `m_ShadowShader`.
+- `DefaultVolumeProfile.asset`:
+  - URP added a `ScreenSpaceAmbientOcclusionVolumeOverride` with no overridden parameters, so it has no effect. The 2D renderer doesn't run SSAO anyway.
+  - A misspelt field was renamed: `chromaticAbberationIntensity` → `chromaticAberrationIntensity`, same value.
+- `ProjectAuditorSettings.asset`: the new script reference format. The seven stored default thresholds were dropped, because 6.7 stores only overrides; none had been customised.
+- **New `ProjectSettings/PackageManager.policy`:** 120 bytes, encoded. It's Package Manager's project security policy, new in 6.7 and shown in Project Settings → Package Manager → Security, with the Default policy. It's committed with the rest of the project settings, so every checkout, CI included, uses the same policy.
+
+**Compile errors for CC-072.2:** none on the first open. Warnings in `Assets/Scripts/`: 0. FMOD's `RuntimeManager.cs` gets a new 6.7 analyser warning, `UAL0010` (statics need an `AutoStaticsCleanup` or `NoAutoStaticsCleanup` attribute). It's recorded, not fixed (D6, ADR-003).
 
 ## Status log
 - 2026-12-10: Requested by Ronan; issue #172 created; plan drafted
 - 2026-12-10: Ronan's answers: the newest 6.7 LTS patch, a shared editor-path helper, and run now while CC-071 is paused
 - 2026-12-10: Approved by Ronan; sub-issues #173 to #175
+- 2026-12-11: CC-072.1 done: 6000.7.0f1 installed, project upgraded, 0 compile errors, diff reviewed

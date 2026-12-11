@@ -263,3 +263,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-08] approve | CC-070 | PR #166 merged (squash identical to the branch tip): package id com.eggspree.colors, company Egg Spree Games; #162 and #163 Done; removed from the roadmap. CC-071 is next once its plan is approved
 
 ## [2026-12-10] approve | CC-072 | Plan approved by Ronan: the newest 6.7 LTS patch, a shared editor-path helper read from ProjectVersion.txt, and it runs now while CC-071 is paused. Sub-issues #173 to #175; feature page added
+
+## [2026-12-11] implement | CC-072.1 | Installed Unity 6000.7.0f1 with Android modules (CLI; Hub for Android Build Support after a 261-character path blocked the installer) and upgraded the project: packages follow the editor, Input System is now builtin, 0 compile errors
