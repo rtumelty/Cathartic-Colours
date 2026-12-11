@@ -295,3 +295,7 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] diverge | CC-066 | Ronan moved every FMOD event into the `SFX` folder and dropped the underscores (`event:/SFX/BlockMove`, `BlockMergeSmall/Medium/Large`, `GameOver`); `FMODEventPaths`, the PlayMode tests and the wiki follow. `InvalidMoveAudioTests` now uses a test-only missing path, plus a check that InvalidMove is loaded
 
 ## [2026-12-11] implement | CC-066.1 | `event:/SFX/InvalidMove` in the Master bank (Desktop and Mobile); EditMode FMOD event-path test green; audio-fmod, ecs-frame-order and TP-AUDIO-05/07 updated
+
+## [2026-12-11] approve | CC-066 | PR #188 merged (squash identical to the branch tip): `event:/SFX/InvalidMove` added and every FMOD event moved into an SFX folder; the FMOD event-path test is green, so develop's EditMode suite passes again; #142 and #186 Done; removed from the roadmap
+
+## [2026-12-11] plan | roadmap | Releases as GitHub milestones: v0.0.1 = everything merged to date (127 closed items); v0.0.2 = CC-071, then the phone build and test batch (CC-069, CC-079, CC-065, CC-081), then CC-075 → CC-076 → CC-078. Added CC-074 to CC-078 and CC-081 to the roadmap
