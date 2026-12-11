@@ -4,7 +4,7 @@
 |---|---|
 | Issue | [#189](https://github.com/rtumelty/Cathartic-Colours/issues/189) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)); release v0.0.2 |
 | Branch | `feature/CC-082-quick-fixes` (from `develop`, created by the coordination session) |
-| PR | — |
+| PR | [#190](https://github.com/rtumelty/Cathartic-Colours/pull/190) |
 | Sub-issues | CC-069 [#161](https://github.com/rtumelty/Cathartic-Colours/issues/161), CC-079 [#182](https://github.com/rtumelty/Cathartic-Colours/issues/182), CC-065 [#141](https://github.com/rtumelty/Cathartic-Colours/issues/141), CC-081 [#187](https://github.com/rtumelty/Cathartic-Colours/issues/187) |
 | Precedent | [CC-063](CC-063-quick-fixes.md): one branch, one commit per issue, one PR |
 | Related | [test-automation](../systems/test-automation.md), [build-android](../systems/build-android.md), [audio-fmod](../systems/audio-fmod.md), [ADR-007](../decisions/ADR-007-device-test-automation.md) |
