@@ -1,11 +1,9 @@
-<!-- DRAFT for CC-071.2: Ronan checks every statement before publishing. -->
-
 # Privacy policy: Cathartic Colours
 
-Effective date: TODO (Ronan)
+Effective date: 11 December 2026
 
 ## Who we are
-Cathartic Colours is made by Egg Spree Games. For questions about this policy, contact us at TODO (Ronan): contact email.
+Cathartic Colours is made by Egg Spree Games. For questions about this policy, contact us at privacy@eggspree.com.
 
 ## What the game stores on your device
 - **Your saved game.** The game saves your progress to a file in the app's private storage on your device.
@@ -22,7 +20,9 @@ The game uses Unity Engine Diagnostics, a service provided by Unity Technologies
 
 Unity stores the report and makes it available to us, and we use it only to find and fix crashes. Reports are sent over an encrypted (HTTPS) connection. Unity acts as our service provider for this. You can read Unity's privacy policy at <https://unity.com/legal/privacy-policy>.
 
-You cannot turn this off in the game. TODO (Ronan): confirm, and say how to request deletion of crash reports.
+You cannot turn this off in the game.
+
+To ask for crash reports about you to be deleted, use Unity's process for privacy requests, described in Unity's privacy policy at <https://unity.com/legal/privacy-policy>. Reports do not contain your name or contact details, so it helps to tell Unity the game (Cathartic Colours), your device model and roughly when the crash happened. If you need help with this, email us at privacy@eggspree.com.
 
 ## What we don't do
 - We show no ads.
@@ -32,7 +32,7 @@ You cannot turn this off in the game. TODO (Ronan): confirm, and say how to requ
 - We don't offer in-app purchases at present.
 
 ## Children
-Cathartic Colours is not directed at children under 13. TODO (Ronan): keep this section only if the target age group chosen in Play Console is 13 and over, and check the wording against that choice.
+Cathartic Colours is not directed at children under 13.
 
 ## Changes to this policy
 If we change this policy, we will update the effective date at the top of this page. Where the change is significant, we will say so in the game's store listing.

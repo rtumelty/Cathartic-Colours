@@ -20,7 +20,7 @@ Play Console → **All apps** → **Create app**.
 | Field | Value | Notes |
 |---|---|---|
 | App name | Cathartic Colours | |
-| Default language | English (United Kingdom) | TODO (Ronan): confirm the default language |
+| Default language | English (United Kingdom) | Confirmed by Ronan, 2026-12-11 |
 | App or game | Game | |
 | Free or paid | Free | A free app can't later become paid. |
 | Declarations | Tick the developer policy and US export law declarations after reading them | |
@@ -38,7 +38,7 @@ Play Console → **Grow users** → **Store presence** → **Main store listing*
 | Feature graphic | 1024 × 500 | TODO (Ronan): asset |
 | Phone screenshots | At least 2 | TODO (Ronan): screenshots |
 | App category | Games → Puzzle | |
-| Contact email | Your developer contact email | TODO (Ronan): contact email |
+| Contact email | privacy@eggspree.com | Ronan, 2026-12-11. Same address as the privacy policy. |
 | Privacy policy URL | See section 3 below | |
 
 **Draft full description** (check every claim against the game):
@@ -103,7 +103,7 @@ Play Console → **Policy and programs** → **App content** → **Data safety**
 | Is collection required, or can the user opt out? | Required | The diagnostics are on and the user can't turn them off in the game. |
 | Purpose | **Analytics** (crash diagnosis). **App functionality** is an acceptable alternative. | Ronan picks one. Both describe the same use. |
 | Is data encrypted in transit? | Yes | Sent over HTTPS. |
-| Can users request deletion? | TODO (Ronan): deletion mechanism | Use Unity's data deletion process or a contact email. Check the current Unity privacy policy at <https://unity.com/legal/privacy-policy>. |
+| Can users request deletion? | Yes, through Unity's privacy request process (Ronan, 2026-12-11) | The privacy policy points players to Unity's privacy policy at <https://unity.com/legal/privacy-policy>, with privacy@eggspree.com for help. |
 
 Check also whether Play's form asks about device identifiers or device model under **Device or other IDs**. That category is for identifiers (for example an install ID), not the device model. The draft does not select it. TODO (Ronan): check Unity's Engine Diagnostics documentation for whether a report carries an identifier, and select the category if it does.
 
@@ -173,7 +173,7 @@ Google can take **up to 24 hours** after the invitation before a new service acc
 Source of truth: [docs/store/privacy-policy.md](../../store/privacy-policy.md). Keep that file as the only copy. Publish it in one of these ways.
 
 **(a) GitHub Pages, recommended.** The repo is public already, and a separate `gh-pages` branch holding only the policy page keeps the wiki out of the published site.
-- Once Ronan has filled in the policy's TODOs, the agent creates and pushes a `gh-pages` branch holding just the policy page. Ronan enables Pages, because that's a repo setting.
+- The policy was filled in on 2026-12-11 (effective date, contact email, deletion through Unity). Its Children section assumes a target age of 13 and over: change it if Play Console's target audience differs. The agent creates and pushes a `gh-pages` branch holding just the policy page. Ronan enables Pages, because that's a repo setting.
 - Enable Pages: repo **Settings** → **Pages** → **Source**: deploy from the `gh-pages` branch, root folder.
 - The URL is expected to be `https://rtumelty.github.io/Cathartic-Colours/privacy-policy/`. TODO (Ronan): confirm the exact URL after Pages is enabled.
 
