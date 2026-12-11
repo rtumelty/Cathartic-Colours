@@ -47,3 +47,4 @@ Every open roadmap id and its issue. Rows are removed when an item is merged or 
 | CC-071 | [#165](https://github.com/rtumelty/Cathartic-Colours/issues/165) | Publish the release build to a Google Play test track on every merge to develop |
 | CC-072 | [#172](https://github.com/rtumelty/Cathartic-Colours/issues/172) | Upgrade the Unity editor from 6.6 to 6.7 LTS |
 | CC-073 | [#176](https://github.com/rtumelty/Cathartic-Colours/issues/176) | Review the audio events and suggest where sound is missing |
+| CC-079 | [#182](https://github.com/rtumelty/Cathartic-Colours/issues/182) | On-phone test build makes an App Bundle after a release build |

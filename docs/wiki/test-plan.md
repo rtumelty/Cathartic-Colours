@@ -1315,6 +1315,17 @@ Pass setup: Unity Hub with the editor named in `ProjectSettings/ProjectVersion.t
 | Automated | manual — needs the adb server stopped first |
 | Roadmap id | CC-053 |
 
+### TP-TOOL-14 — Tools find the editor from the project version
+
+| Field | Content |
+|---|---|
+| Id | `TP-TOOL-14` |
+| Preconditions | Editor closed. Run each script as `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <script>` |
+| Steps | 1. Run `tools\build-android.ps1 -PrintVersionCode`. 2. Run `tools\build-android.ps1 -UnityExe C:\nope\Unity.exe -VersionCode 1`. 3. Run `tools\run-playthrough.ps1 -Case TP-STD-04` with no `-UnityExe`. |
+| Expected | Step 1 prints the version code and exits 0. Step 2 exits 1 with "Unity.exe not found" and "Install Unity <version> (the version in ProjectSettings/ProjectVersion.txt)", where the version matches `ProjectVersion.txt`. Step 3 runs the case on the editor that `ProjectVersion.txt` names, with no path given. |
+| Automated | manual — checks the tools scripts themselves |
+| Roadmap id | CC-072 |
+
 ## Project tracking (TRACK)
 
 Pass setup: signed in to GitHub as a repo admin, with the [project board](https://github.com/users/rtumelty/projects/1) and the repo's Issues tab open. These cases check the tracking set up in CC-034 ([ADR-002](decisions/ADR-002-issue-tracking.md)), not the game.

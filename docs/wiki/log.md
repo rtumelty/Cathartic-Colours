@@ -279,3 +279,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] schema | CLAUDE.md §6 | Session roles: the long-running session becomes the coordination session (roadmap, board, hand-off, post-merge review); each item's plan is written in its own planning session after deep exploration, and approved there
 
 ## [2026-12-11] plan | roadmap | CC-073 (review the audio events for missing sounds, #176) added to Polish, after CC-055
+
+## [2026-12-11] implement | CC-072.3 | Device check on 6.7: dev build installs over 6.6 keeping the save, tilt reads through the core Input System, TP-STD-04 passes on the phone, the release bundle has no probe. First-build URP settings committed. CC-079 (test build makes a bundle after a release build) logged; TP-TOOL-14 added

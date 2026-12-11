@@ -110,8 +110,8 @@ The project opens, compiles, passes its tests and builds for Android on the **Un
 
 **DoD:**
 - [x] No script or current doc names 6000.6.9f1, apart from history pages and the log
-- [ ] The device build installs over the current app, keeping the save, because the version code rises
-- [ ] Template items
+- [x] The device build installs over the current app, keeping the save, because the version code rises
+- [x] Template items
 
 **Wrap-up:** PR into `develop` (`Closes #172`), then the quiz.
 
@@ -265,6 +265,29 @@ They're committed with the other generated changes.
 
 **Windows Defender.** The CC-043 build-speed exclusion is for the 6.6 editor's `AndroidPlayer` folder. The 6.7 folder has none until Ronan adds it. This is optional: without it, builds take about 25 s longer.
 
+## Device check (CC-072.3, 2026-12-11, Pixel 7)
+| Check | Result |
+|---|---|
+| Development build | `CatharticColours-0.0.1-11208-dev.apk`, 22:42 (a full C++ build on the new editor) |
+| Install over the 6.6 app | version code 11003 → 11208. All three save files match the backup by md5, and the menu shows Resume Game. Backup: `TestResults/device-runs/20261211-130136-cc072-install/save-backup/` |
+| Launch | cold start, the state probe answers in 4.8 s, main menu shown |
+| Tilt | `tilt enabled True; sensor attitude`. The `CC-TILT source=attitude` log line appears every 2 s, so the sensors come through the core Input System |
+| Device playthrough | `run-playthrough.ps1 -Device -Case TP-STD-04`: passed (report `TestResults/playthrough/20261211-134953/`) |
+| Release bundle | `CatharticColours-0.0.1-11209-release.aab`, 16:46. `check-probe.ps1 -Expect Absent`: OK. The dev APK with `-Expect Present`: OK |
+
+**Generated settings.** The first Android build on 6.7 filled in URP 17.7's runtime settings list, the new Screen Space Reflections block in the default volume profile (with overrides marked active, values unchanged), shader-stripping flags for ambient occlusion, exposure and volumetric fog, and the default multiplayer and dedicated-server settings. These were committed in one commit, so later builds leave the tree clean. The 2D renderer uses none of these effects.
+
+**Build order.** The first device playthrough built its test app as an App Bundle and refused to install it. A Release build had just run, and its profile leaves "Build App Bundle" on, as the CC-043 page warns. This was fixed for this run by building the Development profile again first. Logged as [CC-079](https://github.com/rtumelty/Cathartic-Colours/issues/182), because the test build should always make an APK. It isn't caused by 6.7. That rebuild also left the profile-switch changes in `ProjectSettings.asset` (engine-code stripping), which were reverted, as [CC-065](https://github.com/rtumelty/Cathartic-Colours/issues/141) describes.
+
+## Feature test plan
+The shortest path to check the upgrade, in order:
+1. **TP-TOOL-01:** open the project from Unity Hub with 6000.7.0f1. There's no upgrade prompt and no Console errors.
+2. **TP-TOOL-14:** `tools\build-android.ps1 -PrintVersionCode` runs, and `-UnityExe C:\nope\Unity.exe` names 6000.7.0f1 as the editor to install.
+3. **TP-TOOL-02:** the EditMode and PlayMode command-line runs. EditMode has only the known `event:/SFX/InvalidMove` failure until CC-066.
+4. **TP-TOOL-11:** install the development build over the 6.6 build; the save is kept.
+5. **TP-HUD-10** onwards (camera tilt, CC-059), on the phone: tilt follows the phone as before (MANUAL step 1).
+6. **TP-TOOL-12:** the release bundle has no state probe.
+
 ## Status log
 - 2026-12-10: Requested by Ronan; issue #172 created; plan drafted
 - 2026-12-10: Ronan's answers: the newest 6.7 LTS patch, a shared editor-path helper, and run now while CC-071 is paused
@@ -272,3 +295,4 @@ They're committed with the other generated changes.
 - 2026-12-11: CC-072.1 approved by Ronan; CC-072.2: static-lifecycle warnings fixed per ADR-011, all suites green on 6.7 apart from the known InvalidMove failure
 - 2026-12-11: CC-072.1 done: 6000.7.0f1 installed, project upgraded, 0 compile errors, diff reviewed
 - 2026-12-11: CC-072.2 approved by Ronan; CC-072.3: editor-path helper in the tools, CLAUDE.md and wiki updated
+- 2026-12-11: CC-072.3 device check: installs over 6.6 keeping the save, tilt and TP-STD-04 pass on the phone, release bundle has no probe; CC-079 logged
