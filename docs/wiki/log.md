@@ -299,3 +299,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] approve | CC-066 | PR #188 merged (squash identical to the branch tip): `event:/SFX/InvalidMove` added and every FMOD event moved into an SFX folder; the FMOD event-path test is green, so develop's EditMode suite passes again; #142 and #186 Done; removed from the roadmap
 
 ## [2026-12-11] plan | roadmap | Releases as GitHub milestones: v0.0.1 = everything merged to date (127 closed items); v0.0.2 = CC-071, then the phone build and test batch (CC-069, CC-079, CC-065, CC-081), then CC-075 → CC-076 → CC-078. Added CC-074 to CC-078 and CC-081 to the roadmap
+
+## [2026-12-11] approve | CC-082 | Quick-fix batch 4 (CC-069, CC-079, CC-065, CC-081) started on Ronan's request: one session, no approval stops or manual steps, Ronan reviews the final PR; it takes the sandbox while CC-071 is paused
