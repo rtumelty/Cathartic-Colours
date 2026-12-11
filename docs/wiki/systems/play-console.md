@@ -141,7 +141,9 @@ Play Console → **Test and release** → **Testing** → **Closed testing**.
 4. Under **Countries / regions**, pick the countries where testers are.
 5. Copy the **opt-in link** from the track's Testers tab. Testers open it on their phone and join the test. This is the link CC-071.4 step 2 uses.
 
-Note on D2: if the account is a **personal** account, Google requires **12 opted-in testers for 14 days** before production access. This closed test counts towards that rule, so keep the tester list full and active. TODO (Ronan): confirm whether the Egg Spree Games account is personal or an organisation account.
+Egg Spree Games is an **organisation** account (Ronan, 2026-12-11), so Google's rule of 12 opted-in testers for 14 days before production access doesn't apply.
+
+**Track in use (Ronan, 2026-12-11): internal testing.** The first bundle (11205) went to Test and release → Testing → **Internal testing**, in full rollout, with no Google review. The closed track steps above are kept for when testing widens.
 
 ### 5. First upload (D12)
 Google's API can't publish the first build of a new app, so this one is by hand. Later uploads are automatic (CC-071.4).
