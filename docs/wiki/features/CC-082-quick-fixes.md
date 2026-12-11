@@ -39,14 +39,14 @@ All four are small and tightly linked to what the session just read, so no sub-a
 **Tests.** EditMode: the folder resolves to `persistentDataPath` in the editor; the existing `AnswerRequest` tests keep passing. Device: `device.ps1 launch` and `state` answer on the Pixel 7 (Android 17); `-Area DROID` cases that use the probe run.
 
 ### 2. CC-079: the test build always makes an APK
-**Fix.** `TestPlayerBuildModifier.ModifyOptions` remembers `EditorUserBuildSettings.buildAppBundle`, sets it off for the test player, and `Cleanup` puts it back. `device-tests.ps1` also checks what it got: if the file is an App Bundle (it holds `BundleConfig.pb`), it says so and how to recover, instead of the misleading "package isn't …tests".
+**Fix.** `TestPlayerBuildModifier` names the Android Development build profile in `ModifyOptions(BuildPlayerWithProfileOptions)`. The Test Framework calls that overload on every test build and builds with the profile it names, so the test app gets the development profile's settings (an APK) whatever the editor was left with. `device-tests.ps1` also refuses a file that is really a bundle (it holds `BundleConfig.pb`) with a clear message. (Revised after review, see Divergences.)
 
-**Tests.** EditMode: the modifier turns the bundle setting off for an Android build and restores it in cleanup, and leaves non-Android builds alone. Device: a test-app build straight after a release-profile build gives an APK that installs.
+**Tests.** EditMode: the profile the test app is built with exists and is a development, non-bundle profile. A test-app build shows the profile in the log and gives an APK.
 
 ### 3. CC-065: the test build leaves no settings changed
 **Cause.** The Test Framework changes `stripEngineCode` and the managed code variant (`managedCodeVariant: Android: 3`, "Checked") for a test player and restores them in later clean-up steps. The modifier's build-only exit (`EditorApplication.Exit`) only waited for the app id to come back, so the editor could save ProjectSettings before the other values were restored. `device-tests.ps1` restored watched files from git only if they were clean before the build, and didn't watch `UniversalRP.asset`.
 
-**Fix.** `device-tests.ps1` snapshots every watched file before the build (ProjectSettings `*.asset`, the URP assets, the build profiles) and puts back the snapshot byte for byte afterwards, whatever its git state, so a file Ronan or an agent had changed keeps those changes and nothing the build wrote survives. The modifier's exit also waits until the managed code variant is no longer "Checked" (or 60 s).
+**Fix.** `device-tests.ps1` snapshots every watched file before the build (ProjectSettings `*.asset`, the URP assets, the build profiles) and puts back the snapshot byte for byte afterwards, whatever its git state, so a file Ronan or an agent had changed keeps those changes and nothing the build wrote survives. (Revised: a planned wait in the modifier for the managed code variant was dropped; see Divergences.)
 
 **Tests.** EditMode: the snapshot list covers the files named in CC-065. Device: `git status` is clean after a `run-playthrough.ps1 -Device` run.
 
@@ -63,8 +63,9 @@ Full EditMode and PlayMode suites, the feature test plan folded into `test-plan.
 ## Divergences
 Implementation specifics only; no change of scope, order or routing.
 - **CC-069:** the planned EditMode test of the folder choice became three tests of `DevStateProbe.ResolveBaseFolder` (Android player, editor and other players, fallback). The JNI call has no `#if`: `ReleaseBuildProbeTests` requires a single development guard in the probe file, and the call only runs in an Android player anyway.
-- **CC-079:** `EditorUserBuildSettings.buildAppBundle` writes through to the active build profile asset (the first test run re-serialised `Android™ Development.asset`). So the modifier only writes the setting when it is on, and the EditMode tests use a fake setting instead of the real one.
+- **CC-079, revised after Ronan's review (2026-12-11):** the first version saved, overrode and restored `EditorUserBuildSettings.buildAppBundle` (which also writes to the active build profile asset). Ronan pointed out that build profiles exist for exactly this, and the Test Framework supports naming one from the modifier. The modifier now names the Android Development profile, and the setting swap and its tests are gone. Lesson: look for the purpose-built mechanism before writing a workaround.
 - **CC-065:** the planned EditMode test of the watched-file list became a check of the script's snapshot and restore on a copy of the settings files (33 files; a changed `ProjectSettings.asset` and a line-ending change to `UniversalRP.asset` both put back). PowerShell scripts have no test assembly.
+- **CC-065, revised (2026-12-11):** a test-app build run without the script showed the extra wait in the modifier had no effect. The values were restored in memory, but the Android build had already saved `ProjectSettings.asset` with the test values (`stripEngineCode: 0`, `managedCodeVariant: Android: 3`). The wait was removed; the script's byte-for-byte snapshot is the fix.
 - **Seen in passing:** the editor PlayMode suite leaves `ProjectSettings.asset` and `EditorBuildSettings.asset` with line-ending-only changes (git shows no content change). Not part of CC-065, which is the on-phone build; reverted after each run.
 
 ## Feature test plan
