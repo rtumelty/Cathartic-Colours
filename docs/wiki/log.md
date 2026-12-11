@@ -262,6 +262,8 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 
 ## [2026-12-08] approve | CC-070 | PR #166 merged (squash identical to the branch tip): package id com.eggspree.colors, company Egg Spree Games; #162 and #163 Done; removed from the roadmap. CC-071 is next once its plan is approved
 
+## [2026-12-10] plan | roadmap | CC-072 (Unity 6.7 LTS upgrade, #172) takes the sandbox now while CC-071 is paused on Google identity verification; CC-071 continues on 6.7 afterwards
+
 ## [2026-12-10] approve | CC-072 | Plan approved by Ronan: the newest 6.7 LTS patch, a shared editor-path helper read from ProjectVersion.txt, and it runs now while CC-071 is paused. Sub-issues #173 to #175; feature page added
 
 ## [2026-12-11] implement | CC-072.1 | Installed Unity 6000.7.0f1 with Android modules (CLI; Hub for Android Build Support after a 261-character path blocked the installer) and upgraded the project: packages follow the editor, Input System is now builtin, 0 compile errors
@@ -273,3 +275,7 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] implement | CC-072.3 | tools/unity-editor.ps1 finds the editor and adb from ProjectVersion.txt; the six tools scripts use it (an explicit -UnityExe still wins); build-android, test-automation, merge-rules and test-plan pages name the project version or the helper instead of 6000.6.9f1
 
 ## [2026-12-11] schema | CLAUDE.md | §1 Unity 6000.7.0f1 LTS, URP 17.7.0, Entities 6.7.0, Input System 6.7.0 (core package); §4 test command runs the editor through tools/unity-editor.ps1, which reads the version from ProjectVersion.txt
+
+## [2026-12-11] schema | CLAUDE.md §6 | Session roles: the long-running session becomes the coordination session (roadmap, board, hand-off, post-merge review); each item's plan is written in its own planning session after deep exploration, and approved there
+
+## [2026-12-11] plan | roadmap | CC-073 (review the audio events for missing sounds, #176) added to Polish, after CC-055
