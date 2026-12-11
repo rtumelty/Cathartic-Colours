@@ -184,8 +184,8 @@ namespace PlayModeTests
             Assert.AreEqual(10, Driver.Score, "A Small merge is a tier 1 merge: 10 points.");
             Assert.AreEqual("Score: 10", Driver.ScoreText);
             var events = Driver.AudioEvents();
-            CollectionAssert.Contains(events, "event:/Block_Merge_Small");
-            CollectionAssert.Contains(events, "event:/Block_Move");
+            CollectionAssert.Contains(events, "event:/SFX/BlockMergeSmall");
+            CollectionAssert.Contains(events, "event:/SFX/BlockMove");
         }
     }
 }

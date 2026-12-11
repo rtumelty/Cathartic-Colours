@@ -2,13 +2,13 @@
 <objects serializationModel="Studio.02.04.00">
 	<object class="Event" id="{3767c85b-8dd6-4d10-84cf-d417ecc5fc7a}">
 		<property name="name">
-			<value>Block_Merge_Medium</value>
+			<value>BlockMergeMedium</value>
 		</property>
 		<property name="outputFormat">
 			<value>1</value>
 		</property>
 		<relationship name="folder">
-			<destination>{477bd278-54b8-4e63-8ebb-bcd5779592aa}</destination>
+			<destination>{6c1cb8aa-2d56-4dcc-8aa0-169d68e8a56e}</destination>
 		</relationship>
 		<relationship name="mixer">
 			<destination>{5aa88f0d-6525-48f3-9056-96e3e12c94cd}</destination>

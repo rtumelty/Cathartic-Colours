@@ -290,6 +290,16 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 
 ## [2026-12-11] plan | roadmap | CC-080 (port the tool scripts to a cross-platform language for macOS/iOS, #184) added to Platform and monetisation
 
+## [2026-12-11] approve | CC-066 | Started on Ronan's request with the plan from the issue: Ronan adds `event:/SFX/InvalidMove` in FMOD Studio, the agent rebuilds the banks and checks the tests; unblocks CC-071's EditMode gate. Sub-issue CC-066.1 #186
+
+## [2026-12-11] diverge | CC-066 | Ronan moved every FMOD event into the `SFX` folder and dropped the underscores (`event:/SFX/BlockMove`, `BlockMergeSmall/Medium/Large`, `GameOver`); `FMODEventPaths`, the PlayMode tests and the wiki follow. `InvalidMoveAudioTests` now uses a test-only missing path, plus a check that InvalidMove is loaded
+
+## [2026-12-11] implement | CC-066.1 | `event:/SFX/InvalidMove` in the Master bank (Desktop and Mobile); EditMode FMOD event-path test green; audio-fmod, ecs-frame-order and TP-AUDIO-05/07 updated
+
+## [2026-12-11] approve | CC-066 | PR #188 merged (squash identical to the branch tip): `event:/SFX/InvalidMove` added and every FMOD event moved into an SFX folder; the FMOD event-path test is green, so develop's EditMode suite passes again; #142 and #186 Done; removed from the roadmap
+
+## [2026-12-11] plan | roadmap | Releases as GitHub milestones: v0.0.1 = everything merged to date (127 closed items); v0.0.2 = CC-071, then the phone build and test batch (CC-069, CC-079, CC-065, CC-081), then CC-075 → CC-076 → CC-078. Added CC-074 to CC-078 and CC-081 to the roadmap
+
 ## [2026-12-08] approve | CC-071 | Plan approved by Ronan: a self-hosted runner on his PC, the closed testing track, CC-036 setup absorbed, an EditMode gate. Sub-issues #167 to #171; feature page added
 
 ## [2026-12-08] implement | CC-071.1 | Release builds signed with the upload key from four CC_ANDROID_* environment variables (names only in logs and errors); new AndroidBuild.Release entry point refuses a development profile or DEVELOPMENT_BUILD define; build-android.ps1 checks the variables first and runs check-probe.ps1 on the release bundle; ReleaseSigningTests. Pages: build-android (Release signing section, keytool steps), index, CC-071 feature page
@@ -311,3 +321,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] approve | CC-071.2 | Play Console setup approved by Ronan; #168 closed
 
 ## [2026-12-11] implement | CC-071.3 | Release workflow (.github/workflows/release-test-track.yml) on the self-hosted cc-release runner: checkout in the CI clone E:\Projects\Cathartic-Colours_ci, EditMode gate (new tools/run-editmode-tests.ps1), signed release build, probe check, outputs kept on the PC. Temporary push trigger for this branch while testing. Pages: CC-071 feature page
+
+## [2026-12-11] decision | CC-071.3 | Ronan: do CC-066 first so the EditMode gate is green before the workflow is checked end to end. CC-066 merged (#188); develop merged into this branch
