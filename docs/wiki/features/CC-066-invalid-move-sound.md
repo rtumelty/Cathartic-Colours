@@ -38,7 +38,17 @@ No game code changes. Approved by Ronan on 2026-12-11 ("start CC-066"), with the
 One, when the PR is opened (user-level §2.3), installed on the connected phone so Ronan can hear the sound in play.
 
 ## Divergences
-—
+- **All events moved into `SFX/` and renamed (Ronan, 2026-12-11).** While adding `InvalidMove`, Ronan moved the other five events into the new `SFX` folder and dropped the underscores: `event:/SFX/BlockMove`, `event:/SFX/BlockMergeSmall`, `event:/SFX/BlockMergeMedium`, `event:/SFX/BlockMergeLarge`, `event:/SFX/GameOver`. So the deliverable gained code changes: `FMODEventPaths` and the PlayMode tests with hard-coded paths (`AudioCases`, `DevStateProbeTests`, `DriverSelfTests`, `ToolSpikeTests`) now use the new paths. Ronan asked for this himself, so no extra approval was needed.
+- **The first push left `InvalidMove` without a bank.** The event's metadata had no Master-bank link, so the banks built from it didn't contain the event. Ronan assigned it in FMOD Studio and the agent committed the fix (`fd28913`). The banks rebuilt in the sandbox by `toolsuild-fmod-banks.ps1` came out byte-identical to the ones FMOD Studio built, so no separate bank commit was needed.
+- **`InvalidMoveAudioTests` changed (agent, minor).** It used `InvalidMove` as its example of a missing event and skipped itself once the event existed. It now uses a test-only path that is never in the FMOD project, so the one-warning behaviour of `SafeOneShot` stays covered. A second test, `TheInvalidMoveEvent_IsInTheLoadedBanks`, checks the event is loaded at runtime.
+- **Worker routing:** none delegated, as planned.
+
+## Results (CC-066.1, 2026-12-11)
+- **Banks:** `toolsuild-fmod-banks.ps1` built Desktop and Mobile in the sandbox; byte-identical to the committed banks from FMOD Studio.
+- **EditMode:** 948 tests, 946 passed, 2 skipped (the opt-in recording and tuning tools), 0 failed. `FMODEventPathTests.EveryEventPathIsInTheBanksOnEveryPlatform` passes, so CC-071's EditMode gate is no longer blocked by it.
+- **PlayMode:** 152 tests, all passed, including the renamed-path audio cases (TP-AUDIO-01 to 04 and 06) and both `InvalidMoveAudioTests`. The only `[Audio] Could not play` line in the log is the test's own missing path; none for `event:/SFX/InvalidMove`, and no `Event not found` lines.
+- **TP-AUDIO-07** is manual (a test can't hear the sound): left for Ronan's check on the phone.
+- `Assets/Resources/FMOD/FMODStudioCache.asset` still lists the old paths: the FMOD editor integration rewrites it when the editor next opens on the new banks, and the batchmode runs didn't. It's an editor cache; the game and the tests read the banks.
 
 ## Feature test plan
 1. Start a Standard game, swipe toward a wall the blocks already touch: the new sound plays once and the camera shakes.

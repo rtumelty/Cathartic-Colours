@@ -960,11 +960,11 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 | Field | Content |
 |---|---|
 | Id | `TP-AUDIO-07` |
-| Preconditions | The `SFX/InvalidMove` event added in FMOD Studio and the banks rebuilt (until then this case cannot pass; the game logs one `[Audio] Could not play event:/SFX/InvalidMove` warning and stays silent); a game in progress with a block against the left wall; sound audible |
+| Preconditions | A game in progress with a block against the left wall; sound audible |
 | Steps | 1. Swipe left so nothing can slide or merge. 2. Swipe left again twice more. 3. Make a move that does slide a block. |
-| Expected | Each rejected swipe plays the invalid-move sound once, with the short camera shake, and Moves and Score do not change. The valid move plays the normal move sound and no invalid-move sound. Before the event exists, the Console shows the missing-event warning once, not on every swipe. |
-| Automated | manual — the sound itself is not audible to a test; the event being raised is covered by `ECS.Tests.BoardStepSystemTests`, and the event being in every platform's banks by the EditMode test `Gameplay.Tests.FMODEventPathTests` (CC-068), which fails until it is |
-| Roadmap id | CC-064, CC-068 |
+| Expected | Each rejected swipe plays the invalid-move sound once, with the short camera shake, and Moves and Score do not change. The valid move plays the normal move sound and no invalid-move sound. No `[Audio] Could not play` warning appears in the Console. |
+| Automated | manual — the sound itself is not audible to a test; the event being raised is covered by `ECS.Tests.BoardStepSystemTests`, and the event being in every platform's banks by the EditMode test `Gameplay.Tests.FMODEventPathTests` (CC-068), and its being loaded at runtime by `PlayModeTests.InvalidMoveAudioTests.TheInvalidMoveEvent_IsInTheLoadedBanks` (CC-066) |
+| Roadmap id | CC-064, CC-066, CC-068 |
 
 ### TP-AUDIO-06 — Editor plays all five events after a clean checkout
 
@@ -977,16 +977,16 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 | Automated | `PlayModeTests.AudioCases.TP_AUDIO_06_AllFiveEventsAreRaisedWithNoErrorOrMissingEvent` — editor, device |
 | Roadmap id | CC-003 |
 
-### TP-AUDIO-05 — FMOD project contains the five game events
+### TP-AUDIO-05 — FMOD project contains the six game events
 
 | Field | Content |
 |---|---|
 | Id | `TP-AUDIO-05` |
 | Preconditions | A fresh clone of the repo; FMOD Studio 2.04 installed |
 | Steps | 1. Open `Cathartic Colours - FMOD/Cathartic Colours - FMOD.fspro` in FMOD Studio. 2. Open the Events browser. 3. Open the platforms list (Project, Platforms). |
-| Expected | No migration prompt appears. Both the Desktop and Mobile platforms are present. The Events browser lists the five events `Block_Move`, `Block_Merge_Small`, `Block_Merge_Medium`, `Block_Merge_Large` and `GameOver`, assigned to the Master bank. |
+| Expected | No migration prompt appears. Both the Desktop and Mobile platforms are present. The Events browser lists the folder `SFX` with the six events `BlockMove`, `BlockMergeSmall`, `BlockMergeMedium`, `BlockMergeLarge`, `GameOver` and `InvalidMove`, all assigned to the Master bank. |
 | Automated | manual — FMOD Studio check with no game running |
-| Roadmap id | CC-003 |
+| Roadmap id | CC-003, CC-066 |
 
 ## Android build (DROID)
 

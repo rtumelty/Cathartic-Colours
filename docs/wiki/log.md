@@ -291,3 +291,7 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] plan | roadmap | CC-080 (port the tool scripts to a cross-platform language for macOS/iOS, #184) added to Platform and monetisation
 
 ## [2026-12-11] approve | CC-066 | Started on Ronan's request with the plan from the issue: Ronan adds `event:/SFX/InvalidMove` in FMOD Studio, the agent rebuilds the banks and checks the tests; unblocks CC-071's EditMode gate. Sub-issue CC-066.1 #186
+
+## [2026-12-11] diverge | CC-066 | Ronan moved every FMOD event into the `SFX` folder and dropped the underscores (`event:/SFX/BlockMove`, `BlockMergeSmall/Medium/Large`, `GameOver`); `FMODEventPaths`, the PlayMode tests and the wiki follow. `InvalidMoveAudioTests` now uses a test-only missing path, plus a check that InvalidMove is loaded
+
+## [2026-12-11] implement | CC-066.1 | `event:/SFX/InvalidMove` in the Master bank (Desktop and Mobile); EditMode FMOD event-path test green; audio-fmod, ecs-frame-order and TP-AUDIO-05/07 updated
