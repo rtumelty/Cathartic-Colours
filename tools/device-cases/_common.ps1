@@ -4,10 +4,11 @@
 # ends with one line "RESULT: PASS <detail>" or "RESULT: FAIL <detail>".
 # Exit codes of a case: 0 pass; 1 fail; 2 setup problem (or the save could not be restored); 3 phone not ready.
 
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'unity-editor.ps1')
 $script:DeviceScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'device.ps1'
 $script:RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $script:RunsRoot = Join-Path $script:RepoRoot 'TestResults\device-runs'
-$script:Adb = 'C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe'
+$script:Adb = Get-UnityAdbPath
 $script:GamePackage = 'com.eggspree.colors'
 $script:DataDir = "/storage/emulated/0/Android/data/$($script:GamePackage)/files"
 $script:Utf8 = New-Object Text.UTF8Encoding($false)

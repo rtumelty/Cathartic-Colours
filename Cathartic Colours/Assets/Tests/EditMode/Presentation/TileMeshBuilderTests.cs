@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Gameplay.Board;
 using NUnit.Framework;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Gameplay.Tests
 {
@@ -11,6 +12,7 @@ namespace Gameplay.Tests
     /// CC-018.1: the procedural tile meshes. Each shape must give a closed, outward-facing slab of the expected
     /// size, with the right number of corners, solid or as a frame (the indicator).
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class TileMeshBuilderTests
     {
         static IEnumerable<TileShape> AllShapes => (TileShape[])Enum.GetValues(typeof(TileShape));

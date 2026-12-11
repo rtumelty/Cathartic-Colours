@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Gameplay.Dev
 {
@@ -22,6 +23,7 @@ namespace Gameplay.Dev
     /// and a busy board), the top fifth to toggle Bloom, the bottom fifth to toggle the texture copies.
     /// Everything is created in code so the scene file only holds this component (see ADR-008).
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class LookDevBoard : MonoBehaviour
     {
         public const string LogTag = "LOOKDEV";

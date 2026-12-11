@@ -1,11 +1,13 @@
 using Gameplay;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 /// <summary>
 /// The presentation objects in the loaded scene, registered by each one in its OnEnable/Awake and
 /// cleared on disable. Split from <see cref="GameManager"/> (CC-002) so the Core assembly, which holds
 /// GameManager, never references presentation types.
 /// </summary>
+[NoAutoStaticsCleanup]
 public static class PresentationRegistry
 {
     public static GameRenderer ActiveGameRenderer { get; set; }

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Gameplay
 {
@@ -20,6 +21,7 @@ namespace Gameplay
     /// <c>compensateForScreenOrientation</c>, default on), so the angles are in the screen's own frame in portrait and
     /// landscape alike.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public sealed class TiltSensor : MonoBehaviour
     {
         public const string SourceAttitude = "attitude";

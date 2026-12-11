@@ -36,11 +36,13 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 using Object = UnityEngine.Object;
+using Unity.Scripting.LifecycleManagement;
 
 namespace TestSupport
 {
     public enum Direction { Up, Down, Left, Right }
 
+    [NoAutoStaticsCleanup]
     public sealed class GameDriver
     {
         /// <summary>Frames a step may take before the driver gives up waiting for it.</summary>

@@ -1,11 +1,13 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 /// <summary>
 /// Measures the header and footer of the in-game UI and reports how many pixels they take (CC-059.1). It registers
 /// for geometry changes at once and reports as soon as the layout is valid, so the board can be fitted in the first
 /// frames; every later geometry change reports again.
 /// </summary>
+[NoAutoStaticsCleanup]
 public class LayoutObserver
 {
     /// <summary>

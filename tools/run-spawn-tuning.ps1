@@ -22,11 +22,14 @@ param(
     [string[]]$Modes = @('AdvancedColorMerge', 'ColorMerge', 'Standard'),
     [string]$Profiles,
     [int]$TimeoutMinutes = 20,
-    [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe'
+    [string]$UnityExe
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'unity-editor.ps1')
+if (-not $UnityExe) { $UnityExe = Get-UnityEditorPath }
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ProjectDir = Join-Path $RepoRoot 'Cathartic Colours'
@@ -45,7 +48,7 @@ if (-not (Test-Path -LiteralPath $Profiles -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $UnityExe -PathType Leaf)) {
     Write-Host "Unity.exe not found at: $UnityExe" -ForegroundColor Red
-    Write-Host 'Install Unity 6000.6.9f1, or pass the editor location with -UnityExe <path>.' -ForegroundColor Red
+    Write-Host "Install Unity $(Get-UnityEditorVersion) (the version in ProjectSettings/ProjectVersion.txt) under $(Get-UnityEditorsDir), set UNITY_EDITORS_DIR to the folder that holds your editors, or pass the editor location with -UnityExe <path>." -ForegroundColor Red
     exit 2
 }
 

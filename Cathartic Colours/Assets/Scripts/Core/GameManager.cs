@@ -1,10 +1,12 @@
 ﻿using Data;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 /// <summary>
 /// The runtime copies of the active configuration and colour profile. The presentation objects
 /// live in PresentationRegistry (Presentation assembly) since CC-002.
 /// </summary>
+[NoAutoStaticsCleanup]
 public static class GameManager
 {
     private static GameConfiguration _menuConfiguration;

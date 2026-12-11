@@ -8,9 +8,11 @@
 // simulator keeps its clock on the panel after the test ends.
 using UnityEngine;
 using UnityEngine.UIElements.TestFramework;
+using Unity.Scripting.LifecycleManagement;
 
 namespace TestSupport
 {
+    [NoAutoStaticsCleanup]
     public sealed class PanelClock : MonoBehaviour
     {
         static PanelClock instance;

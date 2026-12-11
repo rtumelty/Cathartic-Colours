@@ -10,6 +10,7 @@ using ECS.Components;
 using ECS.Systems;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Scripting.LifecycleManagement;
 
 namespace TestSupport
 {
@@ -17,6 +18,7 @@ namespace TestSupport
     [UpdateInGroup(typeof(SimulationSystemGroup))]
     [UpdateAfter(typeof(BoardStepSystem))]
     [UpdateBefore(typeof(AudioSystem))]
+    [NoAutoStaticsCleanup]
     public partial class AudioEventRecorderSystem : SystemBase
     {
         static readonly List<string> recorded = new List<string>();

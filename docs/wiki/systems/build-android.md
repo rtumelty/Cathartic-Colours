@@ -81,7 +81,7 @@ Options:
 - `-Profile <name>`: the build profile. `Development` (the default) is `Android™ Development`. `Release` is `Android™`, the release profile, which makes an App Bundle (`...-release.aab`) signed with the upload key. It needs the four `CC_ANDROID_*` variables ([Release signing](#release-signing-cc-071)) and is probe-checked after the build. Any other name is the asset name of a profile in `Assets/Settings/Build Profiles/` ([CC-043](https://github.com/rtumelty/Cathartic-Colours/issues/76)).
 - `-VersionCode <n>`: use this code instead of the composed code. Git is not used.
 - `-PrintVersionCode`: prints `Develop base`, `Commits ahead of develop` and `Version code`, then exits 0 without starting Unity. With `-VersionCode <n>` it prints that code only.
-- `-UnityExe <path>`: the Unity editor, default `C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe`.
+- `-UnityExe <path>`: the Unity editor. The default is `<editors folder>\<version>\Editor\Unity.exe`, worked out by `tools/unity-editor.ps1` (CC-072). The version comes from `ProjectSettings/ProjectVersion.txt`. The editors folder is the `UNITY_EDITORS_DIR` environment variable, or the Unity Hub default `C:\Program Files\Unity\Hub\Editor` when it isn't set. Now that's `C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe`. If that editor isn't installed, the script names the version it needs.
 - `-LogDir <dir>`: where `unity-build.log` goes, default a new folder under `%TEMP%`.
 - `-SkipVersionCode`: leaves all version arguments (`-versionCode`, `-versionBase`, `-versionAhead`) off the Unity command line. Only for testing the failure path (TP-DROID-02).
 
@@ -105,7 +105,7 @@ Notes:
   - `E:\Projects\Cathartic-Colours\Cathartic Colours\Library`
   - `E:\Projects\Cathartic-Colours\Cathartic Colours\Temp`
   - `%USERPROFILE%\.gradle`
-  - `C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Data\PlaybackEngines\AndroidPlayer`
+  - `C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Data\PlaybackEngines\AndroidPlayer` (the folder of the editor in use, so it needs adding again after each editor upgrade)
 
   Exclusions lower protection for those folders. They are a security setting, so only Ronan changes them.
 - **After a code change the APK file can carry dead space** (for example 235 MB for 136 MB of contents). Gradle's incremental packaging leaves the old copy of the replaced library in the file. It installs normally.
@@ -133,7 +133,7 @@ Select-String -Path "<log dir>\unity-build.log" -Pattern 'PostProcess task .* to
 **Not used:** the Build Report Inspector package (`com.unity.build-report-inspector` 0.3.0-preview, from 2022) doesn't compile on Unity 6.6. The analyzer rejects its use of `BinaryFormatter` (error UAC0023). Gradle's online build scans publish to an outside service, so they aren't used either.
 
 ## Checking an APK
-The Android SDK is installed with Unity at `C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK`. To check the package and version code:
+The Android SDK is installed with Unity at `C:\Program Files\Unity\Hub\Editor\<version>\Editor\Data\PlaybackEngines\AndroidPlayer\SDK` (now 6000.7.0f1; `Get-UnityAndroidSdkDir` in `tools/unity-editor.ps1` returns it). To check the package and version code:
 
 ```
 "<SDK>\build-tools\36.0.0\aapt.exe" dump badging "<apk>"
