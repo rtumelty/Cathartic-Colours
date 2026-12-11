@@ -232,6 +232,23 @@ if ($SkipBuild) {
 Start-AdbServer
 
 # 3. Only ever install the test app.
+# An App Bundle has BundleConfig.pb at its root (CC-079). The test build turns "Build App Bundle" off itself, so this
+# only catches an older modifier or a -SkipBuild file that is really a bundle.
+function Test-IsAppBundle {
+    param([string]$Path)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+        try { return [bool]($zip.Entries | Where-Object { $_.FullName -eq 'BundleConfig.pb' } | Select-Object -First 1) }
+        finally { $zip.Dispose() }
+    } catch {
+        return $false
+    }
+}
+if (Test-IsAppBundle $apk) {
+    Write-Host "Refusing to install ${apk}: it is an Android App Bundle (.aab content), not an APK. Unity built it with 'Build App Bundle' on, which a release build leaves set. Build the Development profile once (toolsuild-android.ps1), then run again." -ForegroundColor Red
+    exit 2
+}
 $aapt = Get-ChildItem -Path (Join-Path $SdkDir 'build-tools') -Filter 'aapt.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($null -eq $aapt) {
     Write-Host "aapt.exe not found under $SdkDir\build-tools, so the APK's package can't be checked." -ForegroundColor Red

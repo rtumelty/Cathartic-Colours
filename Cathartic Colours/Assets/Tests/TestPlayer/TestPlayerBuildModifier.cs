@@ -25,6 +25,9 @@ namespace CatharticColours.TestPlayer
     /// the network and hangs batch mode when it can't. The editor then exits (0 if the APK exists, 1 if not), the
     /// pattern in the Test Framework's TestPlayerBuildModifier documentation. The script installs and runs the APK
     /// over adb and pulls the results the player writes (TestSupport.DeviceTestResults).</item>
+    /// <item>Always builds an APK (CC-079): the Test Framework builds with the editor's current settings, and a release
+    /// profile build leaves "Build App Bundle" on. The setting is turned off for the test build and put back in
+    /// <see cref="Cleanup"/>.</item>
     /// </list>
     /// </summary>
     [NoAutoStaticsCleanup]
@@ -36,6 +39,7 @@ namespace CatharticColours.TestPlayer
 
         // Static: the Test Framework constructs a new instance for the cleanup.
         static string s_BuildOnlyApk;
+        static bool? s_PreviousAppBundle;
 
         public BuildPlayerOptions ModifyOptions(BuildPlayerOptions playerOptions)
         {
@@ -72,6 +76,7 @@ namespace CatharticColours.TestPlayer
 
         public void Cleanup()
         {
+            RestoreAppBundle();
             if (s_BuildOnlyApk == null || !Application.isBatchMode)
                 return;
             int code = File.Exists(s_BuildOnlyApk) ? 0 : 1;
@@ -92,8 +97,34 @@ namespace CatharticColours.TestPlayer
             };
         }
 
+        /// <summary>Turns "Build App Bundle" off for the test build, remembering the editor's value (CC-079).</summary>
+        public static void ForceApk() => ForceApk(() => EditorUserBuildSettings.buildAppBundle, value => EditorUserBuildSettings.buildAppBundle = value);
+
+        /// <summary>Puts back the "Build App Bundle" value <see cref="ForceApk()"/> changed. Does nothing if it changed nothing.</summary>
+        public static void RestoreAppBundle() => RestoreAppBundle(value => EditorUserBuildSettings.buildAppBundle = value);
+
+        // The setting is written to the active build profile asset, so it is only written when it is on: an ordinary
+        // test build (bundle already off) leaves the profile untouched. Testable with a fake setting.
+        public static void ForceApk(Func<bool> get, Action<bool> set)
+        {
+            if (s_PreviousAppBundle != null || !get())
+                return;
+            s_PreviousAppBundle = true;
+            set(false);
+        }
+
+        public static void RestoreAppBundle(Action<bool> set)
+        {
+            if (s_PreviousAppBundle == null)
+                return;
+            bool previous = s_PreviousAppBundle.Value;
+            s_PreviousAppBundle = null;
+            set(previous);
+        }
+
         static void ApplyIdentity()
         {
+            ForceApk();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, TestAppId);
             PlayerSettings.productName = TestProductName;
         }

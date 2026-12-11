@@ -257,7 +257,7 @@ The one-line-change time for these settings is the E3a figure from CC-043.2, **1
 Shortest path, in this order (folded into [test-plan.md](../test-plan.md#android-build-droid) as TP-DROID-05 and TP-DROID-06; TP-DROID-04 covers playing on the phone):
 1. **TP-DROID-04:** install the development APK (`adb install -r`), start a game in each mode and play a few moves with sound. This checks the new settings on a device.
 2. **TP-DROID-05:** run `tools\build-android.ps1` twice with no changes, then once after a one-line C# change. The rebuilds take about 1 and 2 minutes. Open `Library/Bee/buildreport.json` in Perfetto to see the steps.
-3. **TP-DROID-06:** `-Profile Debuggable` builds an APK a debugger can attach to, and `-Profile Release` builds `...-release.aab`. Build the default profile again afterwards. Each switch is a full C++ rebuild.
+3. **TP-DROID-06:** `-Profile Debuggable` builds an APK a debugger can attach to, and `-Profile Release` builds `...-release.aab`. Build the default profile again afterwards. Each switch is a full C++ rebuild. (Since CC-079 the on-phone test build no longer needs this: it always makes an APK.)
 
 ## Status log
 - 2026-11-20: Planned; revised after Ronan's review (official tools, release baseline, Defender first, background software accepted)
