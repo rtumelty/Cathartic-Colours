@@ -283,3 +283,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] implement | CC-072.3 | Device check on 6.7: dev build installs over 6.6 keeping the save, tilt reads through the core Input System, TP-STD-04 passes on the phone, the release bundle has no probe. First-build URP settings committed. CC-079 (test build makes a bundle after a release build) logged; TP-TOOL-14 added
 
 ## [2026-12-11] approve | CC-072 | PR #183 merged (squash identical to the branch tip): Unity 6000.7.0f1 LTS, tool scripts read the editor path from ProjectVersion.txt; #172-#175 Done; removed from the roadmap. CC-071 can resume once Google's identity check clears
+
+## [2026-12-11] implement | CC-072.3 | Editor-path helper takes the editors folder from UNITY_EDITORS_DIR when set (Hub default otherwise), after the quiz; set for Ronan's user on this machine. CLAUDE.md §4, build-android and TP-TOOL-14 updated (cherry-picked to develop after the PR #183 merge)

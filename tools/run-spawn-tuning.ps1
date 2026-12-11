@@ -48,7 +48,7 @@ if (-not (Test-Path -LiteralPath $Profiles -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $UnityExe -PathType Leaf)) {
     Write-Host "Unity.exe not found at: $UnityExe" -ForegroundColor Red
-    Write-Host "Install Unity $(Get-UnityEditorVersion) (the version in ProjectSettings/ProjectVersion.txt), or pass the editor location with -UnityExe <path>." -ForegroundColor Red
+    Write-Host "Install Unity $(Get-UnityEditorVersion) (the version in ProjectSettings/ProjectVersion.txt) under $(Get-UnityEditorsDir), set UNITY_EDITORS_DIR to the folder that holds your editors, or pass the editor location with -UnityExe <path>." -ForegroundColor Red
     exit 2
 }
 
