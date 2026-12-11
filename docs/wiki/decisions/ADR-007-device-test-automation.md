@@ -65,6 +65,8 @@ The spike in CC-047.1 ran the smoke tests, the CC-046 tool spike tests and four 
 ### Probe requests (for CC-047.3)
 The development-build state probe ([CC-047 plan](../features/CC-047-device-playthroughs.md), D4) takes requests as a **request file**, not an `am broadcast`. A broadcast needs a Java `BroadcastReceiver` in the game's APK, which is more game code. The app's external files folder (`/storage/emulated/0/Android/data/<package>/files/`) is group-writable by adb's shell user on this phone, so `adb push`/`adb shell` writes the request and `adb pull` reads the answer, without `run-as`.
 
+**Amended by CC-069 (2026-12-11).** On Android 17 (Pixel 7) the app stopped seeing request files the shell user wrote in its external folder, so the probe never answered. The probe still uses files, but in the app's **internal** files folder (`/data/user/0/<package>/files/cc-probe`, `Context.getFilesDir()`), reached with `adb shell run-as <package>`. Development builds are debuggable, so `run-as` works for them and refuses a release build. The answer is copied out through `/data/local/tmp` for `adb pull`. A broadcast receiver or a socket would also have worked, but each needs more code in the game (Java, or a listener and the network permission); moving the folder needed neither. The editor still uses `Application.persistentDataPath`.
+
 ## Consequences
 - **Commands:**
   - `tools/device-tests.ps1 (-Category <NUnit categories> | -Filter <regex>)` runs tests on the phone. CC-047.2 wires it into `tools/run-playthrough.ps1 -Device`.

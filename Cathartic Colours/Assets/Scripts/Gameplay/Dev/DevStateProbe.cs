@@ -6,10 +6,13 @@
 // the code exists for tests but never starts by itself.
 //
 // How an agent uses it (tools/device.ps1 state):
-//   1. Write any text (a request id) to <persistentDataPath>/cc-probe/request, which on Android is
-//      /storage/emulated/0/Android/data/<package>/files/cc-probe/request (writable by adb's shell user).
+//   1. Write any text (a request id) to <probe base>/cc-probe/request. On Android the base is the app's internal
+//      files folder (/data/user/0/<package>/files), written with `adb shell run-as <package>`, which works because a
+//      development build is debuggable. In the editor it is Application.persistentDataPath.
 //   2. Within about a quarter of a second the probe deletes the request and writes cc-probe/state.json.
-//   3. Pull state.json. Its requestId echoes the request text.
+//   3. Read state.json (run-as cat). Its requestId echoes the request text.
+//   Until CC-069 the folder was the app's external files folder, which adb's shell user can write directly. On
+//   Android 17 the app stopped seeing files the shell user wrote there, so it moved to storage only the app owns.
 //
 // state.json holds: the scene, the screen size, every named UI Toolkit element with its rectangle in screen pixels
 // (top-left origin, as adb input uses), text or value and visibility, the board in test-plan notation with the score,
@@ -153,6 +156,7 @@ namespace Gameplay.Dev
         public int x, y, width, height, cx, cy;
     }
 
+    [NoAutoStaticsCleanup]
     public static class DevStateProbe
     {
         public const string FolderName = "cc-probe";
@@ -160,7 +164,44 @@ namespace Gameplay.Dev
         public const string StateFileName = "state.json";
         public const string LogTag = "CC-PROBE";
 
-        public static string Folder => Path.Combine(Application.persistentDataPath, FolderName);
+        static string s_BaseFolder;
+
+        /// <summary>
+        /// The probe's folder: the app's internal files folder in an Android player (CC-069), so files that
+        /// <c>adb shell run-as</c> writes are seen at once, and <see cref="Application.persistentDataPath"/> elsewhere.
+        /// </summary>
+        public static string Folder => Path.Combine(BaseFolder, FolderName);
+
+        static string BaseFolder => s_BaseFolder ??= ResolveBaseFolder(Application.isEditor, Application.platform, Application.persistentDataPath, AndroidInternalFilesDir);
+
+        /// <summary>
+        /// Picks the probe's base folder. Pure, for tests: an Android player uses the internal files folder when it is
+        /// known, everything else (and an Android player that can't read it) uses <paramref name="persistentDataPath"/>.
+        /// </summary>
+        public static string ResolveBaseFolder(bool isEditor, RuntimePlatform platform, string persistentDataPath, Func<string> androidInternalFilesDir)
+        {
+            if (isEditor || platform != RuntimePlatform.Android || androidInternalFilesDir == null)
+                return persistentDataPath;
+            string dir = null;
+            try
+            {
+                dir = androidInternalFilesDir();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"{LogTag} can't read the internal files folder ({e.Message}); using {persistentDataPath}");
+            }
+            return string.IsNullOrEmpty(dir) ? persistentDataPath : dir;
+        }
+
+        // Context.getFilesDir() of the running activity, e.g. /data/user/0/com.eggspree.colors/files. Only called in an
+        // Android player (ResolveBaseFolder checks); no #if here, as the file keeps a single development guard.
+        static string AndroidInternalFilesDir()
+        {
+            using (AndroidJavaObject activity = UnityEngine.Android.AndroidApplication.currentActivity)
+            using (AndroidJavaObject filesDir = activity.Call<AndroidJavaObject>("getFilesDir"))
+                return filesDir.Call<string>("getAbsolutePath");
+        }
 
         /// <summary>The whole state now, as JSON.</summary>
         public static string CaptureJson(string requestId)
