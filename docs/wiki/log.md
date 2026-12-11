@@ -307,3 +307,7 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] schema | CLAUDE.md | Ronan: features that need disclosure (data off the device, third-party SDKs, accounts, purchases, permissions, target age) must update the privacy policy, its published page and the Play Console answers
 
 ## [2026-12-11] diverge | CC-071 | Ronan: internal testing track instead of closed testing (D2); first bundle 11205 uploaded by hand to internal testing; organisation account; service account moves to CC-071.4. Pages: CC-071 feature page, play-console
+
+## [2026-12-11] approve | CC-071.2 | Play Console setup approved by Ronan; #168 closed
+
+## [2026-12-11] implement | CC-071.3 | Release workflow (.github/workflows/release-test-track.yml) on the self-hosted cc-release runner: checkout in the CI clone E:\Projects\Cathartic-Colours_ci, EditMode gate (new tools/run-editmode-tests.ps1), signed release build, probe check, outputs kept on the PC. Temporary push trigger for this branch while testing. Pages: CC-071 feature page

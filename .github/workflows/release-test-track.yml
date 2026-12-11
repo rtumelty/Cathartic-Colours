@@ -1,0 +1,137 @@
+# Release build for Google Play testing (CC-071).
+#
+# Builds the signed release App Bundle of Cathartic Colours on a self-hosted runner on the developer's PC, after the
+# EditMode tests pass, and checks that the development-only state probe is not in it. The build runs in its own clone
+# (CI_CLONE below), whose Unity Library folder is kept between runs so builds stay warm. The bundle and its IL2CPP
+# debug folder are kept on the PC (BUILDS_DIR), not uploaded to GitHub: the repo is public.
+# See docs/wiki/features/CC-071-play-test-track-publishing.md.
+#
+# SECURITY. A self-hosted runner on a public repository can be made to run a fork's code by a pull request workflow.
+# - This workflow runs only on push and workflow_dispatch, which need write access to the repo.
+# - Never add pull_request or pull_request_target to this file, and never use the cc-release label in any other workflow.
+# - The signing secrets are passed only to the build step, as environment variables. GitHub masks them in the log.
+
+name: Release build for the Google Play test track
+
+on:
+  push:
+    branches:
+      - develop
+      # TEMPORARY, for testing the workflow before its PR (approved by Ronan, 2026-12-11). Remove before the PR.
+      - feature/CC-071-play-test-track-publishing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Test, build and check the release bundle
+    runs-on: [self-hosted, cc-release]
+    # Checkout 10 + tests 30 + build 60 + checks 10, with room to spare.
+    timeout-minutes: 120
+    env:
+      CI_CLONE: E:\Projects\Cathartic-Colours_ci
+      BUILDS_DIR: E:\Projects\Cathartic-Colours_ci-builds
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Check out this commit in the CI clone
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Continue'
+          if (-not (Test-Path -LiteralPath (Join-Path $env:CI_CLONE '.git'))) {
+            Write-Host "::error::The CI clone $env:CI_CLONE is missing. Clone the repo there first (see the CC-071 feature page)."
+            exit 1
+          }
+          Set-Location -LiteralPath $env:CI_CLONE
+
+          # A run that was stopped can leave Unity's lock file behind, which makes the build script refuse to start.
+          # Remove it only when no Unity process has this project open.
+          $lockFile = Join-Path $env:CI_CLONE 'Cathartic Colours\Temp\UnityLockfile'
+          if (Test-Path -LiteralPath $lockFile) {
+            $open = @(Get-CimInstance Win32_Process -Filter "Name = 'Unity.exe'" | Where-Object { $_.CommandLine -like "*$env:CI_CLONE*" })
+            if ($open.Count -gt 0) {
+              Write-Host "::error::Unity already has the CI clone open (PID $($open[0].ProcessId)). Close it and re-run."
+              exit 1
+            }
+            Write-Host 'Removing a stale Unity lock file left by an earlier run.'
+            Remove-Item -LiteralPath $lockFile -Force
+          }
+
+          git fetch --quiet --prune origin 2>&1 | Write-Host
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::git fetch failed.'; exit 1 }
+          git checkout --quiet --force --detach $env:GITHUB_SHA 2>&1 | Write-Host
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::Could not check out $env:GITHUB_SHA."; exit 1 }
+          # Undo any changes Unity made to tracked files in the last run. Ignored files (Library, Builds) are kept.
+          git reset --quiet --hard $env:GITHUB_SHA 2>&1 | Write-Host
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::git reset failed.'; exit 1 }
+          git log -1 --format='Building %h: %s'
+          exit 0
+
+      - name: Run the EditMode tests
+        timeout-minutes: 35
+        run: |
+          Set-Location -LiteralPath $env:CI_CLONE
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\run-editmode-tests.ps1 -TimeoutMinutes 30
+          exit $LASTEXITCODE
+
+      - name: Clear earlier build outputs
+        timeout-minutes: 5
+        run: |
+          $outputDir = Join-Path $env:CI_CLONE 'Cathartic Colours\Builds\Android'
+          if (Test-Path -LiteralPath $outputDir) {
+            Get-ChildItem -LiteralPath $outputDir | Remove-Item -Recurse -Force
+          }
+          exit 0
+
+      - name: Build the signed release bundle
+        timeout-minutes: 60
+        env:
+          CC_ANDROID_KEYSTORE_PATH: ${{ secrets.CC_ANDROID_KEYSTORE_PATH }}
+          CC_ANDROID_KEYSTORE_PASS: ${{ secrets.CC_ANDROID_KEYSTORE_PASS }}
+          CC_ANDROID_KEY_ALIAS: ${{ secrets.CC_ANDROID_KEY_ALIAS }}
+          CC_ANDROID_KEY_ALIAS_PASS: ${{ secrets.CC_ANDROID_KEY_ALIAS_PASS }}
+        run: |
+          Set-Location -LiteralPath $env:CI_CLONE
+          $logDir = Join-Path $env:CI_CLONE 'TestResults\build'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\build-android.ps1 -Profile Release -LogDir $logDir
+          exit $LASTEXITCODE
+
+      - name: Show the end of the Unity build log
+        if: failure()
+        timeout-minutes: 2
+        run: |
+          $log = Join-Path $env:CI_CLONE 'TestResults\build\unity-build.log'
+          if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 60 } else { Write-Host 'No Unity build log.' }
+          exit 0
+
+      - name: Check the bundle for the state probe
+        timeout-minutes: 10
+        run: |
+          Set-Location -LiteralPath $env:CI_CLONE
+          $bundles = @(Get-ChildItem -LiteralPath 'Cathartic Colours\Builds\Android' -Filter '*-release.aab')
+          if ($bundles.Count -ne 1) { Write-Host "::error::Expected one release bundle, found $($bundles.Count)."; exit 1 }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\check-probe.ps1 -Apk $bundles[0].FullName -Expect Absent
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::The release bundle contains the state probe. It must not be published.'; exit 1 }
+          exit 0
+
+      - name: Keep the bundle and debug folder on the PC
+        timeout-minutes: 10
+        run: |
+          $outputDir = Join-Path $env:CI_CLONE 'Cathartic Colours\Builds\Android'
+          $bundle = Get-ChildItem -LiteralPath $outputDir -Filter '*-release.aab' | Select-Object -First 1
+          $target = Join-Path $env:BUILDS_DIR $bundle.BaseName
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Get-ChildItem -LiteralPath $outputDir | Copy-Item -Destination $target -Recurse -Force
+          Copy-Item -LiteralPath (Join-Path $env:CI_CLONE 'TestResults\build\unity-build.log') -Destination $target -ErrorAction SilentlyContinue
+          $hash = (Get-FileHash -LiteralPath $bundle.FullName -Algorithm SHA256).Hash
+          Set-Content -LiteralPath (Join-Path $target 'build-info.txt') -Value @(
+            "Commit: $env:GITHUB_SHA",
+            "Ref: $env:GITHUB_REF",
+            "Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
+            "Bundle SHA-256: $hash"
+          )
+          Write-Host "Kept $($bundle.Name) in $target (SHA-256 $hash)."
+          exit 0
