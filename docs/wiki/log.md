@@ -275,3 +275,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] decision | CC-071.2 | Ronan: contact privacy@eggspree.com, policy effective 2026-12-11, crash data deletion through Unity's privacy request process, default language English (UK). Privacy policy filled in; Pages: privacy-policy, play-console
 
 ## [2026-12-11] implement | CC-071.2 | Privacy policy published on GitHub Pages (gh-pages branch) at https://catharticcolours.eggspree.com/privacy-policy/, custom domain with HTTPS enforced. Pages: play-console
+
+## [2026-12-11] schema | CLAUDE.md | Ronan: features that need disclosure (data off the device, third-party SDKs, accounts, purchases, permissions, target age) must update the privacy policy, its published page and the Play Console answers

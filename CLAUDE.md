@@ -35,6 +35,14 @@ Changes to this file are logged in `docs/wiki/log.md` (op `schema`).
 - **Audio:** FMOD one-shots by event path constants in `FMODEventPaths`.
 - **Save:** JSON via `SaveGameManager` (`persistentDataPath/savegame.json`).
 
+- **Privacy policy and store disclosures** (Ronan, 2026-12-11, since CC-071): the published privacy policy must match what the game does. A plan whose feature adds or changes something players must be told about includes a deliverable to update the disclosures. That covers collecting or sending any data off the device; adding a third-party SDK or service (ads, analytics, attribution, crash reporting, cloud saves); accounts or sign-in; in-app purchases going live; new Android permissions; and changes to the target age group. The deliverable:
+  - updates `docs/store/privacy-policy.md`, which is the only source;
+  - regenerates `privacy-policy/index.html` on the `gh-pages` branch from it, keeps the `CNAME` file there, and checks <https://catharticcolours.eggspree.com/privacy-policy/>;
+  - updates the matching answers in [play-console](docs/wiki/systems/play-console.md);
+  - gives Ronan, in the session, a `MANUAL (Ronan)` step to update the Play Console forms (data safety, content rating, app content declarations, store listing).
+
+  The policy and the Play Console answers go live before or with the first build that has the feature.
+
 ## 4. Running tests and builds
 - **Tests (command line):**
   `"C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe" -batchmode -projectPath "Cathartic Colours" -runTests -testPlatform EditMode -testResults "<absolute path to the repo>\TestResults\editmode.xml" -logFile -`
