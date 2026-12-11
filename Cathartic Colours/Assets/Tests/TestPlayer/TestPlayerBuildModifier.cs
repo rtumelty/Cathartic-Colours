@@ -82,16 +82,19 @@ namespace CatharticColours.TestPlayer
             int code = File.Exists(s_BuildOnlyApk) ? 0 : 1;
             Debug.Log($"[CC-047] Build-only test player: {(code == 0 ? "built" : "not built")} {s_BuildOnlyApk}; exiting with {code}.");
             s_BuildOnlyApk = null;
-            // Exit once the Test Framework's own cleanup has put the project's app id back (its platform clean-up task
-            // runs after this), so the test id and name are never saved. Give up waiting after 60 seconds.
+            // Exit once the Test Framework's own cleanup has put the project's settings back (its clean-up tasks run
+            // after this), so the test values are never saved: the app id (platform clean-up) and, since CC-065, the
+            // managed code variant, which it sets to Checked for test players and restores last. Give up waiting after
+            // 60 seconds. tools/device-tests.ps1 also puts back every settings file it watched, byte for byte.
             double deadline = EditorApplication.timeSinceStartup + 60;
             EditorApplication.update += () =>
             {
-                bool restored = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) != TestAppId;
+                bool restored = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) != TestAppId
+                    && PlayerSettings.GetManagedCodeVariant(NamedBuildTarget.Android) != ManagedCodeVariant.Checked;
                 if (restored || EditorApplication.timeSinceStartup > deadline)
                 {
                     if (!restored)
-                        Debug.LogWarning("[CC-047] The project's Android app id was not restored within 60 s; exiting anyway.");
+                        Debug.LogWarning("[CC-047] The project's Android app id or managed code variant was not restored within 60 s; exiting anyway.");
                     EditorApplication.Exit(code);
                 }
             };
