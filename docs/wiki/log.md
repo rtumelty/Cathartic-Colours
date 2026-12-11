@@ -264,6 +264,20 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 
 ## [2026-12-10] plan | roadmap | CC-072 (Unity 6.7 LTS upgrade, #172) takes the sandbox now while CC-071 is paused on Google identity verification; CC-071 continues on 6.7 afterwards
 
+## [2026-12-10] approve | CC-072 | Plan approved by Ronan: the newest 6.7 LTS patch, a shared editor-path helper read from ProjectVersion.txt, and it runs now while CC-071 is paused. Sub-issues #173 to #175; feature page added
+
+## [2026-12-11] implement | CC-072.1 | Installed Unity 6000.7.0f1 with Android modules (CLI; Hub for Android Build Support after a 261-character path blocked the installer) and upgraded the project: packages follow the editor, Input System is now builtin, 0 compile errors
+
+## [2026-12-11] decision | ADR-011 | Types with statics carry [NoAutoStaticsCleanup] (Unity 6.7 analysers UAL0010/UAL0013); no behaviour change. Ronan chose this over Unity resetting the statics automatically
+
+## [2026-12-11] implement | CC-072.2 | On Unity 6000.7.0f1: 0 compile errors, no API changes, 17 types marked [NoAutoStaticsCleanup], warnings back to the 6.6 set. EditMode 945/948 (the known InvalidMove failure, 2 by-design skips), PlayMode 151/151, playthroughs 67/67 automated; recorded-game hashes unchanged. Pages: assemblies, input, ADR-011, index
+
+## [2026-12-11] implement | CC-072.3 | tools/unity-editor.ps1 finds the editor and adb from ProjectVersion.txt; the six tools scripts use it (an explicit -UnityExe still wins); build-android, test-automation, merge-rules and test-plan pages name the project version or the helper instead of 6000.6.9f1
+
+## [2026-12-11] schema | CLAUDE.md | §1 Unity 6000.7.0f1 LTS, URP 17.7.0, Entities 6.7.0, Input System 6.7.0 (core package); §4 test command runs the editor through tools/unity-editor.ps1, which reads the version from ProjectVersion.txt
+
 ## [2026-12-11] schema | CLAUDE.md §6 | Session roles: the long-running session becomes the coordination session (roadmap, board, hand-off, post-merge review); each item's plan is written in its own planning session after deep exploration, and approved there
 
 ## [2026-12-11] plan | roadmap | CC-073 (review the audio events for missing sounds, #176) added to Polish, after CC-055
+
+## [2026-12-11] implement | CC-072.3 | Device check on 6.7: dev build installs over 6.6 keeping the save, tilt reads through the core Input System, TP-STD-04 passes on the phone, the release bundle has no probe. First-build URP settings committed. CC-079 (test build makes a bundle after a release build) logged; TP-TOOL-14 added

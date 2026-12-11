@@ -53,19 +53,22 @@ param(
     [string]$Fov,
     [string]$TiltArg,
     [switch]$NoProbe,
-    [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe'
+    [string]$UnityExe
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'unity-editor.ps1')
+if (-not $UnityExe) { $UnityExe = Get-UnityEditorPath }
 
 $GameId = 'com.eggspree.colors'
 $TestAppId = 'com.eggspree.colors.tests'
 $Activity = 'com.unity3d.player.UnityPlayerGameActivity'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $RunsRoot = Join-Path $RepoRoot 'TestResults\device-runs'
-$SdkDir = Join-Path (Split-Path -Parent $UnityExe) 'Data\PlaybackEngines\AndroidPlayer\SDK'
-$Adb = Join-Path $SdkDir 'platform-tools\adb.exe'
+$SdkDir = Get-UnityAndroidSdkDir -UnityExe $UnityExe
+$Adb = Get-UnityAdbPath -UnityExe $UnityExe
 $DataDir = "/storage/emulated/0/Android/data/$Package/files"
 $ProbeDir = "$DataDir/cc-probe"
 $Utf8 = New-Object Text.UTF8Encoding($false)

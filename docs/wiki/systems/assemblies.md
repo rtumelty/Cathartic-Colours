@@ -45,6 +45,9 @@ Runtime assemblies have `autoReferenced` true; test assemblies have it false and
 
 A new folder under `Assets/Scripts/` that should be Core needs a `CatharticColours.Core.asmref` (in the editor: **Create > Assembly Definition Reference**, pointing at `CatharticColours.Core`). A folder with neither an asmdef nor an asmref falls into `Assembly-CSharp`, which no test assembly can reference.
 
+### Types with statics (since CC-072)
+Unity 6.7's analysers (UAL0010, UAL0013) warn on any type with static fields, automatic properties or events that doesn't say who resets them. The editor runs with domain reload off (`EditorSettings.asset`, Enter Play Mode options), so statics survive from one play session to the next. Our code resets them itself where it matters, with `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` (`GameManager`, `PresentationRegistry`). Every such type, in game code and in tests, carries **`[NoAutoStaticsCleanup]`** (`using Unity.Scripting.LifecycleManagement;`), so Unity doesn't reset the statics as well ([ADR-011](../decisions/ADR-011-explicit-statics-lifecycle.md)). A new type with statics gets the attribute too, plus its own reset if its state must not carry over between play sessions. FMOD's package keeps its own warnings ([ADR-003](../decisions/ADR-003-fmod-embedded-package.md)).
+
 ### System order across the assembly boundary
 `SaveGameSystem` (Core) must run after `MergeEffectsSystem` (Presentation) in `PresentationSystemGroup`. Core can't name a Presentation type, so the constraint is declared from the Presentation side: `[UpdateBefore(typeof(SaveGameSystem))]` on `MergeEffectsSystem` (`Assets/Scripts/Gameplay/MergeEffectsSystem.cs`). The resolved order is unchanged: `MergeEffectsSystem`, `SaveGameSystem`, `EndFrameSystem` ([ecs-frame-order](ecs-frame-order.md)). Entities finds systems in every assembly, so a Presentation system runs like any other.
 

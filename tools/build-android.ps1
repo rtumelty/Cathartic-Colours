@@ -24,7 +24,7 @@
 # -SkipVersionCode is for testing the failure path only: it leaves all version arguments off the Unity command line.
 
 param(
-    [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe',
+    [string]$UnityExe,
     [string]$LogDir = (Join-Path ([IO.Path]::GetTempPath()) ('android-build-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [Alias('Profile')][string]$BuildProfile = 'Development',
     [int]$VersionCode,
@@ -34,6 +34,9 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'unity-editor.ps1')
+if (-not $UnityExe) { $UnityExe = Get-UnityEditorPath }
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ProjectDir = Join-Path $RepoRoot 'Cathartic Colours'
@@ -115,7 +118,7 @@ if ($VersionCodeOverride) {
 
 if (-not (Test-Path -LiteralPath $UnityExe -PathType Leaf)) {
     Write-Host "Unity.exe not found at: $UnityExe" -ForegroundColor Red
-    Write-Host 'Install Unity 6000.6.9f1, or pass the editor location with -UnityExe <path>.' -ForegroundColor Red
+    Write-Host "Install Unity $(Get-UnityEditorVersion) (the version in ProjectSettings/ProjectVersion.txt), or pass the editor location with -UnityExe <path>." -ForegroundColor Red
     exit 1
 }
 if (-not (Test-Path -LiteralPath $ProjectDir -PathType Container)) {

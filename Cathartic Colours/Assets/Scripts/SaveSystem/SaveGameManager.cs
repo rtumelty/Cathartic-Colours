@@ -8,6 +8,7 @@ using Data;
 using ECS.Components;
 using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Scripting.LifecycleManagement;
 
 namespace SaveSystem
 {
@@ -45,6 +46,7 @@ namespace SaveSystem
         }
     }
 
+    [NoAutoStaticsCleanup]
     public static class SaveGameManager
     {
         /// <summary>The save format this build writes and the formats it can read. A save with any other version is

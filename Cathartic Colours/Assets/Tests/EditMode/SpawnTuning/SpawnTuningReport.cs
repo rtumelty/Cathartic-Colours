@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Simulation.Tests
 {
@@ -74,6 +75,7 @@ namespace Simulation.Tests
         }
     }
 
+    [NoAutoStaticsCleanup]
     internal static class SpawnTuningReport
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;

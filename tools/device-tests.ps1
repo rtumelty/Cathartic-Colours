@@ -31,11 +31,14 @@ param(
     [string]$SkipBuild,
     [int]$BuildTimeoutMinutes = 40,
     [int]$RunTimeoutMinutes = 20,
-    [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe'
+    [string]$UnityExe
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'unity-editor.ps1')
+if (-not $UnityExe) { $UnityExe = Get-UnityEditorPath }
 
 $TestAppId = 'com.eggspree.colors.tests'
 $Activity = 'com.unity3d.player.UnityPlayerGameActivity'
@@ -43,8 +46,8 @@ $DeviceFolder = "/storage/emulated/0/Android/data/$TestAppId/files/cc-test-resul
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ProjectDir = Join-Path $RepoRoot 'Cathartic Colours'
 $LockFile = Join-Path $ProjectDir 'Temp\UnityLockfile'
-$SdkDir = Join-Path (Split-Path -Parent $UnityExe) 'Data\PlaybackEngines\AndroidPlayer\SDK'
-$Adb = Join-Path $SdkDir 'platform-tools\adb.exe'
+$SdkDir = Get-UnityAndroidSdkDir -UnityExe $UnityExe
+$Adb = Get-UnityAdbPath -UnityExe $UnityExe
 # Settings Unity rewrites during a test build without a real change (CC-047.1): restored if they were clean before.
 $WatchedSettings = @(
     'Cathartic Colours/ProjectSettings/ProjectSettings.asset',

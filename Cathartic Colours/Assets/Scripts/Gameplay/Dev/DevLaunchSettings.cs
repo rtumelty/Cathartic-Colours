@@ -15,9 +15,11 @@
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
 using System.Globalization;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Gameplay.Dev
 {
+    [NoAutoStaticsCleanup]
     public static class DevLaunchSettings
     {
         private const float MinFieldOfView = 5f;
