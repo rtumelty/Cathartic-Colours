@@ -249,7 +249,7 @@ They're committed with the other generated changes.
 ## CC-072.3 tools and docs (2026-12-11)
 **Helper.** `tools/unity-editor.ps1` defines four functions and has no side effects when dot-sourced:
 - `Get-UnityEditorVersion` reads `m_EditorVersion` from `Cathartic Colours/ProjectSettings/ProjectVersion.txt`. It throws a message naming the file if the file is missing or has no version line.
-- `Get-UnityEditorPath` gives `C:\Program Files\Unity\Hub\Editor\<version>\Editor\Unity.exe`. It doesn't check that the file exists, because each script already does and prints its own error.
+- `Get-UnityEditorPath` gives `<editors folder>\<version>\Editor\Unity.exe`. The editors folder comes from `Get-UnityEditorsDir`: the `UNITY_EDITORS_DIR` environment variable, or the Unity Hub default `C:\Program Files\Unity\Hub\Editor`. Ronan asked for the variable after the quiz (2026-12-11), so a machine with editors elsewhere needs no `-UnityExe` on every run. On his machine it's set for his user to the Hub default. It doesn't check that the file exists, because each script already does and prints its own error.
 - `Get-UnityAndroidSdkDir` and `Get-UnityAdbPath` give the editor's bundled Android SDK folder and its `adb.exe`.
 
 **Scripts.** `build-android`, `run-playthrough`, `run-spawn-tuning`, `device` and `device-tests` no longer give `-UnityExe` a default. Right after their strict-mode lines they dot-source the helper and fill in `-UnityExe` when it wasn't passed, so a passed path still wins. `device-cases/_common.ps1` takes `adb` from the helper. Where a script names the editor to install, it now names the version from `ProjectVersion.txt`. A Sonnet worker wrote the helper and the script changes, as planned. The primary reviewed them and ran the checks.
@@ -296,3 +296,4 @@ The shortest path to check the upgrade, in order:
 - 2026-12-11: CC-072.1 done: 6000.7.0f1 installed, project upgraded, 0 compile errors, diff reviewed
 - 2026-12-11: CC-072.2 approved by Ronan; CC-072.3: editor-path helper in the tools, CLAUDE.md and wiki updated
 - 2026-12-11: CC-072.3 device check: installs over 6.6 keeping the save, tilt and TP-STD-04 pass on the phone, release bundle has no probe; CC-079 logged
+- 2026-12-11: Quiz answered; UNITY_EDITORS_DIR override added to the editor-path helper and set on Ronan's machine

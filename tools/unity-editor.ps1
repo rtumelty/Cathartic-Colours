@@ -6,10 +6,12 @@
 #   if (-not $UnityExe) { $UnityExe = Get-UnityEditorPath }
 #
 # The version comes from "Cathartic Colours/ProjectSettings/ProjectVersion.txt" (m_EditorVersion), so an editor upgrade
-# needs no script edits. The path is the Unity Hub default install location and is not checked for existence: callers
-# do that and print their own errors.
+# needs no script edits. The folder that holds the editors (one sub-folder per version, as Unity Hub lays them out) is
+# the UNITY_EDITORS_DIR environment variable when it is set, otherwise the Unity Hub default on Windows. The path is
+# not checked for existence: callers do that and print their own errors.
 #   Get-UnityEditorVersion [-ProjectVersionFile <path>]   e.g. 6000.7.0f1
-#   Get-UnityEditorPath [-Version <v>]                    ...\Hub\Editor\<v>\Editor\Unity.exe
+#   Get-UnityEditorsDir                                   $env:UNITY_EDITORS_DIR, or C:\Program Files\Unity\Hub\Editor
+#   Get-UnityEditorPath [-Version <v>]                    <editors dir>\<v>\Editor\Unity.exe
 #   Get-UnityAndroidSdkDir [-UnityExe <path>]             the editor's bundled Android SDK folder
 #   Get-UnityAdbPath [-UnityExe <path>]                   adb.exe in that SDK's platform-tools
 
@@ -28,10 +30,15 @@ function Get-UnityEditorVersion {
     throw "No 'm_EditorVersion: <version>' line found in $ProjectVersionFile"
 }
 
+function Get-UnityEditorsDir {
+    if ($env:UNITY_EDITORS_DIR) { return $env:UNITY_EDITORS_DIR.TrimEnd('\', '/') }
+    return 'C:\Program Files\Unity\Hub\Editor'
+}
+
 function Get-UnityEditorPath {
     param([string]$Version)
     if (-not $Version) { $Version = Get-UnityEditorVersion }
-    return "C:\Program Files\Unity\Hub\Editor\$Version\Editor\Unity.exe"
+    return Join-Path (Join-Path (Get-UnityEditorsDir) $Version) 'Editor\Unity.exe'
 }
 
 function Get-UnityAndroidSdkDir {
