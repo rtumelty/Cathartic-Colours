@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FMODUnity;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace ECS.Utilities
 {
@@ -13,6 +14,7 @@ namespace ECS.Utilities
     /// of the loaded banks (read once, and again only when a path is not found) and skips a missing one with a single
     /// warning per path. If the loaded banks' event paths can't be read, it plays directly and relies on the catch.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class SafeOneShot
     {
         static readonly HashSet<string> reported = new HashSet<string>();

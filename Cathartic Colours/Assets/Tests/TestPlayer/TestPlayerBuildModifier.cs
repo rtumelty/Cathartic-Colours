@@ -6,6 +6,7 @@ using UnityEditor.TestTools;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatharticColours.TestPlayer;
+using Unity.Scripting.LifecycleManagement;
 
 [assembly: TestPlayerBuildModifier(typeof(TestPlayerBuildModifier))]
 [assembly: PostBuildCleanup(typeof(TestPlayerBuildModifier))]
@@ -26,6 +27,7 @@ namespace CatharticColours.TestPlayer
     /// over adb and pulls the results the player writes (TestSupport.DeviceTestResults).</item>
     /// </list>
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class TestPlayerBuildModifier : ITestPlayerBuildModifier, IPostBuildCleanup
     {
         public const string TestAppId = "com.eggspree.colors.tests";

@@ -32,6 +32,7 @@ using Unity.Entities;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Gameplay.Dev
 {
@@ -599,6 +600,7 @@ namespace Gameplay.Dev
     [UpdateInGroup(typeof(SimulationSystemGroup))]
     [UpdateAfter(typeof(BoardStepSystem))]
     [UpdateBefore(typeof(AudioSystem))]
+    [NoAutoStaticsCleanup]
     public partial class DevAudioRecorderSystem : SystemBase
     {
         public const int Capacity = 20;

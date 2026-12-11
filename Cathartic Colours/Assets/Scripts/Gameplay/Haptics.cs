@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Gameplay
 {
@@ -10,6 +11,7 @@ namespace Gameplay
     /// the length alone, and if anything throws it falls back to <see cref="Handheld.Vibrate"/>. The call to
     /// <c>Handheld.Vibrate</c> is also what makes Unity add the VIBRATE permission to the Android manifest.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class Haptics
     {
         /// <summary>Pulses requested so far, on any platform (read by tests).</summary>

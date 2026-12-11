@@ -11,9 +11,11 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Gameplay
 {
+    [NoAutoStaticsCleanup]
     public class GameRenderer : MonoBehaviour
     {
         // NeonGrid shader properties (CC-018.2).
