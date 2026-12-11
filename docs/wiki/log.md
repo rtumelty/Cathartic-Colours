@@ -289,3 +289,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-11] approve | CC-072 | PR #185 merged (squash identical to the branch tip): UNITY_EDITORS_DIR override, the commit pushed after #183 merged
 
 ## [2026-12-11] plan | roadmap | CC-080 (port the tool scripts to a cross-platform language for macOS/iOS, #184) added to Platform and monetisation
+
+## [2026-12-11] approve | CC-066 | Started on Ronan's request with the plan from the issue: Ronan adds `event:/SFX/InvalidMove` in FMOD Studio, the agent rebuilds the banks and checks the tests; unblocks CC-071's EditMode gate. Sub-issue CC-066.1 #186
