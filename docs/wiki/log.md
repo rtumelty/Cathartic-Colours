@@ -273,3 +273,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-08] decision | CC-071.2 | Ronan: Engine Diagnostics stays on (data safety Variant A); billing stays because in-app purchases are planned
 
 ## [2026-12-11] decision | CC-071.2 | Ronan: contact privacy@eggspree.com, policy effective 2026-12-11, crash data deletion through Unity's privacy request process, default language English (UK). Privacy policy filled in; Pages: privacy-policy, play-console
+
+## [2026-12-11] implement | CC-071.2 | Privacy policy published on GitHub Pages (gh-pages branch) at https://catharticcolours.eggspree.com/privacy-policy/, custom domain with HTTPS enforced. Pages: play-console

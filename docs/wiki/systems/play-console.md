@@ -53,7 +53,7 @@ Play Console → **Grow users** → **Store presence** → **Main store listing*
 Play Console → **Policy and programs** → **App content**. Each item below is a separate declaration. Work through them in this order; Play shows a task list on the Dashboard until each one is complete.
 
 #### 3a. Privacy policy
-Use the URL of the hosted policy (see [Privacy policy hosting](#privacy-policy-hosting)). The policy text is in [docs/store/privacy-policy.md](../../store/privacy-policy.md). The URL is needed before the first release.
+Use <https://catharticcolours.eggspree.com/privacy-policy/> (see [Privacy policy hosting](#privacy-policy-hosting)). The policy text is in [docs/store/privacy-policy.md](../../store/privacy-policy.md). The URL is needed before the first release.
 
 #### 3b. App access
 | Question | Draft answer | Why |
@@ -175,7 +175,8 @@ Source of truth: [docs/store/privacy-policy.md](../../store/privacy-policy.md). 
 **(a) GitHub Pages, recommended.** The repo is public already, and a separate `gh-pages` branch holding only the policy page keeps the wiki out of the published site.
 - The policy was filled in on 2026-12-11 (effective date, contact email, deletion through Unity). Its Children section assumes a target age of 13 and over: change it if Play Console's target audience differs. The agent creates and pushes a `gh-pages` branch holding just the policy page. Ronan enables Pages, because that's a repo setting.
 - Enable Pages: repo **Settings** → **Pages** → **Source**: deploy from the `gh-pages` branch, root folder.
-- The URL is expected to be `https://rtumelty.github.io/Cathartic-Colours/privacy-policy/`. TODO (Ronan): confirm the exact URL after Pages is enabled.
+- **Live URL: <https://catharticcolours.eggspree.com/privacy-policy/>** (2026-12-11). Ronan wanted the eggspree.com domain rather than a github.io address. Squarespace DNS for eggspree.com has a CNAME `catharticcolours` → `rtumelty.github.io`, and a TXT record `_github-pages-challenge-rtumelty` that verifies the domain in Ronan's GitHub account. The repo's Pages custom domain is set (the `CNAME` file on `gh-pages`), with HTTPS enforced. The github.io address redirects to it.
+- To update the page: change `docs/store/privacy-policy.md`, then regenerate `privacy-policy/index.html` on `gh-pages` from it by hand (the text is short) and push. Keep the `CNAME` file.
 
 **(b) Another host.** Any HTTPS page that Ronan controls. Use the same text.
 
