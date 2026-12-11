@@ -103,7 +103,7 @@ namespace PlayModeTests
 
             yield return CaseChecks.ValidMove(Driver);
 
-            CollectionAssert.Contains(Driver.AudioEvents(), "event:/Block_Move");
+            CollectionAssert.Contains(Driver.AudioEvents(), "event:/SFX/BlockMove");
             Assert.AreEqual(0, PlayModeTestSupport.Count<ECS.Components.AudioEventComponent>(), "AudioSystem still consumed the event.");
         }
     }

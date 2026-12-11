@@ -17,11 +17,11 @@ namespace PlayModeTests
     public class AudioCases : PlaythroughTest
     {
         const GameMode Mode = GameMode.Standard;
-        const string Move = "event:/Block_Move";
-        const string MergeSmall = "event:/Block_Merge_Small";
-        const string MergeMedium = "event:/Block_Merge_Medium";
-        const string MergeLarge = "event:/Block_Merge_Large";
-        const string GameOver = "event:/GameOver";
+        const string Move = "event:/SFX/BlockMove";
+        const string MergeSmall = "event:/SFX/BlockMergeSmall";
+        const string MergeMedium = "event:/SFX/BlockMergeMedium";
+        const string MergeLarge = "event:/SFX/BlockMergeLarge";
+        const string GameOver = "event:/SFX/GameOver";
 
         [UnityTest, Category("TP_AUDIO_01")]
         public IEnumerator TP_AUDIO_01_MoveSoundOnEachMove()

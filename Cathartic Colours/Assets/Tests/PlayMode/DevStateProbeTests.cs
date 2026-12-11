@@ -42,8 +42,8 @@ namespace PlayModeTests
             Assert.IsNotEmpty(visible, "Some elements are visible.");
             Assert.IsTrue(visible.All(e => e.width > 0 && e.height > 0), "Visible elements have a rectangle.");
 
-            Assert.IsTrue(state.audio.Any(a => a.EndsWith(" event:/Block_Move")), "The move event was recorded: " + string.Join(", ", state.audio));
-            Assert.IsTrue(state.audio.Any(a => a.EndsWith(" event:/Block_Merge_Small")), "The merge event was recorded: " + string.Join(", ", state.audio));
+            Assert.IsTrue(state.audio.Any(a => a.EndsWith(" event:/SFX/BlockMove")), "The move event was recorded: " + string.Join(", ", state.audio));
+            Assert.IsTrue(state.audio.Any(a => a.EndsWith(" event:/SFX/BlockMergeSmall")), "The merge event was recorded: " + string.Join(", ", state.audio));
         }
 
         // CC-035.5: a resumed game takes the profile in the configuration's slot for its mode, and the probe shows the weights.

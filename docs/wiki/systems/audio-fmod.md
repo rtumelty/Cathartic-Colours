@@ -8,7 +8,7 @@ Unity paths are relative to the Unity project folder (`Cathartic Colours/`); FMO
 ## Key files
 | File | Role |
 |---|---|
-| `Assets/Scripts/ECS/Utilities/FMODEventPaths.cs` | The event path constants (five in the FMOD project, plus `InvalidMove` since CC-064, not yet in the banks) |
+| `Assets/Scripts/ECS/Utilities/FMODEventPaths.cs` | The event path constants, six `event:/SFX/…` paths, all in the FMOD project and banks (since CC-066) |
 | `Assets/Scripts/ECS/Utilities/SafeOneShot.cs` | Plays a one-shot without throwing; reports a missing event once per path (CC-064) |
 | `Assets/Scripts/ECS/Components/AudioEventComponent.cs` | Event entity component (`FixedString64Bytes EventPath`) |
 | `Assets/Scripts/ECS/Systems/AudioSystem.cs` | Plays and destroys audio event entities |
@@ -29,19 +29,19 @@ Unity paths are relative to the Unity project folder (`Cathartic Colours/`); FMO
 - `AudioSystem` is `partial struct AudioSystem : ISystem` in `SimulationSystemGroup`, with no ordering attributes and no `RequireForUpdate`. Each frame it queries every `AudioEventComponent`, calls `SafeOneShot.Play(path.ToString())` (since CC-064; it wraps `RuntimeManager.PlayOneShot` at the origin) and queues `DestroyEntity` on an `EntityCommandBuffer` (`Assets/Scripts/ECS/Systems/AudioSystem.cs`). All sounds therefore play at the origin; there is no 3D positioning, parameter setting or event-instance handle.
 - It is unordered against the systems that create events, so a sound may play in the frame it was created or one frame later ([ecs-frame-order.md](ecs-frame-order.md)).
 - **Missing events (CC-064).** `RuntimeManager.PlayOneShot(string, Vector3)` catches `EventNotFoundException` (thrown by `PathToGUID` when the path is not in the loaded banks) and logs `"[FMOD] Event not found: <path>"` on every call (`Packages/com.fmod.fmod-for-unity.v204/src/RuntimeManager.cs`). It does not throw, but a sound that is not in the banks yet would flood the Console. `SafeOneShot.Play` (`Assets/Scripts/ECS/Utilities/SafeOneShot.cs`) looks the path up itself, then plays the GUID; any failure (missing event, FMOD not ready) is caught and logged as one `[Audio] Could not play <path>` warning per path for the rest of the session, and later failures are silent. The event entity is destroyed either way. The once-per-path bookkeeping is `SafeOneShot.ShouldReport` (pure, tested in `SafeOneShotTests`).
-- **Missing events turn a test red (CC-068).** `SafeOneShot` only warns at runtime, so the EditMode test `Gameplay.Tests.FMODEventPathTests` (`Assets/Tests/EditMode/Presentation/FMODEventPathTests.cs`) checks the built banks instead. It creates its own FMOD Studio system (no-sound output), and for **every platform folder** under the FMOD settings' `SourceBankPath` (today `Desktop` and `Mobile`; a new one is picked up with no test change) loads every `.bank` and lists the events with `getEventList` and `getPath`. Every static `FMODEventPaths` property is found by reflection, so a new path is checked automatically. Any missing path fails the test, with one line per path and platform. There is **no allow-list by design** (Ronan, 2026-12-07): the test stays red while the code asks for a sound the banks lack, as with `InvalidMove` until CC-066. It also fails if it finds no platform folders, a folder with no banks, or no events, so it can't pass on an empty list. It reads the bank files rather than FMOD's editor cache (`EventManager`), which covers one platform and can be stale.
+- **Missing events turn a test red (CC-068).** `SafeOneShot` only warns at runtime, so the EditMode test `Gameplay.Tests.FMODEventPathTests` (`Assets/Tests/EditMode/Presentation/FMODEventPathTests.cs`) checks the built banks instead. It creates its own FMOD Studio system (no-sound output), and for **every platform folder** under the FMOD settings' `SourceBankPath` (today `Desktop` and `Mobile`; a new one is picked up with no test change) loads every `.bank` and lists the events with `getEventList` and `getPath`. Every static `FMODEventPaths` property is found by reflection, so a new path is checked automatically. Any missing path fails the test, with one line per path and platform. There is **no allow-list by design** (Ronan, 2026-12-07): the test stays red while the code asks for a sound the banks lack, as with `InvalidMove` until CC-066 added it. It also fails if it finds no platform folders, a folder with no banks, or no events, so it can't pass on an empty list. It reads the bank files rather than FMOD's editor cache (`EventManager`), which covers one platform and can be stale.
 
 ### Event paths and where they are emitted
 `Assets/Scripts/ECS/Utilities/FMODEventPaths.cs` (`static class`, each member a `FixedString64Bytes` property):
 
 | Constant | Path | Emitted by |
 |---|---|---|
-| `BlockMove` | `event:/Block_Move` | `BoardStepSystem`, once per accepted move (a move that is rejected because the game is over or not waiting for input makes no sound; an invalid move makes only the `InvalidMove` sound, CC-064) |
-| `BlockMergeSmall` | `event:/Block_Merge_Small` | `BoardStepSystem.MergeAudioPath` |
-| `BlockMergeMedium` | `event:/Block_Merge_Medium` | `BoardStepSystem.MergeAudioPath` |
-| `BlockMergeLarge` | `event:/Block_Merge_Large` | `BoardStepSystem.MergeAudioPath`; also directly when a merge destroys both blocks (`SimEvent.DestroysBoth`) |
-| `GameOver` | `event:/GameOver` | `BoardStepSystem`, when the move ends the game |
-| `InvalidMove` | `event:/SFX/InvalidMove` | `BoardStepSystem`, once for an invalid move (a swipe where nothing can slide or merge, CC-064). **The event is not in the FMOD project or banks yet: Ronan adds it in FMOD Studio** (path `SFX/InvalidMove`, assigned to the Master bank, then rebuild the banks). Until then it is skipped with one warning, and `FMODEventPathTests` fails (CC-068) |
+| `BlockMove` | `event:/SFX/BlockMove` | `BoardStepSystem`, once per accepted move (a move that is rejected because the game is over or not waiting for input makes no sound; an invalid move makes only the `InvalidMove` sound, CC-064) |
+| `BlockMergeSmall` | `event:/SFX/BlockMergeSmall` | `BoardStepSystem.MergeAudioPath` |
+| `BlockMergeMedium` | `event:/SFX/BlockMergeMedium` | `BoardStepSystem.MergeAudioPath` |
+| `BlockMergeLarge` | `event:/SFX/BlockMergeLarge` | `BoardStepSystem.MergeAudioPath`; also directly when a merge destroys both blocks (`SimEvent.DestroysBoth`) |
+| `GameOver` | `event:/SFX/GameOver` | `BoardStepSystem`, when the move ends the game |
+| `InvalidMove` | `event:/SFX/InvalidMove` | `BoardStepSystem`, once for an invalid move (a swipe where nothing can slide or merge, CC-064). Sound added in FMOD Studio by Ronan in CC-066 (a short soft thud from `collision_hallow_01.wav`) |
 
 `MergeAudioPath(moverSize, resultSize)` is called with the moving block's size before the merge and the merge result's size. It returns Small if either is Small, else Medium if either is Medium, else Large. Because a merge result is never smaller than the input, the sound is effectively chosen by the moving block's original size: Small blocks merging gives the Small sound, Medium the Medium sound, Large the Large sound. A merge that clears both blocks always plays the Large sound (`Assets/Scripts/ECS/Systems/BoardStepSystem.cs`, `WriteBack`).
 
@@ -91,7 +91,7 @@ The package folder is vendor code ([ADR-003](../decisions/ADR-003-fmod-embedded-
 |---|---|
 | `Cathartic Colours - FMOD.fspro` | Project stub: an empty `<objects serializationModel="Studio.02.04.00" />` |
 | `Metadata/` | The saved project: one XML file per object. Subfolders (file counts): `Asset` 1, `AudioFile` 120, `Bank` 1 (`Master`), `BankFolder` 1, `CurvePresetFolder` 1, `DataFile` 2, `EffectPresetFolder` 1, `EncodingSetting` 2, `Event` 5, `EventFolder` 1, `ParameterPresetFolder` 1, `Platform` 2, `ProfilerFolder` 1, `Return` 1, `SandboxFolder` 1, `SnapshotGroup` 1 (the other subfolders are empty); plus `Master.xml`, `Mixer.xml`, `Tags.xml`, `Workspace.xml` |
-| `Metadata/Event/` | The five game events, matching the `FMODEventPaths` constants |
+| `Metadata/Event/` | The six game events (in the `SFX` event folder, `Metadata/EventFolder/`), matching the `FMODEventPaths` constants |
 | `Assets/` | 122 source audio files |
 | `Build/Desktop/` | `Master.bank` (88,512 bytes), `Master.strings.bank` (972 bytes) |
 | `Build/Mobile/` | `Master.bank` (174,912 bytes), `Master.strings.bank` (972 bytes) |
@@ -138,7 +138,7 @@ Notes:
 
 ## Known issues
 - `AudioSystem` is unordered against the systems that create events, so playback timing is not deterministic. [ecs-frame-order.md](ecs-frame-order.md)
-- Note (design, confirmed by Ronan 2026-11-18): the merge sound is selected from the moving block's size, i.e. the *input* size, not the size produced (e.g. Medium + Medium plays `Block_Merge_Medium` although a Large block results). This is a naming choice, not an issue (`Assets/Scripts/ECS/Systems/BoardStepSystem.cs`, `MergeAudioPath`).
+- Note (design, confirmed by Ronan 2026-11-18): the merge sound is selected from the moving block's size, i.e. the *input* size, not the size produced (e.g. Medium + Medium plays `BlockMergeMedium` although a Large block results). This is a naming choice, not an issue (`Assets/Scripts/ECS/Systems/BoardStepSystem.cs`, `MergeAudioPath`).
 
 ## Related test cases
 - [Audio](../test-plan.md#audio-audio): TP-AUDIO-01 to TP-AUDIO-07; [Editor and tooling](../test-plan.md#editor-and-tooling-tool): TP-TOOL-04.
