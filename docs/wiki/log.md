@@ -265,3 +265,7 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-10] approve | CC-072 | Plan approved by Ronan: the newest 6.7 LTS patch, a shared editor-path helper read from ProjectVersion.txt, and it runs now while CC-071 is paused. Sub-issues #173 to #175; feature page added
 
 ## [2026-12-11] implement | CC-072.1 | Installed Unity 6000.7.0f1 with Android modules (CLI; Hub for Android Build Support after a 261-character path blocked the installer) and upgraded the project: packages follow the editor, Input System is now builtin, 0 compile errors
+
+## [2026-12-11] decision | ADR-011 | Types with statics carry [NoAutoStaticsCleanup] (Unity 6.7 analysers UAL0010/UAL0013); no behaviour change. Ronan chose this over Unity resetting the statics automatically
+
+## [2026-12-11] implement | CC-072.2 | On Unity 6000.7.0f1: 0 compile errors, no API changes, 17 types marked [NoAutoStaticsCleanup], warnings back to the 6.6 set. EditMode 945/948 (the known InvalidMove failure, 2 by-design skips), PlayMode 151/151, playthroughs 67/67 automated; recorded-game hashes unchanged. Pages: assemblies, input, ADR-011, index

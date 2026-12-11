@@ -90,12 +90,12 @@ The project opens, compiles, passes its tests and builds for Android on the **Un
 3. Run EditMode, PlayMode and the automated playthroughs (`run-playthrough.ps1 -All`), each with a time limit. The recorded-game hashes are unchanged.
 
 **DoD:**
-- [ ] 0 compile errors
-- [ ] Warning counts in `Assets/Scripts/` are recorded before and after, and none are new
-- [ ] EditMode fails only on InvalidMove
-- [ ] PlayMode and the playthroughs pass
-- [ ] The affected system pages are updated: assemblies and input, plus audio-fmod if needed
-- [ ] Template items
+- [x] 0 compile errors
+- [x] Warning counts in `Assets/Scripts/` are recorded before and after, and none are new (after ADR-011)
+- [x] EditMode fails only on InvalidMove
+- [x] PlayMode and the playthroughs pass
+- [x] The affected system pages are updated: assemblies and input (audio-fmod needed no change)
+- [x] Template items
 
 ### CC-072.3 ([#175](https://github.com/rtumelty/Cathartic-Colours/issues/175)) — Tools, docs and the device check
 **Risk:** Medium (the shared editor-path helper) · **Worker:** Sonnet · **Review:** primary
@@ -208,10 +208,47 @@ The project opens, compiles, passes its tests and builds for Android on the **Un
 - `ProjectAuditorSettings.asset`: the new script reference format. The seven stored default thresholds were dropped, because 6.7 stores only overrides; none had been customised.
 - **New `ProjectSettings/PackageManager.policy`:** 120 bytes, encoded. It's Package Manager's project security policy, new in 6.7 and shown in Project Settings → Package Manager → Security, with the Default policy. It's committed with the rest of the project settings, so every checkout, CI included, uses the same policy.
 
-**Compile errors for CC-072.2:** none on the first open. Warnings in `Assets/Scripts/`: 0. FMOD's `RuntimeManager.cs` gets a new 6.7 analyser warning, `UAL0010` (statics need an `AutoStaticsCleanup` or `NoAutoStaticsCleanup` attribute). It's recorded, not fixed (D6, ADR-003).
+**Compile errors for CC-072.2:** none on the first open. The warnings are in the CC-072.2 results. (The CC-072.1 report said there were 0 warnings in `Assets/Scripts/`. That was wrong: it counted only `CS` codes and missed Unity's analyser warnings.)
+
+## CC-072.2 results (2026-12-11)
+**Compile:** 0 errors on 6000.7.0f1.
+
+**Warnings in game and test code.** A warning is logged twice per compile, and the counts below are per location. The 6.6 numbers come from the last playthrough log on `develop` (2026-12-08).
+
+| Warning | 6.6 | 6.7, first open | 6.7 after the fix |
+|---|---|---|---|
+| UAC0009 (`DEVELOPMENT_BUILD` is deprecated) | 6 in 5 files (`SaveGameSystem`, `DevLaunchSettings`, `DevStateProbe`, `LookDevBoard`, `GameRenderer` ×2) | the same 6 | the same 6 |
+| UAL0010 / UAL0013 (statics need a lifecycle attribute, new in 6.7) | — | 17 types: 11 in `Assets/Scripts/`, 6 in `Assets/Tests/` | **0** |
+
+- **The fix** ([ADR-011](../decisions/ADR-011-explicit-statics-lifecycle.md), Ronan, 2026-12-11): `[NoAutoStaticsCleanup]` plus `using Unity.Scripting.LifecycleManagement;` on `GameManager`, `SafeOneShot`, `DevLaunchSettings`, `DevAudioRecorderSystem` (in `DevStateProbe.cs`), `LookDevBoard`, `GameRenderer`, `Haptics`, `LayoutObserver`, `PresentationRegistry`, `TiltSensor`, `SaveGameManager`, `TileMeshBuilderTests`, `SpawnTuningReport`, `AudioEventRecorderSystem`, `GameDriver`, `PanelClock` and `TestPlayerBuildModifier`. No behaviour change: the attribute only states that each type manages its own statics, as it already does.
+- **UAC0009 is older than this upgrade,** so it stays out of scope.
+- **FMOD:** UAC0009 ×4 as on 6.6, plus 6.7's UAL0010/UAL0013 on about 40 of its files. Recorded, not fixed (ADR-003).
+
+**API changes in game code:** none. Entities 6.7.0, the Input System as a core package and URP 17.7.0 compiled with no source changes. The only code change is the attribute above.
+
+**Generated asset changes from the first PlayMode run.** URP re-saved two assets in its 17.7 format:
+- `UniversalRP.asset`: asset version 13 → 15. New upscaler fields at their defaults. The nine SSAO prefilter flags were merged into one `m_PrefilterSSAOKeywords`; SSAO isn't used by the 2D renderer. Plus new exposure, volumetric-fog and light-falloff prefilter fields.
+- `UniversalRenderPipelineGlobalSettings.asset`: the 2D shadow geometry generators (legacy and soft) were filled in.
+
+They're committed with the other generated changes.
+
+**Tests on 6000.7.0f1:**
+
+| Suite | Result |
+|---|---|
+| EditMode | 948 tests: 945 passed, 1 failed, 2 skipped |
+| PlayMode | 151 of 151 passed |
+
+- **The EditMode failure** is `FMODEventPathTests.EveryEventPathIsInTheBanksOnEveryPlatform`: `event:/SFX/InvalidMove` is missing on Desktop and Mobile. That's expected until CC-066 lands. The test running at all shows FMOD 2.04 compiles and reads its banks on 6.7.
+- **The 2 skips are by design:** the recorded-games file writer and the spawn-tuning run.
+- **Recorded-game hashes are unchanged:** every `RecordedGamesTests` case passed.
+- **The test set matches `develop`.** An older local 6.6 result had 21 more tests, CC-071's `ReleaseSigningTests`, which exist only on that branch.
+- **Both suites were run again after the attribute change,** with the same results.
+- **Playthroughs** (`run-playthrough.ps1 -All -UnityExe <6.7>`, report `TestResults/playthrough/20261211-111022/`): 83 cases, 67 passed, 0 failed, 16 not automated. 68 tests ran in 2 min 38 s.
 
 ## Status log
 - 2026-12-10: Requested by Ronan; issue #172 created; plan drafted
 - 2026-12-10: Ronan's answers: the newest 6.7 LTS patch, a shared editor-path helper, and run now while CC-071 is paused
 - 2026-12-10: Approved by Ronan; sub-issues #173 to #175
+- 2026-12-11: CC-072.1 approved by Ronan; CC-072.2: static-lifecycle warnings fixed per ADR-011, all suites green on 6.7 apart from the known InvalidMove failure
 - 2026-12-11: CC-072.1 done: 6000.7.0f1 installed, project upgraded, 0 compile errors, diff reviewed
