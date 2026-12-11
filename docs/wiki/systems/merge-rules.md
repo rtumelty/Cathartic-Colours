@@ -215,7 +215,7 @@ A game mode is a `GameRules` value: one rule from each family, plus the rules' s
 - Code: `RecordedGames.cs` (all steps go through one seam method, `StepOnce`) and `RecordedGamesTests.cs`.
 - With spawning off, the one starting indicator resolves on the first move and nothing else appears, so those games always run the full 300 moves. They still pin sliding, merging and scoring.
 - To re-record, run the explicit test by name with `CC_RECORD_GAMES=1` set (close the editor first). Without the variable the recorder is skipped, so a class-wide test run can't overwrite the hashes by accident. In PowerShell:
-  `$env:CC_RECORD_GAMES = '1'; & "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe" -batchmode -projectPath "Cathartic Colours" -runTests -testPlatform EditMode -testFilter "Simulation.Tests.RecordedGamesTests.Record_WritesRecordedGamesFile" -testResults "TestResults\record.xml" -logFile -; Remove-Item Env:CC_RECORD_GAMES`
+  `$env:CC_RECORD_GAMES = '1'; . .\tools\unity-editor.ps1; & (Get-UnityEditorPath) -batchmode -projectPath "Cathartic Colours" -runTests -testPlatform EditMode -testFilter "Simulation.Tests.RecordedGamesTests.Record_WritesRecordedGamesFile" -testResults "TestResults\record.xml" -logFile -; Remove-Item Env:CC_RECORD_GAMES`
 
 ## Known issues
 - Move mechanics (one cell per move, furthest block first) are fixed in `BoardSimulation.Slide`, not a rule family.

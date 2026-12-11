@@ -109,7 +109,7 @@ The project opens, compiles, passes its tests and builds for Android on the **Un
    - `check-probe.ps1 -Expect Absent` on a release bundle.
 
 **DoD:**
-- [ ] No script or current doc names 6000.6.9f1, apart from history pages and the log
+- [x] No script or current doc names 6000.6.9f1, apart from history pages and the log
 - [ ] The device build installs over the current app, keeping the save, because the version code rises
 - [ ] Template items
 
@@ -246,9 +246,29 @@ They're committed with the other generated changes.
 - **Both suites were run again after the attribute change,** with the same results.
 - **Playthroughs** (`run-playthrough.ps1 -All -UnityExe <6.7>`, report `TestResults/playthrough/20261211-111022/`): 83 cases, 67 passed, 0 failed, 16 not automated. 68 tests ran in 2 min 38 s.
 
+## CC-072.3 tools and docs (2026-12-11)
+**Helper.** `tools/unity-editor.ps1` defines four functions and has no side effects when dot-sourced:
+- `Get-UnityEditorVersion` reads `m_EditorVersion` from `Cathartic Colours/ProjectSettings/ProjectVersion.txt`. It throws a message naming the file if the file is missing or has no version line.
+- `Get-UnityEditorPath` gives `C:\Program Files\Unity\Hub\Editor\<version>\Editor\Unity.exe`. It doesn't check that the file exists, because each script already does and prints its own error.
+- `Get-UnityAndroidSdkDir` and `Get-UnityAdbPath` give the editor's bundled Android SDK folder and its `adb.exe`.
+
+**Scripts.** `build-android`, `run-playthrough`, `run-spawn-tuning`, `device` and `device-tests` no longer give `-UnityExe` a default. Right after their strict-mode lines they dot-source the helper and fill in `-UnityExe` when it wasn't passed, so a passed path still wins. `device-cases/_common.ps1` takes `adb` from the helper. Where a script names the editor to install, it now names the version from `ProjectVersion.txt`. A Sonnet worker wrote the helper and the script changes, as planned. The primary reviewed them and ran the checks.
+
+**Checks:**
+- `build-android.ps1 -PrintVersionCode` printed code 11206 and exit 0.
+- `-UnityExe C:\nope\Unity.exe` on `build-android`, `run-playthrough` and `run-spawn-tuning` printed "Install Unity 6000.7.0f1 (the version in ProjectSettings/ProjectVersion.txt)…" and exited non-zero, as before.
+- `device.ps1 new-run` worked. `device.ps1 state` reached the phone through the 6.7 `adb`; the probe didn't answer because the game wasn't running.
+- `_common.ps1` resolved the 6.7 `adb`, and `adb devices` listed the phone.
+- Every changed script parses in Windows PowerShell 5.1.
+
+**Docs.** The project `CLAUDE.md` §1 and §4, `build-android`, `test-automation`, `merge-rules` and the test plan's TP-AUDIO-06, TOOL and DROID setup now name the project's version, or the helper, instead of 6000.6.9f1. The history pages (CC-006, CC-033, CC-043, CC-046, CC-047, ADR-003, ADR-006) keep their 6.6 wording.
+
+**Windows Defender.** The CC-043 build-speed exclusion is for the 6.6 editor's `AndroidPlayer` folder. The 6.7 folder has none until Ronan adds it. This is optional: without it, builds take about 25 s longer.
+
 ## Status log
 - 2026-12-10: Requested by Ronan; issue #172 created; plan drafted
 - 2026-12-10: Ronan's answers: the newest 6.7 LTS patch, a shared editor-path helper, and run now while CC-071 is paused
 - 2026-12-10: Approved by Ronan; sub-issues #173 to #175
 - 2026-12-11: CC-072.1 approved by Ronan; CC-072.2: static-lifecycle warnings fixed per ADR-011, all suites green on 6.7 apart from the known InvalidMove failure
 - 2026-12-11: CC-072.1 done: 6000.7.0f1 installed, project upgraded, 0 compile errors, diff reviewed
+- 2026-12-11: CC-072.2 approved by Ronan; CC-072.3: editor-path helper in the tools, CLAUDE.md and wiki updated

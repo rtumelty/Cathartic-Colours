@@ -246,7 +246,7 @@ A manual case has no test. To check one, write a scratch test:
 2. Run only that category (the editor closed):
 
    ```
-   "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe" -batchmode -projectPath "Cathartic Colours" -runTests -testPlatform PlayMode -testCategory TP_SCRATCH -testResults "TestResults\scratch\results.xml" -logFile "TestResults\scratch\unity.log"
+   . .\tools\unity-editor.ps1; & (Get-UnityEditorPath) -batchmode -projectPath "Cathartic Colours" -runTests -testPlatform PlayMode -testCategory TP_SCRATCH -testResults "TestResults\scratch\results.xml" -logFile "TestResults\scratch\unity.log"
    ```
 
    To keep the screenshot with the other run files, set `$env:CC_PLAYTHROUGH_REPORT_DIR` to a folder first. Without it the screenshot goes to a temp folder, and the log says where.

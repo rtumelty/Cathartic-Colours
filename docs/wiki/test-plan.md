@@ -971,7 +971,7 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 | Field | Content |
 |---|---|
 | Id | `TP-AUDIO-06` |
-| Preconditions | A fresh clone of the repo; FMOD Studio not installed or not needed; Unity 6000.6.9f1; sound audible |
+| Preconditions | A fresh clone of the repo; FMOD Studio not installed or not needed; the Unity editor named in `ProjectVersion.txt` (6000.7.0f1); sound audible |
 | Steps | 1. Open the Unity project and open the Console. 2. Play from the main menu scene and start a game. 3. Make moves, including a small, medium and large merge if they arise. 4. Play until game over. |
 | Expected | The move sound, each merge sound reached and the game-over sound all play. The Console shows no FMOD errors and no "Event not found" warnings. |
 | Automated | `PlayModeTests.AudioCases.TP_AUDIO_06_AllFiveEventsAreRaisedWithNoErrorOrMissingEvent` — editor, device |
@@ -990,7 +990,7 @@ Pass setup: start on the main menu, choose the Standard 4x4 settings (custom wid
 
 ## Android build (DROID)
 
-Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and Unity 6000.6.9f1 installed. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-15 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
+Pass setup: a clean checkout of the branch under test in the agent sandbox, the Unity editor closed, and the editor named in `ProjectVersion.txt` (6000.7.0f1) installed with Android Build Support; the scripts find it through `tools/unity-editor.ps1`. TP-DROID-01 and TP-DROID-02 run the build script; TP-DROID-03 and TP-DROID-04 need a phone with USB debugging on (see [Android build](systems/build-android.md)). TP-DROID-05 times rebuilds, and TP-DROID-06 builds the other profiles last, because each profile switch costs a full C++ rebuild. Run them in that order. TP-DROID-07 needs no build and can run any time, since `-PrintVersionCode` doesn't start Unity. TP-DROID-08 needs a phone and a develop build made after a feature branch merged. TP-DROID-09 to TP-DROID-15 need a phone with a development build installed and run from `tools/device-cases/` (`tools\run-playthrough.ps1 -Device -Area DROID`, CC-047); the scripts that make moves back up the save on the phone first and restore it afterwards. Rotation has no case: the game is locked to portrait.
 
 ### TP-DROID-01 — Script build on a clean checkout
 
@@ -1170,7 +1170,7 @@ Pass setup: a clean checkout of the branch under test in the agent sandbox, the 
 
 ## Editor and tooling (TOOL)
 
-Pass setup: Unity Hub with editor **6000.6.9f1** installed, a clean checkout of the branch under test, and the editor closed. These cases check the development tooling set up in CC-033, not the game. Run TP-TOOL-02 first, since the command-line runs need the editor closed. TP-TOOL-04 also needs FMOD Studio 2.04.00 installed (and closed).
+Pass setup: Unity Hub with the editor named in `ProjectSettings/ProjectVersion.txt` installed (**6000.7.0f1** since CC-072), a clean checkout of the branch under test, and the editor closed. These cases check the development tooling set up in CC-033, not the game. Run TP-TOOL-02 first, since the command-line runs need the editor closed. TP-TOOL-04 also needs FMOD Studio 2.04.00 installed (and closed).
 
 ### TP-TOOL-02 — Command-line test runs exit cleanly
 
@@ -1183,13 +1183,13 @@ Pass setup: Unity Hub with editor **6000.6.9f1** installed, a clean checkout of 
 | Automated | manual — runs the test suites themselves; the playthrough runner (CC-046.4) covers the PlayMode run |
 | Roadmap id | CC-033, CC-006, CC-002 |
 
-### TP-TOOL-01 — Project opens on 6000.6.9f1 without errors
+### TP-TOOL-01 — Project opens on its editor version without errors
 
 | Field | Content |
 |---|---|
 | Id | `TP-TOOL-01` |
 | Preconditions | Editor closed |
-| Steps | 1. Open the project from Unity Hub with 6000.6.9f1. 2. Wait for the import to finish. 3. Check the Console. |
+| Steps | 1. Open the project from Unity Hub with the editor named in `ProjectVersion.txt` (6000.7.0f1). 2. Wait for the import to finish. 3. Check the Console. |
 | Expected | No upgrade or version prompt. The Console has no compile errors, no missing-script warnings (open the main menu and gameplay scenes) and no "below the supported minimum" warnings about `.meta` files. (A first import of a fresh checkout may log two "Host type is not matching any asset type" errors from the URP package; they don't come back on the next open.) |
 | Automated | manual — opens the project in Unity Hub and reads the editor Console |
 | Roadmap id | CC-033, CC-002 |
