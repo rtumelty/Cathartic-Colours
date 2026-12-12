@@ -327,3 +327,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-12] decision | CC-075 | Ronan picked palette C and asked for paint or light colours as a setting: ADR-013 (neutral colour names in code, a palette map per scheme, paint default; toggle UI in CC-055) supersedes ADR-012's naming. Deliverables CC-075.3 to .5 revised, CC-075.6 added (#197).
 
 ## [2026-12-12] implement | CC-083 | The on-phone test app is built with an in-memory copy of the Development profile that lists the game's scenes; the Test Framework had built it with the test scene only since CC-079. Fixed on the CC-075 branch (#196).
+
+## [2026-12-12] implement | CC-075.3 | Block colours renamed to neutral names (PrimaryA 1, PrimaryB 2, PrimaryC 4, MixAB 3, MixAC 5, MixBC 6, All 7) by a value-keyed script, with BoardStyle shape fields and the probe's spawn weights; notation letters unchanged; no visible change, hashes unchanged (ADR-013).

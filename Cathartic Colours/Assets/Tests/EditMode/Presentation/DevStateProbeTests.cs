@@ -23,7 +23,7 @@ namespace Gameplay.Tests
             new BlockComponent { Color = color, Size = size, GridPosition = new int2(x, y) };
 
         static BlockComponent Indicator(int x, int y) =>
-            new BlockComponent { Color = BlockColor.Rainbow, Size = BlockSize.Small, GridPosition = new int2(x, y), IsNextColorIndicator = true };
+            new BlockComponent { Color = BlockColor.All, Size = BlockSize.Small, GridPosition = new int2(x, y), IsNextColorIndicator = true };
 
         // CC-069: on Android 17 the app doesn't see files adb's shell user writes in its external folder, so an Android
         // player keeps the probe in its internal files folder (reached with run-as); everything else is unchanged.
@@ -55,19 +55,19 @@ namespace Gameplay.Tests
         {
             using var blocks = new NativeArray<BlockComponent>(new[]
             {
-                B(BlockColor.Red, BlockSize.Small, 2, 0),
-                B(BlockColor.Red, BlockSize.Small, 3, 0),
-                B(BlockColor.Green, BlockSize.Large, 0, 3),
+                B(BlockColor.PrimaryA, BlockSize.Small, 2, 0),
+                B(BlockColor.PrimaryA, BlockSize.Small, 3, 0),
+                B(BlockColor.MixBC, BlockSize.Large, 0, 3),
                 Indicator(1, 2)
             }, Allocator.Temp);
 
             Assert.AreEqual("Gl . . .|. i . .|. . . .|. . Rs Rs", DevStateProbe.FormatBoard(4, 4, blocks));
         }
 
-        [TestCase(BlockColor.Red, "iR")]
-        [TestCase(BlockColor.Yellow, "iY")]
-        [TestCase(BlockColor.Blue, "iB")]
-        [TestCase(BlockColor.Rainbow, "i")]
+        [TestCase(BlockColor.PrimaryA, "iR")]
+        [TestCase(BlockColor.PrimaryB, "iY")]
+        [TestCase(BlockColor.PrimaryC, "iB")]
+        [TestCase(BlockColor.All, "i")]
         [TestCase(BlockColor.None, "i")]
         public void CellToken_WritesADecidedIndicatorWithItsColour_AndAWildcardAsI(BlockColor color, string token)
         {
@@ -81,9 +81,9 @@ namespace Gameplay.Tests
         {
             using var blocks = new NativeArray<BlockComponent>(new[]
             {
-                B(BlockColor.Yellow, BlockSize.Medium, 0, 0),
-                B(BlockColor.Blue, BlockSize.Medium, 0, 0),
-                B(BlockColor.Blue, BlockSize.Medium, 5, 0)
+                B(BlockColor.PrimaryB, BlockSize.Medium, 0, 0),
+                B(BlockColor.PrimaryC, BlockSize.Medium, 0, 0),
+                B(BlockColor.PrimaryC, BlockSize.Medium, 5, 0)
             }, Allocator.Temp);
 
             Assert.AreEqual(". .|! .", DevStateProbe.FormatBoard(2, 2, blocks));
@@ -98,7 +98,7 @@ namespace Gameplay.Tests
             em.AddComponentData(em.CreateEntity(), new GameStateComponent { MoveCount = 3, WaitingForInput = true });
             em.AddComponentData(em.CreateEntity(), new ScoreComponent { TotalScore = 40 });
             em.AddComponentData(em.CreateEntity(), new GameModeComponent { Mode = GameMode.ColorMerge });
-            em.AddComponentData(em.CreateEntity(), B(BlockColor.Orange, BlockSize.Small, 3, 0));
+            em.AddComponentData(em.CreateEntity(), B(BlockColor.MixAB, BlockSize.Small, 3, 0));
 
             var game = DevStateProbe.CaptureGame(world);
 
@@ -129,7 +129,7 @@ namespace Gameplay.Tests
             var em = world.EntityManager;
             em.AddComponentData(em.CreateEntity(), new GridConfigComponent { Width = 2, Height = 2 });
             em.AddComponentData(em.CreateEntity(), new GameStateComponent { MoveCount = 1 });
-            em.AddComponentData(em.CreateEntity(), B(BlockColor.Red, BlockSize.Small, 0, 0));
+            em.AddComponentData(em.CreateEntity(), B(BlockColor.PrimaryA, BlockSize.Small, 0, 0));
             int entitiesBefore = em.UniversalQuery.CalculateEntityCount();
 
             DevStateProbe.CaptureGame(world);
@@ -140,7 +140,7 @@ namespace Gameplay.Tests
             using var blocks = em.CreateEntityQuery(typeof(BlockComponent));
             var block = blocks.GetSingleton<BlockComponent>();
             Assert.AreEqual(new int2(0, 0), block.GridPosition);
-            Assert.AreEqual(BlockColor.Red, block.Color);
+            Assert.AreEqual(BlockColor.PrimaryA, block.Color);
         }
 
         [Test]
@@ -175,9 +175,9 @@ namespace Gameplay.Tests
         {
             using var blocks = new NativeArray<BlockComponent>(new[]
             {
-                B(BlockColor.Red, BlockSize.Small, 0, 0),
+                B(BlockColor.PrimaryA, BlockSize.Small, 0, 0),
                 Indicator(1, 1),
-                B(BlockColor.Blue, BlockSize.Large, 9, 9)
+                B(BlockColor.PrimaryC, BlockSize.Large, 9, 9)
             }, Allocator.Temp);
 
             var cells = DevStateProbe.CellTokens(2, 2, blocks);
@@ -293,9 +293,9 @@ namespace Gameplay.Tests
 
         static NativeArray<BlockComponent> PurpleHeavyBoard() => new NativeArray<BlockComponent>(new[]
         {
-            B(BlockColor.Purple, BlockSize.Large, 0, 3), B(BlockColor.Purple, BlockSize.Large, 1, 3), B(BlockColor.Purple, BlockSize.Large, 2, 3),
-            B(BlockColor.Purple, BlockSize.Large, 0, 2), B(BlockColor.Purple, BlockSize.Large, 1, 2), B(BlockColor.Red, BlockSize.Small, 2, 2),
-            B(BlockColor.Blue, BlockSize.Medium, 0, 1)
+            B(BlockColor.MixAC, BlockSize.Large, 0, 3), B(BlockColor.MixAC, BlockSize.Large, 1, 3), B(BlockColor.MixAC, BlockSize.Large, 2, 3),
+            B(BlockColor.MixAC, BlockSize.Large, 0, 2), B(BlockColor.MixAC, BlockSize.Large, 1, 2), B(BlockColor.PrimaryA, BlockSize.Small, 2, 2),
+            B(BlockColor.PrimaryC, BlockSize.Medium, 0, 1)
         }, Allocator.Temp);
 
         [Test]
@@ -307,9 +307,9 @@ namespace Gameplay.Tests
             DevStateProbe.CaptureSpawn(game, GameRules.For(GameMode.AdvancedColorMerge, StepSettings.Default), 4, 4, blocks);
 
             Assert.AreEqual("Uniform", game.spawnPolicy);
-            Assert.AreEqual(1, game.spawnWeights.red);
-            Assert.AreEqual(1, game.spawnWeights.yellow);
-            Assert.AreEqual(1, game.spawnWeights.blue);
+            Assert.AreEqual(1, game.spawnWeights.primaryA);
+            Assert.AreEqual(1, game.spawnWeights.primaryB);
+            Assert.AreEqual(1, game.spawnWeights.primaryC);
             Assert.Greater(game.danger, 0);
             Assert.LessOrEqual(game.danger, 100);
         }
@@ -331,8 +331,8 @@ namespace Gameplay.Tests
             DevStateProbe.CaptureSpawn(game, rules, 4, 4, blocks);
 
             Assert.AreEqual("NeedBiased", game.spawnPolicy);
-            Assert.Greater(game.spawnWeights.yellow, game.spawnWeights.red);
-            Assert.Greater(game.spawnWeights.yellow, game.spawnWeights.blue);
+            Assert.Greater(game.spawnWeights.primaryB, game.spawnWeights.primaryA);
+            Assert.Greater(game.spawnWeights.primaryB, game.spawnWeights.primaryC);
             Object.DestroyImmediate(config);
             Object.DestroyImmediate(profile);
         }
@@ -344,7 +344,7 @@ namespace Gameplay.Tests
 
             Assert.AreEqual("", game.spawnPolicy);
             Assert.AreEqual(-1, game.danger);
-            Assert.AreEqual(0, game.spawnWeights.red + game.spawnWeights.yellow + game.spawnWeights.blue);
+            Assert.AreEqual(0, game.spawnWeights.primaryA + game.spawnWeights.primaryB + game.spawnWeights.primaryC);
         }
 
         [Test]
@@ -353,15 +353,15 @@ namespace Gameplay.Tests
             var state = new ProbeState();
             state.game.spawnPolicy = "NeedBiased";
             state.game.danger = 42;
-            state.game.spawnWeights = new ProbeWeights { red = 3, yellow = 5, blue = 7 };
+            state.game.spawnWeights = new ProbeWeights { primaryA = 3, primaryB = 5, primaryC = 7 };
 
             var back = JsonUtility.FromJson<ProbeState>(JsonUtility.ToJson(state));
 
             Assert.AreEqual("NeedBiased", back.game.spawnPolicy);
             Assert.AreEqual(42, back.game.danger);
-            Assert.AreEqual(3, back.game.spawnWeights.red);
-            Assert.AreEqual(5, back.game.spawnWeights.yellow);
-            Assert.AreEqual(7, back.game.spawnWeights.blue);
+            Assert.AreEqual(3, back.game.spawnWeights.primaryA);
+            Assert.AreEqual(5, back.game.spawnWeights.primaryB);
+            Assert.AreEqual(7, back.game.spawnWeights.primaryC);
             StringAssert.Contains("\"spawnWeights\"", JsonUtility.ToJson(state));
         }
     }

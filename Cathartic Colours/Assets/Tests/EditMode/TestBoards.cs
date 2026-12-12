@@ -152,8 +152,8 @@ namespace Simulation.Tests
             var board = new BoardState(width, height, allocator);
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
-                    board[x, y] = ((x + y) % 2 == 0) ? Block.Of(BlockColor.Red, BlockSize.Small)
-                                                     : Block.Of(BlockColor.Yellow, BlockSize.Small);
+                    board[x, y] = ((x + y) % 2 == 0) ? Block.Of(BlockColor.PrimaryA, BlockSize.Small)
+                                                     : Block.Of(BlockColor.PrimaryB, BlockSize.Small);
             return board;
         }
 
@@ -161,9 +161,9 @@ namespace Simulation.Tests
         {
             switch (roll)
             {
-                case 0: return BlockColor.Red;
-                case 1: return BlockColor.Yellow;
-                case 2: return BlockColor.Blue;
+                case 0: return BlockColor.PrimaryA;
+                case 1: return BlockColor.PrimaryB;
+                case 2: return BlockColor.PrimaryC;
                 default: throw new System.ArgumentOutOfRangeException(nameof(roll));
             }
         }

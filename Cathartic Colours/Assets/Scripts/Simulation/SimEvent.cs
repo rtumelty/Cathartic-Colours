@@ -22,7 +22,7 @@ namespace Simulation
         /// <summary>Moved: the new cell. Merged: the target cell. IndicatorResolved, IndicatorSpawned: the cell.</summary>
         public int2 Position;
 
-        /// <summary>Merged: result colour. IndicatorResolved: the colour it became. IndicatorSpawned: the decided colour, or Rainbow for a wildcard (CC-007).</summary>
+        /// <summary>Merged: result colour. IndicatorResolved: the colour it became. IndicatorSpawned: the decided colour, or All for a wildcard (CC-007).</summary>
         public BlockColor Color;
 
         /// <summary>Merged: result size.</summary>

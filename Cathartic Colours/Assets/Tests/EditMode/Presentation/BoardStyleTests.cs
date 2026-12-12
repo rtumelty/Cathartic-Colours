@@ -16,7 +16,7 @@ namespace Gameplay.Tests
 
         static readonly BlockColor[] BlockColours =
         {
-            BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow,
+            BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.PrimaryC, BlockColor.MixAB, BlockColor.MixAC, BlockColor.MixBC, BlockColor.All,
         };
 
         static BoardStyle Asset()
@@ -63,13 +63,13 @@ namespace Gameplay.Tests
                 var seen = new HashSet<TileShape>();
                 foreach (var colour in BlockColours)
                     Assert.IsTrue(seen.Add(style.ShapeFor(colour)), $"{colour}'s default shape is used twice");
-                Assert.AreEqual(TileShape.Circle, style.ShapeFor(BlockColor.Red));
-                Assert.AreEqual(TileShape.Triangle, style.ShapeFor(BlockColor.Yellow));
-                Assert.AreEqual(TileShape.Square, style.ShapeFor(BlockColor.Blue));
-                Assert.AreEqual(TileShape.Star, style.ShapeFor(BlockColor.Orange));
-                Assert.AreEqual(TileShape.Plus, style.ShapeFor(BlockColor.Purple));
-                Assert.AreEqual(TileShape.Diamond, style.ShapeFor(BlockColor.Green));
-                Assert.AreEqual(TileShape.Hexagon, style.ShapeFor(BlockColor.Rainbow));
+                Assert.AreEqual(TileShape.Circle, style.ShapeFor(BlockColor.PrimaryA));
+                Assert.AreEqual(TileShape.Triangle, style.ShapeFor(BlockColor.PrimaryB));
+                Assert.AreEqual(TileShape.Square, style.ShapeFor(BlockColor.PrimaryC));
+                Assert.AreEqual(TileShape.Star, style.ShapeFor(BlockColor.MixAB));
+                Assert.AreEqual(TileShape.Plus, style.ShapeFor(BlockColor.MixAC));
+                Assert.AreEqual(TileShape.Diamond, style.ShapeFor(BlockColor.MixBC));
+                Assert.AreEqual(TileShape.Hexagon, style.ShapeFor(BlockColor.All));
             }
             finally
             {

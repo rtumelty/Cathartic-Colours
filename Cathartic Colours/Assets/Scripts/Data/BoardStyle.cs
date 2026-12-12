@@ -83,20 +83,20 @@ namespace Data
         [Range(0f, 1f)] public float bloomScatter = 0.65f;
 
         [Header("Tile shapes (one per colour, so colours can be told apart without seeing colour)")]
-        [Tooltip("Shape of red tiles.")]
-        public TileShape redShape = TileShape.Circle;
-        [Tooltip("Shape of yellow tiles.")]
-        public TileShape yellowShape = TileShape.Triangle;
-        [Tooltip("Shape of blue tiles.")]
-        public TileShape blueShape = TileShape.Square;
-        [Tooltip("Shape of orange tiles.")]
-        public TileShape orangeShape = TileShape.Star;
-        [Tooltip("Shape of purple tiles.")]
-        public TileShape purpleShape = TileShape.Plus;
-        [Tooltip("Shape of green tiles.")]
-        public TileShape greenShape = TileShape.Diamond;
-        [Tooltip("Shape of rainbow tiles.")]
-        public TileShape rainbowShape = TileShape.Hexagon;
+        [Tooltip("Shape of PrimaryA tiles (value 1: red in paint and light).")]
+        public TileShape primaryAShape = TileShape.Circle;
+        [Tooltip("Shape of PrimaryB tiles (value 2: yellow in paint, green in light).")]
+        public TileShape primaryBShape = TileShape.Triangle;
+        [Tooltip("Shape of PrimaryC tiles (value 4: blue in paint and light).")]
+        public TileShape primaryCShape = TileShape.Square;
+        [Tooltip("Shape of MixAB tiles (value 3: orange in paint, yellow in light).")]
+        public TileShape mixABShape = TileShape.Star;
+        [Tooltip("Shape of MixAC tiles (value 5: purple in paint, magenta in light).")]
+        public TileShape mixACShape = TileShape.Plus;
+        [Tooltip("Shape of MixBC tiles (value 6: green in paint, cyan in light).")]
+        public TileShape mixBCShape = TileShape.Diamond;
+        [Tooltip("Shape of All tiles (value 7: the rainbow tile in both).")]
+        public TileShape allShape = TileShape.Hexagon;
 
         [Header("Tile mesh (built once per shape)")]
         [Tooltip("Thickness of a tile before the size's depth multiplier, relative to its width.")]
@@ -291,13 +291,13 @@ namespace Data
         /// <summary>The shape a block of this colour is drawn with.</summary>
         public TileShape ShapeFor(BlockColor color) => color switch
         {
-            BlockColor.Red => redShape,
-            BlockColor.Yellow => yellowShape,
-            BlockColor.Blue => blueShape,
-            BlockColor.Orange => orangeShape,
-            BlockColor.Purple => purpleShape,
-            BlockColor.Green => greenShape,
-            _ => rainbowShape,
+            BlockColor.PrimaryA => primaryAShape,
+            BlockColor.PrimaryB => primaryBShape,
+            BlockColor.PrimaryC => primaryCShape,
+            BlockColor.MixAB => mixABShape,
+            BlockColor.MixAC => mixACShape,
+            BlockColor.MixBC => mixBCShape,
+            _ => allShape,
         };
 
         /// <summary>How a tile of this size is drawn. <see cref="BlockSize.None"/> counts as Small.</summary>

@@ -23,38 +23,38 @@ namespace Simulation.Tests
 
         static readonly BlockColor[] AllColors =
         {
-            BlockColor.None, BlockColor.Red, BlockColor.Yellow, BlockColor.Orange,
-            BlockColor.Blue, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow
+            BlockColor.None, BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.MixAB,
+            BlockColor.PrimaryC, BlockColor.MixAC, BlockColor.MixBC, BlockColor.All
         };
 
         static readonly BlockSize[] AllSizes = { BlockSize.Small, BlockSize.Medium, BlockSize.Large };
 
         static bool IsPrimary(BlockColor c)
         {
-            return c == BlockColor.Red || c == BlockColor.Yellow || c == BlockColor.Blue;
+            return c == BlockColor.PrimaryA || c == BlockColor.PrimaryB || c == BlockColor.PrimaryC;
         }
 
         // Primary + primary -> secondary (spec: Red+Yellow=Orange, Red+Blue=Purple, Yellow+Blue=Green).
         static bool TryPrimaryPair(BlockColor a, BlockColor b, out BlockColor result)
         {
             result = BlockColor.None;
-            if (a == BlockColor.Red && b == BlockColor.Yellow || a == BlockColor.Yellow && b == BlockColor.Red) { result = BlockColor.Orange; return true; }
-            if (a == BlockColor.Red && b == BlockColor.Blue || a == BlockColor.Blue && b == BlockColor.Red) { result = BlockColor.Purple; return true; }
-            if (a == BlockColor.Yellow && b == BlockColor.Blue || a == BlockColor.Blue && b == BlockColor.Yellow) { result = BlockColor.Green; return true; }
+            if (a == BlockColor.PrimaryA && b == BlockColor.PrimaryB || a == BlockColor.PrimaryB && b == BlockColor.PrimaryA) { result = BlockColor.MixAB; return true; }
+            if (a == BlockColor.PrimaryA && b == BlockColor.PrimaryC || a == BlockColor.PrimaryC && b == BlockColor.PrimaryA) { result = BlockColor.MixAC; return true; }
+            if (a == BlockColor.PrimaryB && b == BlockColor.PrimaryC || a == BlockColor.PrimaryC && b == BlockColor.PrimaryB) { result = BlockColor.MixBC; return true; }
             return false;
         }
 
         // Secondary + the primary it lacks (spec: Orange+Blue, Purple+Yellow, Green+Red).
         static bool IsSecondaryWithMissingPrimary(BlockColor a, BlockColor b)
         {
-            return a == BlockColor.Orange && b == BlockColor.Blue || a == BlockColor.Blue && b == BlockColor.Orange
-                || a == BlockColor.Purple && b == BlockColor.Yellow || a == BlockColor.Yellow && b == BlockColor.Purple
-                || a == BlockColor.Green && b == BlockColor.Red || a == BlockColor.Red && b == BlockColor.Green;
+            return a == BlockColor.MixAB && b == BlockColor.PrimaryC || a == BlockColor.PrimaryC && b == BlockColor.MixAB
+                || a == BlockColor.MixAC && b == BlockColor.PrimaryB || a == BlockColor.PrimaryB && b == BlockColor.MixAC
+                || a == BlockColor.MixBC && b == BlockColor.PrimaryA || a == BlockColor.PrimaryA && b == BlockColor.MixBC;
         }
 
         static bool IsSecondary(BlockColor c)
         {
-            return c == BlockColor.Orange || c == BlockColor.Purple || c == BlockColor.Green;
+            return c == BlockColor.MixAB || c == BlockColor.MixAC || c == BlockColor.MixBC;
         }
 
         static BlockSize NextSize(BlockSize s)
@@ -80,14 +80,14 @@ namespace Simulation.Tests
         {
             if (m.IsIndicator || t.IsIndicator) return null;
             if (m.Color == BlockColor.None || t.Color == BlockColor.None) return null;
-            if (m.Color == BlockColor.Rainbow || t.Color == BlockColor.Rainbow) return null;
+            if (m.Color == BlockColor.All || t.Color == BlockColor.All) return null;
             if (m.Color == t.Color) return null;
 
             BlockColor combined;
             if (TryPrimaryPair(m.Color, t.Color, out combined))
                 return new ExpectedMerge { Color = combined, Size = m.Size, Tier = ScoreTier.Tier1, CheckColor = true, CheckSize = true };
             if (IsSecondaryWithMissingPrimary(m.Color, t.Color))
-                return new ExpectedMerge { Color = BlockColor.Rainbow, Tier = ScoreTier.Tier3, Destroys = true, CheckColor = true };
+                return new ExpectedMerge { Color = BlockColor.All, Tier = ScoreTier.Tier3, Destroys = true, CheckColor = true };
             return null; // two secondaries, or a secondary with a primary it already contains
         }
 
@@ -121,13 +121,13 @@ namespace Simulation.Tests
                 var large = largeMedium ? m : t;
                 var medium = largeMedium ? t : m;
                 if (IsSecondary(large.Color) && IsPrimary(medium.Color) && IsSecondaryWithMissingPrimary(large.Color, medium.Color))
-                    return new ExpectedMerge { Color = BlockColor.Rainbow, Size = BlockSize.Large, Tier = ScoreTier.Tier3, CheckColor = true, CheckSize = true };
+                    return new ExpectedMerge { Color = BlockColor.All, Size = BlockSize.Large, Tier = ScoreTier.Tier3, CheckColor = true, CheckSize = true };
                 return null;
             }
 
             // Large + Large: both Rainbow -> both destroyed, Tier4
             if (m.Size == BlockSize.Large && t.Size == BlockSize.Large
-                && m.Color == BlockColor.Rainbow && t.Color == BlockColor.Rainbow)
+                && m.Color == BlockColor.All && t.Color == BlockColor.All)
                 return new ExpectedMerge { Tier = ScoreTier.Tier4, Destroys = true };
 
             return null;
@@ -251,10 +251,10 @@ namespace Simulation.Tests
         public void Standard_TwoSmallSameColour_MergeToMedium_Tier1()
         {
             var rules = new StandardMergeRules();
-            var a = B(BlockColor.Red, BlockSize.Small);
+            var a = B(BlockColor.PrimaryA, BlockSize.Small);
             Assert.IsTrue(rules.CanMerge(a, a));
             var r = rules.Merge(a, a);
-            Assert.AreEqual(BlockColor.Red, r.Color);
+            Assert.AreEqual(BlockColor.PrimaryA, r.Color);
             Assert.AreEqual(BlockSize.Medium, r.Size);
             Assert.AreEqual(ScoreTier.Tier1, r.Tier);
             Assert.IsFalse(r.DestroysBoth);
@@ -264,9 +264,9 @@ namespace Simulation.Tests
         public void Standard_TwoMediumSameColour_MergeToLarge_Tier2()
         {
             var rules = new StandardMergeRules();
-            var a = B(BlockColor.Blue, BlockSize.Medium);
+            var a = B(BlockColor.PrimaryC, BlockSize.Medium);
             var r = rules.Merge(a, a);
-            Assert.AreEqual(BlockColor.Blue, r.Color);
+            Assert.AreEqual(BlockColor.PrimaryC, r.Color);
             Assert.AreEqual(BlockSize.Large, r.Size);
             Assert.AreEqual(ScoreTier.Tier2, r.Tier);
             Assert.IsFalse(r.DestroysBoth);
@@ -276,7 +276,7 @@ namespace Simulation.Tests
         public void Standard_TwoLargeSameColour_BothDestroyed_Tier3()
         {
             var rules = new StandardMergeRules();
-            var a = B(BlockColor.Yellow, BlockSize.Large);
+            var a = B(BlockColor.PrimaryB, BlockSize.Large);
             Assert.IsTrue(rules.CanMerge(a, a));
             var r = rules.Merge(a, a);
             Assert.IsTrue(r.DestroysBoth);
@@ -287,7 +287,7 @@ namespace Simulation.Tests
         public void Standard_SecondariesAndRainbow_MergeLikeAnyOtherColour()
         {
             var rules = new StandardMergeRules();
-            foreach (var colour in new[] { BlockColor.Orange, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow })
+            foreach (var colour in new[] { BlockColor.MixAB, BlockColor.MixAC, BlockColor.MixBC, BlockColor.All })
             {
                 var a = B(colour, BlockSize.Small);
                 Assert.IsTrue(rules.CanMerge(a, a), colour + " Small + Small should merge in Standard");
@@ -301,9 +301,9 @@ namespace Simulation.Tests
         public void Standard_DifferentColourOrDifferentSize_DoNotMerge()
         {
             var rules = new StandardMergeRules();
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Small), B(BlockColor.Yellow, BlockSize.Small)));
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Small), B(BlockColor.Red, BlockSize.Medium)));
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Large), B(BlockColor.Red, BlockSize.Medium)));
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Small), B(BlockColor.PrimaryB, BlockSize.Small)));
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Small), B(BlockColor.PrimaryA, BlockSize.Medium)));
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Large), B(BlockColor.PrimaryA, BlockSize.Medium)));
         }
 
         [Test]
@@ -314,8 +314,8 @@ namespace Simulation.Tests
                 var indicator = Block.Indicator;
                 foreach (var other in new[]
                 {
-                    Block.Indicator, B(BlockColor.Rainbow, BlockSize.Small), B(BlockColor.Red, BlockSize.Small),
-                    B(BlockColor.Blue, BlockSize.Medium), B(BlockColor.Rainbow, BlockSize.Large)
+                    Block.Indicator, B(BlockColor.All, BlockSize.Small), B(BlockColor.PrimaryA, BlockSize.Small),
+                    B(BlockColor.PrimaryC, BlockSize.Medium), B(BlockColor.All, BlockSize.Large)
                 })
                 {
                     Assert.IsFalse(GameRules.For(mode, StepSettings.Default).CanMerge(indicator, other), mode + ": indicator as mover vs " + TestBoards.Describe(other));
@@ -328,8 +328,8 @@ namespace Simulation.Tests
         public void ColorMerge_RedYellow_Orange_Tier1()
         {
             var rules = new ColorMergeRules();
-            var r = rules.Merge(B(BlockColor.Red, BlockSize.Small), B(BlockColor.Yellow, BlockSize.Small));
-            Assert.AreEqual(BlockColor.Orange, r.Color);
+            var r = rules.Merge(B(BlockColor.PrimaryA, BlockSize.Small), B(BlockColor.PrimaryB, BlockSize.Small));
+            Assert.AreEqual(BlockColor.MixAB, r.Color);
             Assert.AreEqual(ScoreTier.Tier1, r.Tier);
             Assert.IsFalse(r.DestroysBoth);
         }
@@ -338,10 +338,10 @@ namespace Simulation.Tests
         public void ColorMerge_OrangeBlue_BothDestroyed_RainbowParticle_Tier3()
         {
             var rules = new ColorMergeRules();
-            Assert.IsTrue(rules.CanMerge(B(BlockColor.Orange, BlockSize.Small), B(BlockColor.Blue, BlockSize.Small)));
-            var r = rules.Merge(B(BlockColor.Orange, BlockSize.Small), B(BlockColor.Blue, BlockSize.Small));
+            Assert.IsTrue(rules.CanMerge(B(BlockColor.MixAB, BlockSize.Small), B(BlockColor.PrimaryC, BlockSize.Small)));
+            var r = rules.Merge(B(BlockColor.MixAB, BlockSize.Small), B(BlockColor.PrimaryC, BlockSize.Small));
             Assert.IsTrue(r.DestroysBoth);
-            Assert.AreEqual(BlockColor.Rainbow, r.Color);
+            Assert.AreEqual(BlockColor.All, r.Color);
             Assert.AreEqual(ScoreTier.Tier3, r.Tier);
         }
 
@@ -349,8 +349,8 @@ namespace Simulation.Tests
         public void ColorMerge_IgnoresSize_AndResultSizeIsMoversSize()
         {
             var rules = new ColorMergeRules();
-            var smallRed = B(BlockColor.Red, BlockSize.Small);
-            var largeYellow = B(BlockColor.Yellow, BlockSize.Large);
+            var smallRed = B(BlockColor.PrimaryA, BlockSize.Small);
+            var largeYellow = B(BlockColor.PrimaryB, BlockSize.Large);
             Assert.IsTrue(rules.CanMerge(smallRed, largeYellow));
             Assert.IsTrue(rules.CanMerge(largeYellow, smallRed));
             Assert.AreEqual(BlockSize.Small, rules.Merge(smallRed, largeYellow).Size, "mover Small");
@@ -361,24 +361,24 @@ namespace Simulation.Tests
         public void ColorMerge_EqualColoursSecondariesAndRainbow_DoNotMerge()
         {
             var rules = new ColorMergeRules();
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Small), B(BlockColor.Red, BlockSize.Small)));
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Orange, BlockSize.Small), B(BlockColor.Purple, BlockSize.Small)), "two secondaries");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Orange, BlockSize.Small), B(BlockColor.Red, BlockSize.Small)), "secondary + primary it contains");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Rainbow, BlockSize.Small), B(BlockColor.Red, BlockSize.Small)), "Rainbow never merges");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Small), B(BlockColor.Rainbow, BlockSize.Small)), "Rainbow never merges");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Small), B(BlockColor.PrimaryA, BlockSize.Small)));
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.MixAB, BlockSize.Small), B(BlockColor.MixAC, BlockSize.Small)), "two secondaries");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.MixAB, BlockSize.Small), B(BlockColor.PrimaryA, BlockSize.Small)), "secondary + primary it contains");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.All, BlockSize.Small), B(BlockColor.PrimaryA, BlockSize.Small)), "Rainbow never merges");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Small), B(BlockColor.All, BlockSize.Small)), "Rainbow never merges");
         }
 
         [Test]
         public void Advanced_LargeSecondaryAndMediumPrimaryItLacks_MergeToRainbowLarge_BothOrders()
         {
             var rules = new AdvancedColorMergeRules();
-            var largePurple = B(BlockColor.Purple, BlockSize.Large);
-            var mediumYellow = B(BlockColor.Yellow, BlockSize.Medium);
+            var largePurple = B(BlockColor.MixAC, BlockSize.Large);
+            var mediumYellow = B(BlockColor.PrimaryB, BlockSize.Medium);
             foreach (var pair in new[] { (largePurple, mediumYellow), (mediumYellow, largePurple) })
             {
                 Assert.IsTrue(rules.CanMerge(pair.Item1, pair.Item2));
                 var r = rules.Merge(pair.Item1, pair.Item2);
-                Assert.AreEqual(BlockColor.Rainbow, r.Color);
+                Assert.AreEqual(BlockColor.All, r.Color);
                 Assert.AreEqual(BlockSize.Large, r.Size);
                 Assert.AreEqual(ScoreTier.Tier3, r.Tier);
                 Assert.IsFalse(r.DestroysBoth);
@@ -389,8 +389,8 @@ namespace Simulation.Tests
         public void Advanced_TwoDifferentMediumPrimaries_MergeToLargeSecondary_Tier2()
         {
             var rules = new AdvancedColorMergeRules();
-            var r = rules.Merge(B(BlockColor.Red, BlockSize.Medium), B(BlockColor.Blue, BlockSize.Medium));
-            Assert.AreEqual(BlockColor.Purple, r.Color);
+            var r = rules.Merge(B(BlockColor.PrimaryA, BlockSize.Medium), B(BlockColor.PrimaryC, BlockSize.Medium));
+            Assert.AreEqual(BlockColor.MixAC, r.Color);
             Assert.AreEqual(BlockSize.Large, r.Size);
             Assert.AreEqual(ScoreTier.Tier2, r.Tier);
         }
@@ -399,7 +399,7 @@ namespace Simulation.Tests
         public void Advanced_RainbowLargePair_BothDestroyed_Tier4()
         {
             var rules = new AdvancedColorMergeRules();
-            var w = B(BlockColor.Rainbow, BlockSize.Large);
+            var w = B(BlockColor.All, BlockSize.Large);
             Assert.IsTrue(rules.CanMerge(w, w));
             var r = rules.Merge(w, w);
             Assert.IsTrue(r.DestroysBoth);
@@ -410,24 +410,24 @@ namespace Simulation.Tests
         public void Advanced_DeadEnds_NeverMerge()
         {
             var rules = new AdvancedColorMergeRules();
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Medium), B(BlockColor.Red, BlockSize.Medium)), "same-colour Medium pair");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Small), B(BlockColor.Red, BlockSize.Medium)), "Small + Medium");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Medium), B(BlockColor.Red, BlockSize.Small)), "Medium + Small");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Red, BlockSize.Small), B(BlockColor.Yellow, BlockSize.Small)), "different Small colours");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Purple, BlockSize.Large), B(BlockColor.Red, BlockSize.Medium)), "Large secondary + Medium primary it already contains");
-            Assert.IsFalse(rules.CanMerge(B(BlockColor.Purple, BlockSize.Large), B(BlockColor.Purple, BlockSize.Large)), "two Large secondaries");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Medium), B(BlockColor.PrimaryA, BlockSize.Medium)), "same-colour Medium pair");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Small), B(BlockColor.PrimaryA, BlockSize.Medium)), "Small + Medium");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Medium), B(BlockColor.PrimaryA, BlockSize.Small)), "Medium + Small");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.PrimaryA, BlockSize.Small), B(BlockColor.PrimaryB, BlockSize.Small)), "different Small colours");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.MixAC, BlockSize.Large), B(BlockColor.PrimaryA, BlockSize.Medium)), "Large secondary + Medium primary it already contains");
+            Assert.IsFalse(rules.CanMerge(B(BlockColor.MixAC, BlockSize.Large), B(BlockColor.MixAC, BlockSize.Large)), "two Large secondaries");
         }
 
         [Test]
         public void GameRules_UnknownMode_BehavesAsStandard()
         {
             var unknown = (GameMode)99;
-            var a = B(BlockColor.Red, BlockSize.Small);
-            var g = B(BlockColor.Yellow, BlockSize.Small);
+            var a = B(BlockColor.PrimaryA, BlockSize.Small);
+            var g = B(BlockColor.PrimaryB, BlockSize.Small);
             Assert.IsTrue(GameRules.For(unknown, StepSettings.Default).CanMerge(a, a));
             Assert.IsFalse(GameRules.For(unknown, StepSettings.Default).CanMerge(a, g), "Colour merging is not a Standard rule");
             var r = GameRules.For(unknown, StepSettings.Default).MergeBlocks(a, a);
-            Assert.AreEqual(BlockColor.Red, r.Color);
+            Assert.AreEqual(BlockColor.PrimaryA, r.Color);
             Assert.AreEqual(BlockSize.Medium, r.Size);
             Assert.AreEqual(ScoreTier.Tier1, r.Tier);
         }

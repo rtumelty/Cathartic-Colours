@@ -20,7 +20,7 @@ namespace PlayModeTests
     {
         static readonly BlockColor[] Colours =
         {
-            BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow,
+            BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.PrimaryC, BlockColor.MixAB, BlockColor.MixAC, BlockColor.MixBC, BlockColor.All,
         };
 
         void AssertEveryBlockHasOneMatchingVisual(string when)
@@ -51,7 +51,7 @@ namespace PlayModeTests
                 if (block.IsNextColorIndicator)
                 {
                     // CC-007: the ping shows the incoming tile's shape and colour; a wildcard (Rainbow) stays neutral.
-                    bool neutral = block.Color == BlockColor.Rainbow || block.Color == BlockColor.None;
+                    bool neutral = block.Color == BlockColor.All || block.Color == BlockColor.None;
                     Assert.AreEqual(block.Color, visual.Colour, $"{label}: the indicator's colour.");
                     if (neutral)
                     {
@@ -136,7 +136,7 @@ namespace PlayModeTests
             foreach (var visual in PresentationRegistry.ActiveGameRenderer.TileVisuals.Values)
             {
                 if (visual.IsIndicator) continue;
-                float expected = visual.Colour == BlockColor.Rainbow ? 1f : 0f;
+                float expected = visual.Colour == BlockColor.All ? 1f : 0f;
                 string label = $"{visual.Colour} {visual.Size}";
                 Assert.AreEqual(expected, visual.TileProperty("_Rainbow"), $"{label}: the tile's _Rainbow.");
                 Assert.AreEqual(expected, visual.HaloProperty("_Rainbow"), $"{label}: the halo's _Rainbow.");
@@ -155,8 +155,8 @@ namespace PlayModeTests
 
             var renderer = PresentationRegistry.ActiveGameRenderer;
             var pool = renderer.TilePool;
-            var rainbow = renderer.TileVisuals.Values.First(v => !v.IsIndicator && v.Colour == BlockColor.Rainbow && v.Size == BlockSize.Large);
-            var red = renderer.TileVisuals.Values.First(v => !v.IsIndicator && v.Colour == BlockColor.Red && v.Size == BlockSize.Large);
+            var rainbow = renderer.TileVisuals.Values.First(v => !v.IsIndicator && v.Colour == BlockColor.All && v.Size == BlockSize.Large);
+            var red = renderer.TileVisuals.Values.First(v => !v.IsIndicator && v.Colour == BlockColor.PrimaryA && v.Size == BlockSize.Large);
 
             foreach (var visual in new[] { rainbow, red })
             {
@@ -185,10 +185,10 @@ namespace PlayModeTests
 
             var renderer = PresentationRegistry.ActiveGameRenderer;
             var indicator = renderer.TileVisuals.Values.Single(v => v.IsIndicator);
-            Assert.AreEqual(BlockColor.Rainbow, indicator.Colour, "The indicator is the wildcard (value 7).");
+            Assert.AreEqual(BlockColor.All, indicator.Colour, "The indicator is the wildcard (value 7).");
             Assert.IsNull(indicator.Shape, "No tile shape.");
             Assert.AreEqual(renderer.Style.pingColor, indicator.PingColour, "The neutral ping colour.");
-            Assert.IsTrue(TileVisualPool.IsNeutralPing(BlockColor.Rainbow));
+            Assert.IsTrue(TileVisualPool.IsNeutralPing(BlockColor.All));
         }
         [UnityTest]
         public IEnumerator AfterANewGameAndARestart_TheIndicatorIsDrawnAsThePingAndVisualsAreReused()

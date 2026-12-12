@@ -140,7 +140,7 @@ namespace Gameplay.Dev
     [Serializable]
     public class ProbeWeights
     {
-        public int red, yellow, blue;
+        public int primaryA, primaryB, primaryC;
     }
 
     [Serializable]
@@ -308,7 +308,7 @@ namespace Gameplay.Dev
             var dangerSettings = rules.Bias.HasCurves ? rules.Bias.Settings.Danger : DangerSettings.Default;
             game.danger = BoardDanger.Percent(rules, board, dangerSettings);
             var weights = SpawnColorPolicies.Weights(rules, board, cell);
-            game.spawnWeights = new ProbeWeights { red = weights.x, yellow = weights.y, blue = weights.z };
+            game.spawnWeights = new ProbeWeights { primaryA = weights.x, primaryB = weights.y, primaryC = weights.z };
             board.Dispose();
         }
 
@@ -469,7 +469,7 @@ namespace Gameplay.Dev
         {
             // "i" for a wildcard indicator, "iR", "iY", "iB" for a decided one (CC-007), as in the test plan's notation.
             if (block.IsNextColorIndicator)
-                return block.Color == BlockColor.Rainbow || block.Color == BlockColor.None ? "i" : "i" + ColorLetter(block.Color);
+                return block.Color == BlockColor.All || block.Color == BlockColor.None ? "i" : "i" + ColorLetter(block.Color);
             return ColorLetter(block.Color) + SizeLetter(block.Size);
         }
 
@@ -477,13 +477,13 @@ namespace Gameplay.Dev
         {
             switch (color)
             {
-                case BlockColor.Red: return "R";
-                case BlockColor.Yellow: return "Y";
-                case BlockColor.Orange: return "O";
-                case BlockColor.Blue: return "B";
-                case BlockColor.Purple: return "P";
-                case BlockColor.Green: return "G";
-                case BlockColor.Rainbow: return "A";
+                case BlockColor.PrimaryA: return "R";
+                case BlockColor.PrimaryB: return "Y";
+                case BlockColor.MixAB: return "O";
+                case BlockColor.PrimaryC: return "B";
+                case BlockColor.MixAC: return "P";
+                case BlockColor.MixBC: return "G";
+                case BlockColor.All: return "A";
                 default: return "?";
             }
         }

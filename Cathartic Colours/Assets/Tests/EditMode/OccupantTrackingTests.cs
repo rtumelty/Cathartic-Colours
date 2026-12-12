@@ -113,11 +113,11 @@ namespace Simulation.Tests
             try
             {
                 // Row 0: [. Rs Rs Rs] -> one merge at the wall, then a slide. Row 2: [. . Bl Bl] -> both cleared.
-                board[1, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-                board[2, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-                board[3, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-                board[2, 2] = Block.Of(BlockColor.Blue, BlockSize.Large);
-                board[3, 2] = Block.Of(BlockColor.Blue, BlockSize.Large);
+                board[1, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
+                board[2, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
+                board[3, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
+                board[2, 2] = Block.Of(BlockColor.PrimaryC, BlockSize.Large);
+                board[3, 2] = Block.Of(BlockColor.PrimaryC, BlockSize.Large);
                 board[3, 3] = Block.Indicator;
 
                 int next = 0;
@@ -164,10 +164,10 @@ namespace Simulation.Tests
             var events = new NativeList<SimEvent>(Allocator.Persistent);
             try
             {
-                board[0, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-                board[1, 0] = Block.Of(BlockColor.Yellow, BlockSize.Small);
-                board[0, 1] = Block.Of(BlockColor.Blue, BlockSize.Small);
-                board[1, 1] = Block.Of(BlockColor.Red, BlockSize.Medium);
+                board[0, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
+                board[1, 0] = Block.Of(BlockColor.PrimaryB, BlockSize.Small);
+                board[0, 1] = Block.Of(BlockColor.PrimaryC, BlockSize.Small);
+                board[1, 1] = Block.Of(BlockColor.PrimaryA, BlockSize.Medium);
                 Assert.IsTrue(BoardSimulation.IsGameOver(board, GameRules.For(GameMode.Standard, StepSettings.Default)), "test setup: board is game over");
 
                 var random = new Random(42u);
@@ -177,7 +177,7 @@ namespace Simulation.Tests
                 Assert.IsFalse(result.Accepted);
                 Assert.AreEqual(0, events.Length);
                 Assert.AreEqual(stateBefore, random.state);
-                Assert.AreEqual(Block.Of(BlockColor.Red, BlockSize.Medium), board[1, 1]);
+                Assert.AreEqual(Block.Of(BlockColor.PrimaryA, BlockSize.Medium), board[1, 1]);
             }
             finally
             {

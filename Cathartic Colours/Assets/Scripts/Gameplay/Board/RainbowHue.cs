@@ -14,7 +14,7 @@ namespace Gameplay.Board
         /// clear). Never <see cref="BlockColor.None"/>: a clear's merge colour is None, and the renderer maps it to Rainbow
         /// before asking. A wildcard indicator is not a rainbow either; it stays the neutral ping.
         /// </summary>
-        public static bool IsRainbow(BlockColor colour) => colour == BlockColor.Rainbow;
+        public static bool IsRainbow(BlockColor colour) => colour == BlockColor.All;
 
         /// <summary>
         /// The colour of particle <paramref name="index"/> of <paramref name="count"/>: fully saturated, bright, with

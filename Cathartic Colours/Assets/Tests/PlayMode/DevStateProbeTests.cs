@@ -73,8 +73,8 @@ namespace PlayModeTests
                 Assert.IsTrue(game.present);
                 Assert.AreEqual("NeedBiased", game.spawnPolicy);
                 Assert.Greater(game.danger, 0, "Danger");
-                Assert.Greater(game.spawnWeights.yellow, game.spawnWeights.red, "Yellow over Red: " + JsonUtility.ToJson(game.spawnWeights));
-                Assert.Greater(game.spawnWeights.yellow, game.spawnWeights.blue, "Yellow over Blue: " + JsonUtility.ToJson(game.spawnWeights));
+                Assert.Greater(game.spawnWeights.primaryB, game.spawnWeights.primaryA, "Yellow over Red: " + JsonUtility.ToJson(game.spawnWeights));
+                Assert.Greater(game.spawnWeights.primaryB, game.spawnWeights.primaryC, "Yellow over Blue: " + JsonUtility.ToJson(game.spawnWeights));
             }
             finally
             {
@@ -93,9 +93,9 @@ namespace PlayModeTests
             var game = DevStateProbe.Capture("spawn-uniform").game;
 
             Assert.AreEqual("Uniform", game.spawnPolicy);
-            Assert.AreEqual(1, game.spawnWeights.red);
-            Assert.AreEqual(1, game.spawnWeights.yellow);
-            Assert.AreEqual(1, game.spawnWeights.blue);
+            Assert.AreEqual(1, game.spawnWeights.primaryA);
+            Assert.AreEqual(1, game.spawnWeights.primaryB);
+            Assert.AreEqual(1, game.spawnWeights.primaryC);
         }
 
         // CC-035.6: Advanced Color Merge ships with a need-biased profile on Default.asset, so a resumed game uses it.

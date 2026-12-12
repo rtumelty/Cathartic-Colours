@@ -523,8 +523,8 @@ namespace ECS.Tests
             Assert.IsNotNull(saveData);
             var expected = new[]
             {
-                BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange,
-                BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow, BlockColor.Rainbow,
+                BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.PrimaryC, BlockColor.MixAB,
+                BlockColor.MixAC, BlockColor.MixBC, BlockColor.All, BlockColor.All,
             };
             Assert.AreEqual(expected.Length, saveData.blocks.Length);
             for (int i = 0; i < expected.Length; i++)
@@ -535,7 +535,7 @@ namespace ECS.Tests
         [Test]
         public void ASave_WritesColoursAsNumbers_NotNames()
         {
-            string json = JsonUtility.ToJson(new SavedBlock { color = BlockColor.Yellow, size = BlockSize.Small });
+            string json = JsonUtility.ToJson(new SavedBlock { color = BlockColor.PrimaryB, size = BlockSize.Small });
 
             StringAssert.Contains("\"color\":2", json);
             StringAssert.DoesNotContain("Yellow", json);
@@ -1244,7 +1244,7 @@ namespace ECS.Tests
                 gridHeight = 4,
                 blocks = new[]
                 {
-                    new SavedBlock { color = BlockColor.Red, size = BlockSize.Small, gridX = 40, gridY = -3 }
+                    new SavedBlock { color = BlockColor.PrimaryA, size = BlockSize.Small, gridX = 40, gridY = -3 }
                 }
             };
             var resumed = CreateFreshWorldForResume();
@@ -1288,7 +1288,7 @@ namespace ECS.Tests
             var game = CreateWorld(GameMode.Standard, "Rs . . .|. . . .|. . . .|. . . .");
             game.MoveAndSave(BoardStepTestWorld.Right);
             var before = IndicatorIn(game);
-            Assert.That(before.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue),
+            Assert.That(before.Color, Is.EqualTo(BlockColor.PrimaryA).Or.EqualTo(BlockColor.PrimaryB).Or.EqualTo(BlockColor.PrimaryC),
                 "precondition: the spawned indicator is decided");
 
             var resumed = Resume();
@@ -1319,7 +1319,7 @@ namespace ECS.Tests
                 randomState = savedState,
                 blocks = new[]
                 {
-                    new SavedBlock { color = BlockColor.Rainbow, size = BlockSize.Small, gridX = 1, gridY = 1, isNextColorIndicator = true }
+                    new SavedBlock { color = BlockColor.All, size = BlockSize.Small, gridX = 1, gridY = 1, isNextColorIndicator = true }
                 }
             };
             var resumed = CreateWorld(GameMode.Standard, ". . . .|. . . .|. . . .|. . . .", spawnEnabled: false, seed: 1u);
@@ -1327,14 +1327,14 @@ namespace ECS.Tests
             SaveGameManager.RestoreWorldState(saveData);
 
             var indicator = IndicatorIn(resumed);
-            Assert.AreEqual(BlockColor.Rainbow, indicator.Color, "loaded as saved");
+            Assert.AreEqual(BlockColor.All, indicator.Color, "loaded as saved");
             Assert.IsTrue(indicator.ToSimulationBlock().IsWildcardIndicator);
 
             resumed.Update();
 
             var expected = new Unity.Mathematics.Random { state = savedState };
             int roll = expected.NextInt(0, 3);
-            var colour = roll == 0 ? BlockColor.Red : roll == 1 ? BlockColor.Yellow : BlockColor.Blue;
+            var colour = roll == 0 ? BlockColor.PrimaryA : roll == 1 ? BlockColor.PrimaryB : BlockColor.PrimaryC;
             var resolved = resumed.BlockOf(resumed.EntityAt(1, 1));
             Assert.IsFalse(resolved.IsNextColorIndicator);
             Assert.AreEqual(colour, resolved.Color, "the colour from the first draw after the saved state");

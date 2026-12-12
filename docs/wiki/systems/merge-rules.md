@@ -24,7 +24,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`). Coord
 ## How it works
 
 ### Data model
-- `BlockColor` values: None 0, Red 1, Yellow 2, Orange 3, Blue 4, Purple 5, Green 6, Rainbow 7. Primaries are Red/Yellow/Blue (single bit); secondaries are Orange (R+Y), Purple (R+B), Green (Y+B); Rainbow is all three bits (`Assets/Scripts/Simulation/BlockColor.cs`). The names are paint names since CC-075 ([ADR-012](../decisions/ADR-012-paint-colour-names.md)); the numbers, and so the rules, saves and recorded games, didn't change. Before CC-075 the same numbers were Red, Green, Blue, Yellow, Magenta, Cyan and White.
+- `BlockColor` values: None 0, PrimaryA 1, PrimaryB 2, MixAB 3, PrimaryC 4, MixAC 5, MixBC 6, All 7 (`Assets/Scripts/Simulation/BlockColor.cs`). Primaries are single bits; a mix is the OR of two (MixAB = A+B, and so on); All is all three bits. The names are neutral since CC-075.3 ([ADR-013](../decisions/ADR-013-palette-maps.md)): a palette map names and colours each value on screen. Paint (the default): Red, Yellow, Blue, Orange, Purple, Green, Rainbow. Light: Red, Green, Blue, Yellow, Magenta, Cyan, Rainbow. The numbers, and so the rules, saves and recorded games, never changed (CC-075.1 had named them after paint, before that after light). Test notation keeps the paint letters `R Y B O P G A`.
 - `BlockSize`: None 0, Small 1, Medium 2, Large 3.
 - A block (`Simulation.Block`) has `Color`, `Size` and `IsIndicator` (the placeholder for the next spawn); an empty cell has `Size` `None`. Its cell is its index in `BoardState`. The ECS `BlockComponent` holds the same data plus `GridPosition`, with the flag named `IsNextColorIndicator`. All three rule structs refuse to merge any indicator block.
 

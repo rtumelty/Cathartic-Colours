@@ -196,3 +196,8 @@ Folded into the test plan in CC-075.4.
   - **Shockwave colour isn't tested:** the animator exposes only the number of rings, not their colour. The code path is two small helpers in `GameRenderer`; you judge the ring on the phone (MANUAL 2).
   - **Standard clears unchanged:** Standard's Large + Large clear reports the tiles' own colour, so only Color Merge's clear and Advanced Color Merge's Rainbow + Rainbow clear take the rainbow particles and the near-white ring.
   - **Worker:** Sonnet wrote the code and tests as routed. It stopped twice before its PlayMode run finished; the primary model reviewed every change and checked the results itself.
+- **CC-075.3 (amended plan, minor specifics):**
+  - One-pass, value-keyed script (`BlockColor.<paint name>` to the neutral name, and the `BoardStyle` shape fields in code and in `DefaultBoardStyle.asset`): 406 enum references and 21 shape-field uses. Notation letters untouched.
+  - Also renamed: the state probe's spawn weights (`red`, `yellow`, `blue` to `primaryA`, `primaryB`, `primaryC`), with the EditMode and PlayMode probe tests; comments in the rules (`Simulation`) that named paint colours or Rainbow for value 7. Presentation comments still say Rainbow for the look of value 7, which is the same in every palette.
+  - Test locals and fixture names that describe a board in paint letters (`smallRed`, `PurpleBoard`) stay: the notation is paint.
+  - Help text is unchanged until CC-075.5.

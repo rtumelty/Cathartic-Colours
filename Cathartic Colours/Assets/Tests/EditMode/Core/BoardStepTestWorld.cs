@@ -278,13 +278,13 @@ namespace ECS.Tests
         {
             switch (c)
             {
-                case 'R': return BlockColor.Red;
-                case 'Y': return BlockColor.Yellow;
-                case 'B': return BlockColor.Blue;
-                case 'O': return BlockColor.Orange;
-                case 'P': return BlockColor.Purple;
-                case 'G': return BlockColor.Green;
-                case 'A': return BlockColor.Rainbow;
+                case 'R': return BlockColor.PrimaryA;
+                case 'Y': return BlockColor.PrimaryB;
+                case 'B': return BlockColor.PrimaryC;
+                case 'O': return BlockColor.MixAB;
+                case 'P': return BlockColor.MixAC;
+                case 'G': return BlockColor.MixBC;
+                case 'A': return BlockColor.All;
                 default: throw new ArgumentException("Unknown colour letter '" + c + "'");
             }
         }

@@ -41,7 +41,7 @@ public class PointsParticleSpawner : MonoBehaviour
         // A clear (Advanced Color Merge Rainbow Large + Rainbow Large) has result colour None, which the colour
         // profile maps to transparent. The cleared blocks were Rainbow, so use that.
         if (blockColor == BlockColor.None)
-            blockColor = BlockColor.Rainbow;
+            blockColor = BlockColor.All;
 
         ParticleSystem.EmitParams emitParams = new ParticleSystem.EmitParams();
         emitParams.position = worldPosition;

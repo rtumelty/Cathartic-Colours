@@ -23,7 +23,7 @@ namespace Simulation.Tests
                     var block = run.Board[1, 0];
                     Assert.IsFalse(block.IsIndicator, "seed " + seed + ": indicator flag must be cleared");
                     Assert.AreEqual(BlockSize.Small, block.Size, "seed " + seed);
-                    CollectionAssert.Contains(new[] { BlockColor.Red, BlockColor.Yellow, BlockColor.Blue }, block.Color, "seed " + seed);
+                    CollectionAssert.Contains(new[] { BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.PrimaryC }, block.Color, "seed " + seed);
                     Assert.AreEqual(0, TestBoards.CountIndicators(run.Board), "seed " + seed + ": no indicator remains (spawning off)");
                 }
             }
@@ -41,7 +41,7 @@ namespace Simulation.Tests
                 using (var run = StepRun.Execute(GameMode.Standard, "Rs . .|. i .", TestBoards.Right, TestBoards.NoSpawn, seed))
                     seen.Add(run.Board[1, 0].Color);
             }
-            CollectionAssert.AreEquivalent(new[] { BlockColor.Red, BlockColor.Yellow, BlockColor.Blue }, seen);
+            CollectionAssert.AreEquivalent(new[] { BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.PrimaryC }, seen);
         }
 
         [Test]
@@ -295,7 +295,7 @@ namespace Simulation.Tests
                 Assert.AreEqual(expected.state, run.Random.state, "one draw, for the wildcard only");
                 var resolved = run.Of(SimEventType.IndicatorResolved);
                 Assert.AreEqual(3, resolved.Count);
-                Assert.AreEqual(new[] { BlockColor.Yellow, wildcard, BlockColor.Blue },
+                Assert.AreEqual(new[] { BlockColor.PrimaryB, wildcard, BlockColor.PrimaryC },
                     new[] { resolved[0].Color, resolved[1].Color, resolved[2].Color });
             }
         }

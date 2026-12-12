@@ -152,7 +152,7 @@ namespace Simulation.Tests
 
                     Assert.IsFalse(failed);
                     Assert.AreEqual(Block.Indicator, b[replay.Cell], "a Rainbow wildcard lands on the replayed cell");
-                    Assert.AreEqual(BlockColor.Rainbow, events[0].Color, "the wildcard spawn event is Rainbow, as before CC-007");
+                    Assert.AreEqual(BlockColor.All, events[0].Color, "the wildcard spawn event is Rainbow, as before CC-007");
                     Assert.AreEqual(replay.FinalState, random.state, "exactly one draw");
                     Assert.AreEqual(1, events.Length);
                     Assert.AreEqual(SimEventType.IndicatorSpawned, events[0].Type);
@@ -332,7 +332,7 @@ namespace Simulation.Tests
                     events.Dispose();
                 }
             }
-            CollectionAssert.AreEquivalent(new[] { BlockColor.Red, BlockColor.Yellow, BlockColor.Blue }, seen);
+            CollectionAssert.AreEquivalent(new[] { BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.PrimaryC }, seen);
         }
 
         [TestCase(SpawnRuleKind.PreviewedPrimary)]
@@ -393,7 +393,7 @@ namespace Simulation.Tests
         public void TierPointsScoring_ScoresTheTiersPoints(ScoreTier tier, int points)
         {
             var tierPoints = new TierPoints { Tier1 = 3, Tier2 = 5, Tier3 = 7, Tier4 = 9 };
-            var merge = new MergeResult(BlockColor.Red, BlockSize.Medium, tier);
+            var merge = new MergeResult(BlockColor.PrimaryA, BlockSize.Medium, tier);
 
             Assert.AreEqual(points, new TierPointsScoring(tierPoints).PointsFor(merge));
 

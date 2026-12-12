@@ -20,7 +20,7 @@ namespace Simulation.Tests
         const string CentreIndicator3x3 = ". . .|. i .|Rs . .";
 
         static int ColourIndex(Block b) =>
-            b.Color == BlockColor.Red ? 0 : b.Color == BlockColor.Yellow ? 1 : 2;
+            b.Color == BlockColor.PrimaryA ? 0 : b.Color == BlockColor.PrimaryB ? 1 : 2;
 
         // ------------------------------------------------------------------ CC-020
 

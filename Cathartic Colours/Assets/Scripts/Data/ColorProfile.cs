@@ -27,13 +27,13 @@ namespace Data
         [SerializeField] private BlockColorMapping[] colorMappings = new BlockColorMapping[]
         {
             new BlockColorMapping { blockColor = BlockColor.None, renderColor = Color.clear },
-            new BlockColorMapping { blockColor = BlockColor.Red, renderColor = Color.red },
-            new BlockColorMapping { blockColor = BlockColor.Yellow, renderColor = Color.green },
-            new BlockColorMapping { blockColor = BlockColor.Blue, renderColor = Color.blue },
-            new BlockColorMapping { blockColor = BlockColor.Orange, renderColor = Color.yellow },
-            new BlockColorMapping { blockColor = BlockColor.Purple, renderColor = Color.magenta },
-            new BlockColorMapping { blockColor = BlockColor.Green, renderColor = Color.cyan },
-            new BlockColorMapping { blockColor = BlockColor.Rainbow, renderColor = Color.white }
+            new BlockColorMapping { blockColor = BlockColor.PrimaryA, renderColor = Color.red },
+            new BlockColorMapping { blockColor = BlockColor.PrimaryB, renderColor = Color.green },
+            new BlockColorMapping { blockColor = BlockColor.PrimaryC, renderColor = Color.blue },
+            new BlockColorMapping { blockColor = BlockColor.MixAB, renderColor = Color.yellow },
+            new BlockColorMapping { blockColor = BlockColor.MixAC, renderColor = Color.magenta },
+            new BlockColorMapping { blockColor = BlockColor.MixBC, renderColor = Color.cyan },
+            new BlockColorMapping { blockColor = BlockColor.All, renderColor = Color.white }
         };
         
         /// <summary>

@@ -419,7 +419,7 @@ namespace Simulation.Tests
                 var e = merged[0];
                 Assert.AreEqual(new int2(2, 0), e.From);
                 Assert.AreEqual(new int2(3, 0), e.Position);
-                Assert.AreEqual(BlockColor.Rainbow, e.Color);
+                Assert.AreEqual(BlockColor.All, e.Color);
                 Assert.AreEqual(BlockSize.Large, e.Size);
                 Assert.AreEqual(BlockSize.Large, e.MoverSize, "the mover was the Large Purple");
                 Assert.AreEqual(ScoreTier.Tier3, e.Tier);
@@ -436,7 +436,7 @@ namespace Simulation.Tests
                 var merged = run.Of(SimEventType.Merged);
                 Assert.AreEqual(1, merged.Count);
                 Assert.AreEqual(BlockSize.Large, merged[0].MoverSize);
-                Assert.AreEqual(BlockColor.Orange, merged[0].Color);
+                Assert.AreEqual(BlockColor.MixAB, merged[0].Color);
                 Assert.AreEqual(BlockSize.Large, merged[0].Size, "result size is the mover's size");
                 TestBoards.AssertBoard(". . . Ol", run.Board);
             }

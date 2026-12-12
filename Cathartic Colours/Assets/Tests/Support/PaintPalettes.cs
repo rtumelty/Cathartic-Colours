@@ -15,7 +15,7 @@ namespace TestSupport
         /// <summary>The six colours that are compared (Rainbow is drawn by a shader; None is empty).</summary>
         public static readonly BlockColor[] Compared =
         {
-            BlockColor.Red, BlockColor.Yellow, BlockColor.Orange, BlockColor.Blue, BlockColor.Purple, BlockColor.Green
+            BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.MixAB, BlockColor.PrimaryC, BlockColor.MixAC, BlockColor.MixBC
         };
 
         public sealed class Candidate
@@ -29,8 +29,8 @@ namespace TestSupport
         static Dictionary<BlockColor, Color> Make(Color red, Color yellow, Color orange, Color blue, Color purple, Color green) =>
             new Dictionary<BlockColor, Color>
             {
-                { BlockColor.Red, red }, { BlockColor.Yellow, yellow }, { BlockColor.Orange, orange },
-                { BlockColor.Blue, blue }, { BlockColor.Purple, purple }, { BlockColor.Green, green }
+                { BlockColor.PrimaryA, red }, { BlockColor.PrimaryB, yellow }, { BlockColor.MixAB, orange },
+                { BlockColor.PrimaryC, blue }, { BlockColor.MixAC, purple }, { BlockColor.MixBC, green }
             };
 
         static Color C(float r, float g, float b) => new Color(r, g, b, 1f);

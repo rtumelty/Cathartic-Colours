@@ -122,8 +122,8 @@ namespace Simulation.Tests
             var board = new BoardState(RecordedGames.BoardSize, RecordedGames.BoardSize, Allocator.Temp);
             try
             {
-                board[4, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-                board[5, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
+                board[4, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
+                board[5, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
                 var result = RecordedGames.StepOnce(GameMode.Standard, ref board, new int2(1, 0), RecordedSpawn.WildcardOff, ref random, events);
                 Assert.IsTrue(result.Accepted);
                 int merges = 0;

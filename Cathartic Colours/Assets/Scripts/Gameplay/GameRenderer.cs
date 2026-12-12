@@ -801,7 +801,7 @@ namespace Gameplay
                 bool heavy = MergeJuice.IsHeavy(tier, boardStyle.juiceHeavyFromTier);
                 float strength = MergeJuice.Strength(tier);
                 Vector3 centre = CellCentre(merge.To.x, merge.To.y);
-                BlockColor blockColour = merge.Colour == BlockColor.None ? BlockColor.Rainbow : merge.Colour; // a clear has no result colour
+                BlockColor blockColour = merge.Colour == BlockColor.None ? BlockColor.All : merge.Colour; // a clear has no result colour
 
                 if (boardStyle.rippleEnabled)
                 {
@@ -1087,7 +1087,7 @@ namespace Gameplay
             for (int i = 0; i < pendingMerges.Count; i++)
             {
                 if (pendingMerges[i].To != target.Cell) continue;
-                BlockColor effect = pendingMerges[i].Colour == BlockColor.None ? BlockColor.Rainbow : pendingMerges[i].Colour;
+                BlockColor effect = pendingMerges[i].Colour == BlockColor.None ? BlockColor.All : pendingMerges[i].Colour;
                 return RainbowHue.IsRainbow(effect) ? boardStyle.rainbowRingColor : target.AppliedColour;
             }
             return target.AppliedColour;
@@ -1101,12 +1101,12 @@ namespace Gameplay
 
             return blockColor switch
             {
-                BlockColor.Red => Color.red,
-                BlockColor.Yellow => Color.green,
-                BlockColor.Blue => Color.blue,
-                BlockColor.Orange => Color.yellow,
-                BlockColor.Green => Color.cyan,
-                BlockColor.Purple => Color.magenta,
+                BlockColor.PrimaryA => Color.red,
+                BlockColor.PrimaryB => Color.green,
+                BlockColor.PrimaryC => Color.blue,
+                BlockColor.MixAB => Color.yellow,
+                BlockColor.MixBC => Color.cyan,
+                BlockColor.MixAC => Color.magenta,
                 _ => Color.white
             };
         }

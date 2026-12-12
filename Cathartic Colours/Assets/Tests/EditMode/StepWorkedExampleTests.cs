@@ -101,7 +101,7 @@ namespace Simulation.Tests
                 Assert.AreEqual(1, merged.Count);
                 Assert.AreEqual(new int2(2, 0), merged[0].From, "mover's cell before the move");
                 Assert.AreEqual(new int2(3, 0), merged[0].Position, "target cell");
-                Assert.AreEqual(BlockColor.Red, merged[0].Color);
+                Assert.AreEqual(BlockColor.PrimaryA, merged[0].Color);
                 Assert.AreEqual(BlockSize.Medium, merged[0].Size);
                 Assert.AreEqual(BlockSize.Small, merged[0].MoverSize);
                 Assert.IsFalse(merged[0].DestroysBoth);

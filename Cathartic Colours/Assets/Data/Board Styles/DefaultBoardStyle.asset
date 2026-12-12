@@ -29,13 +29,13 @@ MonoBehaviour:
   bloomIntensity: 0.8
   bloomThreshold: 1
   bloomScatter: 0.65
-  redShape: 0
-  yellowShape: 1
-  blueShape: 2
-  orangeShape: 3
-  purpleShape: 4
-  greenShape: 5
-  rainbowShape: 6
+  primaryAShape: 0
+  primaryBShape: 1
+  primaryCShape: 2
+  mixABShape: 3
+  mixACShape: 4
+  mixBCShape: 5
+  allShape: 6
   tileDepth: 0.2
   tileBevel: 0.075
   tileSpecular: 0.9

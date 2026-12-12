@@ -71,7 +71,7 @@ namespace Gameplay.Tests
             m.Squash = new Tween(0.12f, 0.12f, Ease.Linear);
             m.HasPendingLook = true;
             m.PendingAt = 0.12f;
-            m.PendingColour = BlockColor.Red;
+            m.PendingColour = BlockColor.PrimaryA;
             m.PendingSize = BlockSize.Medium;
             m.ScaleFrom = 0.52f / 0.70f;
             m.Scale = new Tween(0.12f, 0.2f, Ease.OutBack);

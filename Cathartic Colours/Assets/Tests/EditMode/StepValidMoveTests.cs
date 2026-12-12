@@ -154,9 +154,9 @@ namespace Simulation.Tests
             for (int i = 0; i < width * height; i++)
             {
                 if (i == indicatorAt)
-                    board.Cells[i] = Block.IndicatorOf(BlockColor.Red);
+                    board.Cells[i] = Block.IndicatorOf(BlockColor.PrimaryA);
                 else if ((mask & (1 << i)) != 0)
-                    board.Cells[i] = Block.Of(BlockColor.Red, BlockSize.Small);
+                    board.Cells[i] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
             }
             return board;
         }
@@ -182,7 +182,7 @@ namespace Simulation.Tests
 
                 Assert.IsTrue(result.Accepted);
                 Assert.IsFalse(result.InvalidMove);
-                Assert.AreEqual(BlockColor.Yellow, board[1, 0].Color);
+                Assert.AreEqual(BlockColor.PrimaryB, board[1, 0].Color);
                 Assert.AreEqual(BlockSize.Small, board[1, 0].Size);
                 Assert.IsFalse(board[1, 0].IsIndicator);
                 Assert.IsTrue(board[cell].IsIndicator, "the next indicator is placed, so the next spawn is previewed");

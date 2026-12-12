@@ -1,6 +1,6 @@
 namespace Simulation
 {
-    /// <summary>Colour helpers. Primaries are single bits (Red 1, Yellow 2, Blue 4); secondaries are two bits; Rainbow is all three.</summary>
+    /// <summary>Colour helpers. Primaries are single bits (PrimaryA 1, PrimaryB 2, PrimaryC 4); mixes are two bits; All is all three.</summary>
     public static class ColorBits
     {
         public static bool IsPrimary(BlockColor color)

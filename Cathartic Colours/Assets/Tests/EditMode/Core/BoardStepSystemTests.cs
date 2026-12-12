@@ -69,7 +69,7 @@ namespace ECS.Tests
             Assert.AreEqual(1, w.BlockCount);
             Assert.AreEqual(block, w.EntityAt(2, 0), "the block keeps its entity when it slides");
             Assert.AreEqual(new Unity.Mathematics.int2(2, 0), w.BlockOf(block).GridPosition);
-            Assert.AreEqual(BlockColor.Red, w.BlockOf(block).Color);
+            Assert.AreEqual(BlockColor.PrimaryA, w.BlockOf(block).Color);
             Assert.AreEqual(BlockSize.Small, w.BlockOf(block).Size);
         }
 
@@ -91,10 +91,10 @@ namespace ECS.Tests
 
             Assert.AreEqual(mergedInto, w.EntityAt(3, 0), "the block merged into keeps its entity");
             Assert.AreEqual(BlockSize.Medium, w.BlockOf(mergedInto).Size, "and takes the merge result");
-            Assert.AreEqual(BlockColor.Red, w.BlockOf(mergedInto).Color);
+            Assert.AreEqual(BlockColor.PrimaryA, w.BlockOf(mergedInto).Color);
 
             Assert.AreEqual(slid, w.EntityAt(2, 0), "the block that slid into the gap keeps its entity");
-            Assert.AreEqual(BlockColor.Yellow, w.BlockOf(slid).Color);
+            Assert.AreEqual(BlockColor.PrimaryB, w.BlockOf(slid).Color);
             Assert.AreEqual(Entity.Null, w.EntityAt(1, 0));
         }
 
@@ -129,7 +129,7 @@ namespace ECS.Tests
             var resolved = w.BlockOf(oldIndicator);
             Assert.IsFalse(resolved.IsNextColorIndicator, "the resolved indicator is a normal block");
             Assert.AreEqual(BlockSize.Small, resolved.Size);
-            Assert.That(resolved.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue));
+            Assert.That(resolved.Color, Is.EqualTo(BlockColor.PrimaryA).Or.EqualTo(BlockColor.PrimaryB).Or.EqualTo(BlockColor.PrimaryC));
 
             // The slider keeps its entity.
             Assert.AreEqual(slider, w.EntityAt(1, 0));
@@ -142,7 +142,7 @@ namespace ECS.Tests
                     continue;
                 Assert.AreNotEqual(oldIndicator, entity, "the new indicator is a new entity");
                 Assert.AreNotEqual(slider, entity);
-                Assert.That(block.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue));
+                Assert.That(block.Color, Is.EqualTo(BlockColor.PrimaryA).Or.EqualTo(BlockColor.PrimaryB).Or.EqualTo(BlockColor.PrimaryC));
                 Assert.AreEqual(BlockSize.Small, block.Size);
                 Assert.AreNotEqual(new Unity.Mathematics.int2(0, 2), block.GridPosition);
                 Assert.AreNotEqual(new Unity.Mathematics.int2(1, 0), block.GridPosition);
@@ -160,7 +160,7 @@ namespace ECS.Tests
 
             var resolved = w.BlockOf(indicator);
             Assert.IsFalse(resolved.IsNextColorIndicator);
-            Assert.AreEqual(BlockColor.Yellow, resolved.Color, "the colour it showed (CC-007)");
+            Assert.AreEqual(BlockColor.PrimaryB, resolved.Color, "the colour it showed (CC-007)");
             Assert.AreEqual(BlockSize.Small, resolved.Size);
         }
 
@@ -196,7 +196,7 @@ namespace ECS.Tests
             var resolved = w.BlockOf(oldIndicator);
             Assert.IsFalse(resolved.IsNextColorIndicator);
             Assert.AreEqual(BlockSize.Small, resolved.Size);
-            Assert.That(resolved.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue));
+            Assert.That(resolved.Color, Is.EqualTo(BlockColor.PrimaryA).Or.EqualTo(BlockColor.PrimaryB).Or.EqualTo(BlockColor.PrimaryC));
 
             Assert.AreEqual(1, w.IndicatorCount);
             foreach (var (entity, block) in w.Blocks())
@@ -279,7 +279,7 @@ namespace ECS.Tests
 
             var resolved = w.BlockOf(indicator);
             Assert.IsFalse(resolved.IsNextColorIndicator, "resolved in place, keeping its entity");
-            Assert.AreEqual(BlockColor.Yellow, resolved.Color);
+            Assert.AreEqual(BlockColor.PrimaryB, resolved.Color);
             Assert.AreEqual(2, w.BlockCount, "and the next indicator is placed");
             Assert.AreEqual(1, w.IndicatorCount);
 
@@ -479,7 +479,7 @@ namespace ECS.Tests
             Assert.AreEqual(1, events.Count);
             Assert.AreEqual(new Unity.Mathematics.int2(3, 0), events[0].Position);
             Assert.AreEqual(ScoreTier.Tier1, events[0].Tier);
-            Assert.AreEqual(BlockColor.Red, events[0].Color);
+            Assert.AreEqual(BlockColor.PrimaryA, events[0].Color);
             Assert.AreEqual(10, events[0].Points);
         }
 
@@ -604,13 +604,13 @@ namespace ECS.Tests
             w.Move(BoardStepTestWorld.Left);
 
             Assert.AreEqual(target, w.EntityAt(0, 0));
-            Assert.AreEqual(BlockColor.Orange, w.BlockOf(target).Color);
+            Assert.AreEqual(BlockColor.MixAB, w.BlockOf(target).Color);
             Assert.AreEqual(BlockSize.Small, w.BlockOf(target).Size);
             Assert.IsFalse(w.Exists(mergedAway));
             Assert.AreEqual(10, w.Score.TotalScore);
             var events = w.MergeEvents();
             Assert.AreEqual(1, events.Count);
-            Assert.AreEqual(BlockColor.Orange, events[0].Color);
+            Assert.AreEqual(BlockColor.MixAB, events[0].Color);
             Assert.AreEqual(ScoreTier.Tier1, events[0].Tier);
             CollectionAssert.AreEquivalent(new[] { MovePath, MergeSmallPath }, w.AudioPaths());
         }
@@ -626,7 +626,7 @@ namespace ECS.Tests
             Assert.AreEqual(100, w.Score.TotalScore);
             var events = w.MergeEvents();
             Assert.AreEqual(1, events.Count);
-            Assert.AreEqual(BlockColor.Rainbow, events[0].Color, "the effect colour of a clear is Rainbow");
+            Assert.AreEqual(BlockColor.All, events[0].Color, "the effect colour of a clear is Rainbow");
             Assert.AreEqual(ScoreTier.Tier3, events[0].Tier);
             CollectionAssert.AreEquivalent(new[] { MovePath, MergeLargePath }, w.AudioPaths());
         }
@@ -640,7 +640,7 @@ namespace ECS.Tests
             w.Move(BoardStepTestWorld.Right);
 
             Assert.AreEqual(target, w.EntityAt(3, 0));
-            Assert.AreEqual(BlockColor.Purple, w.BlockOf(target).Color);
+            Assert.AreEqual(BlockColor.MixAC, w.BlockOf(target).Color);
             Assert.AreEqual(BlockSize.Large, w.BlockOf(target).Size);
             Assert.AreEqual(50, w.Score.TotalScore);
             Assert.AreEqual(ScoreTier.Tier2, w.MergeEvents()[0].Tier);

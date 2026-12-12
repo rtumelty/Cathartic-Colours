@@ -65,11 +65,11 @@ namespace Simulation.Tests
             var random = new Random(seed);
             var settings = StepSettings.Default;
 
-            board[0, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-            board[1, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-            board[2, 0] = Block.Of(BlockColor.Yellow, BlockSize.Small);
-            board[0, 1] = Block.Of(BlockColor.Blue, BlockSize.Medium);
-            board[1, 1] = Block.Of(BlockColor.Red, BlockSize.Medium);
+            board[0, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
+            board[1, 0] = Block.Of(BlockColor.PrimaryA, BlockSize.Small);
+            board[2, 0] = Block.Of(BlockColor.PrimaryB, BlockSize.Small);
+            board[0, 1] = Block.Of(BlockColor.PrimaryC, BlockSize.Medium);
+            board[1, 1] = Block.Of(BlockColor.PrimaryA, BlockSize.Medium);
             board[3, 3] = Block.Indicator;
 
             var directions = new NativeArray<int2>(4, Allocator.Temp);

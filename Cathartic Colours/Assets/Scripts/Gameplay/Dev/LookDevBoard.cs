@@ -87,18 +87,18 @@ namespace Gameplay.Dev
         /// <summary>The shape proposed for each colour (feature page D4).</summary>
         static readonly Dictionary<BlockColor, TileShape> Shapes = new Dictionary<BlockColor, TileShape>
         {
-            { BlockColor.Red, TileShape.Circle },
-            { BlockColor.Yellow, TileShape.Triangle },
-            { BlockColor.Blue, TileShape.Square },
-            { BlockColor.Orange, TileShape.Star },
-            { BlockColor.Purple, TileShape.Plus },
-            { BlockColor.Green, TileShape.Diamond },
-            { BlockColor.Rainbow, TileShape.Hexagon },
+            { BlockColor.PrimaryA, TileShape.Circle },
+            { BlockColor.PrimaryB, TileShape.Triangle },
+            { BlockColor.PrimaryC, TileShape.Square },
+            { BlockColor.MixAB, TileShape.Star },
+            { BlockColor.MixAC, TileShape.Plus },
+            { BlockColor.MixBC, TileShape.Diamond },
+            { BlockColor.All, TileShape.Hexagon },
         };
 
         static readonly BlockColor[] Colours =
         {
-            BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow,
+            BlockColor.PrimaryA, BlockColor.PrimaryB, BlockColor.PrimaryC, BlockColor.MixAB, BlockColor.MixAC, BlockColor.MixBC, BlockColor.All,
         };
 
         /// <summary>Width, depth and glow of each size, relative to the unit tile mesh.</summary>
@@ -387,7 +387,7 @@ namespace Gameplay.Dev
                     AddTile(cell++, solidMeshes[Shapes[colour]], colour, size, scale, depth, glow, false, $"{colour} {size}");
                 }
             }
-            AddTile(cell, frameMesh, BlockColor.Rainbow, BlockSize.Small, 0.62f, 1f, 1f, true, "Indicator");
+            AddTile(cell, frameMesh, BlockColor.All, BlockSize.Small, 0.62f, 1f, 1f, true, "Indicator");
         }
 
         void AddTile(int cell, Mesh mesh, BlockColor colour, BlockSize size, float scale, float depth, float glow, bool indicator, string label)
@@ -618,10 +618,10 @@ namespace Gameplay.Dev
             // a little white evens out how bright each colour glows.
             return colour switch
             {
-                BlockColor.Blue => new Color(0.15f, 0.35f, 1f),
-                BlockColor.Red => new Color(1f, 0.15f, 0.2f),
-                BlockColor.Purple => new Color(1f, 0.2f, 0.95f),
-                BlockColor.Yellow => new Color(0.2f, 1f, 0.35f),
+                BlockColor.PrimaryC => new Color(0.15f, 0.35f, 1f),
+                BlockColor.PrimaryA => new Color(1f, 0.15f, 0.2f),
+                BlockColor.MixAC => new Color(1f, 0.2f, 0.95f),
+                BlockColor.PrimaryB => new Color(0.2f, 1f, 0.35f),
                 _ => c,
             };
         }

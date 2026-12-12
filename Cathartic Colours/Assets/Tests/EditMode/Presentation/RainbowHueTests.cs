@@ -13,14 +13,14 @@ namespace Gameplay.Tests
         [Test]
         public void OnlyValueSeven_IsRainbow()
         {
-            Assert.IsTrue(RainbowHue.IsRainbow(BlockColor.Rainbow));
+            Assert.IsTrue(RainbowHue.IsRainbow(BlockColor.All));
             Assert.IsFalse(RainbowHue.IsRainbow(BlockColor.None), "A clear's merge colour is None; the renderer maps it to Rainbow first.");
             foreach (BlockColor colour in Enum.GetValues(typeof(BlockColor)))
             {
-                if (colour == BlockColor.Rainbow) continue;
+                if (colour == BlockColor.All) continue;
                 Assert.IsFalse(RainbowHue.IsRainbow(colour), colour + " is not a rainbow.");
             }
-            Assert.AreEqual(7, (int)BlockColor.Rainbow, "Value 7: all three primaries.");
+            Assert.AreEqual(7, (int)BlockColor.All, "Value 7: all three primaries.");
         }
 
         static float HueOf(Color colour)

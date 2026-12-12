@@ -193,9 +193,9 @@ namespace Simulation.Tests
                 {
                     switch (SpawnColorPolicies.Decide(rules, board, 15, ref random))
                     {
-                        case BlockColor.Red: counts.x++; break;
-                        case BlockColor.Yellow: counts.y++; break;
-                        case BlockColor.Blue: counts.z++; break;
+                        case BlockColor.PrimaryA: counts.x++; break;
+                        case BlockColor.PrimaryB: counts.y++; break;
+                        case BlockColor.PrimaryC: counts.z++; break;
                         default: Assert.Fail("not a primary"); break;
                     }
                 }
@@ -370,7 +370,7 @@ namespace Simulation.Tests
             {
                 var color = SpawnColorPolicies.Decide(rules, board, i, ref random);
                 checksum = checksum * 31 + (int)color;
-                board.Cells[i] = Block.Of(setup.NextInt(0, 3) == 0 ? BlockColor.Purple : color,
+                board.Cells[i] = Block.Of(setup.NextInt(0, 3) == 0 ? BlockColor.MixAC : color,
                     (BlockSize)setup.NextInt(1, 4));
             }
             result.Checksum = checksum;

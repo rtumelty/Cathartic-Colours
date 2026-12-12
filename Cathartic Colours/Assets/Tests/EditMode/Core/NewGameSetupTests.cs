@@ -10,7 +10,7 @@ namespace ECS.Tests
 {
     public class NewGameSetupTests
     {
-        static BlockColor ColourFromRoll(int roll) => roll == 0 ? BlockColor.Red : roll == 1 ? BlockColor.Yellow : BlockColor.Blue;
+        static BlockColor ColourFromRoll(int roll) => roll == 0 ? BlockColor.PrimaryA : roll == 1 ? BlockColor.PrimaryB : BlockColor.PrimaryC;
 
         [TestCase(5, 7, 2, 3)]
         [TestCase(4, 4, 2, 2)]
@@ -46,7 +46,7 @@ namespace ECS.Tests
                 NewGameSetup.PlaceFirstIndicator(world.EntityManager, world.GameStateEntity, GameRules.For(GameMode.ColorMerge, settings), 3, 3);
 
                 var block = world.BlockOf(world.EntityAt(1, 1));
-                Assert.That(block.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue));
+                Assert.That(block.Color, Is.EqualTo(BlockColor.PrimaryA).Or.EqualTo(BlockColor.PrimaryB).Or.EqualTo(BlockColor.PrimaryC));
             }
         }
 
@@ -63,7 +63,7 @@ namespace ECS.Tests
 
                 var block = world.BlockOf(world.EntityAt(1, 1));
                 Assert.IsTrue(block.IsNextColorIndicator);
-                Assert.AreEqual(BlockColor.Rainbow, block.Color);
+                Assert.AreEqual(BlockColor.All, block.Color);
                 Assert.AreEqual(before, world.GameState.Random.state);
             }
         }

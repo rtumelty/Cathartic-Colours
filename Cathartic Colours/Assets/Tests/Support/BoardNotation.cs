@@ -31,12 +31,12 @@ namespace TestSupport
         }
 
         public static NotationCell Empty => new NotationCell(true, false, default, default);
-        public static NotationCell Indicator => new NotationCell(false, true, BlockColor.Rainbow, BlockSize.Small);
+        public static NotationCell Indicator => new NotationCell(false, true, BlockColor.All, BlockSize.Small);
         public static NotationCell IndicatorOf(BlockColor color) => new NotationCell(false, true, color, BlockSize.Small);
         public static NotationCell Of(BlockColor color, BlockSize size) => new NotationCell(false, false, color, size);
 
         /// <summary>An indicator whose colour isn't decided yet (Rainbow or None), written "i".</summary>
-        public bool IsWildcardIndicator => IsIndicator && (Color == BlockColor.Rainbow || Color == BlockColor.None);
+        public bool IsWildcardIndicator => IsIndicator && (Color == BlockColor.All || Color == BlockColor.None);
     }
 
     public static class BoardNotation
@@ -45,13 +45,13 @@ namespace TestSupport
         {
             switch (color)
             {
-                case BlockColor.Red: return 'R';
-                case BlockColor.Yellow: return 'Y';
-                case BlockColor.Orange: return 'O';
-                case BlockColor.Blue: return 'B';
-                case BlockColor.Purple: return 'P';
-                case BlockColor.Green: return 'G';
-                case BlockColor.Rainbow: return 'A';
+                case BlockColor.PrimaryA: return 'R';
+                case BlockColor.PrimaryB: return 'Y';
+                case BlockColor.MixAB: return 'O';
+                case BlockColor.PrimaryC: return 'B';
+                case BlockColor.MixAC: return 'P';
+                case BlockColor.MixBC: return 'G';
+                case BlockColor.All: return 'A';
                 default: return '?';
             }
         }
@@ -71,13 +71,13 @@ namespace TestSupport
         {
             switch (c)
             {
-                case 'R': return BlockColor.Red;
-                case 'Y': return BlockColor.Yellow;
-                case 'O': return BlockColor.Orange;
-                case 'B': return BlockColor.Blue;
-                case 'P': return BlockColor.Purple;
-                case 'G': return BlockColor.Green;
-                case 'A': return BlockColor.Rainbow;
+                case 'R': return BlockColor.PrimaryA;
+                case 'Y': return BlockColor.PrimaryB;
+                case 'O': return BlockColor.MixAB;
+                case 'B': return BlockColor.PrimaryC;
+                case 'P': return BlockColor.MixAC;
+                case 'G': return BlockColor.MixBC;
+                case 'A': return BlockColor.All;
                 default: throw new ArgumentException("Unknown colour letter '" + c + "'");
             }
         }
@@ -235,7 +235,7 @@ namespace TestSupport
         public static bool IsResolvedPrimary(NotationCell cell)
         {
             return !cell.IsEmpty && !cell.IsIndicator && cell.Size == BlockSize.Small &&
-                   (cell.Color == BlockColor.Red || cell.Color == BlockColor.Yellow || cell.Color == BlockColor.Blue);
+                   (cell.Color == BlockColor.PrimaryA || cell.Color == BlockColor.PrimaryB || cell.Color == BlockColor.PrimaryC);
         }
 
         /// <summary>

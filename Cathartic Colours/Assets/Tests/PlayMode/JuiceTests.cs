@@ -338,7 +338,7 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator AMergeBurstsIntoParticlesInTheMergedTilesShape()
         {
-            foreach (var (colour, token, shape) in new[] { (BlockColor.Red, "R", TileShape.Circle), (BlockColor.Yellow, "Y", TileShape.Triangle) })
+            foreach (var (colour, token, shape) in new[] { (BlockColor.PrimaryA, "R", TileShape.Circle), (BlockColor.PrimaryB, "Y", TileShape.Triangle) })
             {
                 string board = BoardNotation.Build(4, 3, (0, 0, token + "s"), (1, 0, token + "s"), (3, 2, "Bl"), (2, 2, "i"));
                 yield return Driver.ResumeWith(board, GameMode.Standard);

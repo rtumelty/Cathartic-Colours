@@ -8,7 +8,7 @@ namespace Simulation
     /// </summary>
     public enum SpawnColorPolicyKind : byte
     {
-        /// <summary>One <c>NextInt(0, 3)</c>: Red, Yellow or Blue with equal odds. Every mode used it before CC-035.</summary>
+        /// <summary>One <c>NextInt(0, 3)</c>: PrimaryA, PrimaryB or PrimaryC with equal odds. Every mode used it before CC-035.</summary>
         Uniform = 0,
 
         /// <summary>
@@ -29,7 +29,7 @@ namespace Simulation
     }
 
     /// <summary>
-    /// The colour policy of every mode so far. Exactly one draw: <c>NextInt(0, 3)</c>, 0 Red, 1 Yellow, 2 Blue. It
+    /// The colour policy of every mode so far. Exactly one draw: <c>NextInt(0, 3)</c>, 0 PrimaryA, 1 PrimaryB, 2 PrimaryC. It
     /// ignores the board.
     /// </summary>
     public struct UniformColorPolicy : ISpawnColorPolicy
@@ -42,7 +42,7 @@ namespace Simulation
     /// Leans spawn colours towards what the board needs as the player gets into danger (CC-035 D3-D7). Need from
     /// <see cref="SpawnNeed"/>, danger from <see cref="BoardDanger"/>, both with <c>rules.Bias.Settings</c>; whole-number
     /// weights from <see cref="SpawnBias.Weights"/>. Exactly one draw, whatever the weights: <c>NextInt(0, total)</c>,
-    /// read as Red below the Red weight, Yellow below Red + Yellow, else Blue. With even weights (1, 1, 1) that is the
+    /// read as PrimaryA below the PrimaryA weight, PrimaryB below PrimaryA + PrimaryB, else PrimaryC. With even weights (1, 1, 1) that is the
     /// uniform draw exactly.
     /// </summary>
     public struct NeedBiasedColorPolicy : ISpawnColorPolicy
@@ -51,9 +51,9 @@ namespace Simulation
         {
             int3 weights = SpawnColorPolicies.Weights(rules, board, cellIndex);
             int roll = random.NextInt(0, weights.x + weights.y + weights.z);
-            if (roll < weights.x) return BlockColor.Red;
-            if (roll < weights.x + weights.y) return BlockColor.Yellow;
-            return BlockColor.Blue;
+            if (roll < weights.x) return BlockColor.PrimaryA;
+            if (roll < weights.x + weights.y) return BlockColor.PrimaryB;
+            return BlockColor.PrimaryC;
         }
     }
 
@@ -73,7 +73,7 @@ namespace Simulation
         }
 
         /// <summary>
-        /// The (Red, Yellow, Blue) weights a spawn at <paramref name="cellIndex"/> would be drawn with: (1, 1, 1) under
+        /// The (PrimaryA, PrimaryB, PrimaryC) weights a spawn at <paramref name="cellIndex"/> would be drawn with: (1, 1, 1) under
         /// <see cref="SpawnColorPolicyKind.Uniform"/>, the need-biased weights under
         /// <see cref="SpawnColorPolicyKind.NeedBiased"/>. Draws nothing. For the policy, the state probe and tuning.
         /// </summary>
@@ -87,14 +87,14 @@ namespace Simulation
             return rules.Bias.Weights(need, danger);
         }
 
-        /// <summary>0 Red, 1 Yellow, anything else Blue.</summary>
+        /// <summary>0 PrimaryA, 1 PrimaryB, anything else PrimaryC.</summary>
         internal static BlockColor PrimaryFromIndex(int index)
         {
             switch (index)
             {
-                case 0: return BlockColor.Red;
-                case 1: return BlockColor.Yellow;
-                default: return BlockColor.Blue;
+                case 0: return BlockColor.PrimaryA;
+                case 1: return BlockColor.PrimaryB;
+                default: return BlockColor.PrimaryC;
             }
         }
     }

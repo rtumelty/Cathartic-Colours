@@ -9,7 +9,7 @@ namespace Simulation
         public bool CanMerge(Block mover, Block target)
         {
             if (mover.Color == target.Color) return false;
-            if (mover.Color == BlockColor.Rainbow || target.Color == BlockColor.Rainbow) return false;
+            if (mover.Color == BlockColor.All || target.Color == BlockColor.All) return false;
             if (mover.Color == BlockColor.None || target.Color == BlockColor.None) return false;
             if (mover.IsIndicator || target.IsIndicator) return false;
 
@@ -33,8 +33,8 @@ namespace Simulation
         {
             BlockColor combined = ColorBits.Combine(mover.Color, target.Color);
 
-            if (combined == BlockColor.Rainbow)
-                return new MergeResult(BlockColor.Rainbow, mover.Size, ScoreTier.Tier3, destroysBoth: true);
+            if (combined == BlockColor.All)
+                return new MergeResult(BlockColor.All, mover.Size, ScoreTier.Tier3, destroysBoth: true);
 
             return new MergeResult(combined, mover.Size, ScoreTier.Tier1);
         }

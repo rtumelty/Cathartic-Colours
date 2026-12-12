@@ -94,7 +94,7 @@ namespace Simulation
         }
 
         /// <summary>
-        /// Whole-number weights for (Red, Yellow, Blue) at <paramref name="danger"/> (0..100) and
+        /// Whole-number weights for (PrimaryA, PrimaryB, PrimaryC) at <paramref name="danger"/> (0..100) and
         /// <paramref name="need"/> (from <see cref="SpawnNeed"/>). With help strength <c>s</c> (per-mille), each
         /// colour's probability is <c>(1 − s)/3 + s × need share</c>. Below the comfort threshold, with comfort
         /// strength <c>c</c>, it is <c>(1 − c)/3 + c × (total − need) / (2 × total)</c>, which leans away from need.

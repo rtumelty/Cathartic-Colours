@@ -10,13 +10,13 @@ namespace Simulation.Tests
         {
             Assert.AreEqual(typeof(byte), System.Enum.GetUnderlyingType(typeof(BlockColor)));
             Assert.AreEqual(0, (int)BlockColor.None);
-            Assert.AreEqual(1, (int)BlockColor.Red);
-            Assert.AreEqual(2, (int)BlockColor.Yellow);
-            Assert.AreEqual(3, (int)BlockColor.Orange);
-            Assert.AreEqual(4, (int)BlockColor.Blue);
-            Assert.AreEqual(5, (int)BlockColor.Purple);
-            Assert.AreEqual(6, (int)BlockColor.Green);
-            Assert.AreEqual(7, (int)BlockColor.Rainbow);
+            Assert.AreEqual(1, (int)BlockColor.PrimaryA);
+            Assert.AreEqual(2, (int)BlockColor.PrimaryB);
+            Assert.AreEqual(3, (int)BlockColor.MixAB);
+            Assert.AreEqual(4, (int)BlockColor.PrimaryC);
+            Assert.AreEqual(5, (int)BlockColor.MixAC);
+            Assert.AreEqual(6, (int)BlockColor.MixBC);
+            Assert.AreEqual(7, (int)BlockColor.All);
         }
 
         [Test]
