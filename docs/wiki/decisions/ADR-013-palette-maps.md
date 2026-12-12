@@ -17,7 +17,7 @@ CC-075.1 renamed the block colours in code to paint names (ADR-012). During CC-0
 
 ## Decision
 - `BlockColor` values keep their numbers and take neutral names: `PrimaryA 1, PrimaryB 2, PrimaryC 4, MixAB 3, MixAC 5, MixBC 6, All 7` (`None 0` unchanged). Renamed with the same one-pass, value-keyed scripts as CC-075.1. `BoardStyle`'s shape fields follow (keyed by value, asset keys rewritten).
-- A **palette map** is a `ColorProfile` asset that also gives each value a display name (paint: Red, Yellow, Blue, Orange, Purple, Green, Rainbow; light: Red, Green, Blue, Yellow, Magenta, Cyan, Rainbow). Two assets: Paint (Ronan's candidate C) and Light (the colours shipped before CC-075). Value 7 draws as the rainbow tile in both (Ronan, 2026-12-12).
+- A **palette map** gives each value a render colour and a display name. Both maps live in the one `ColorProfile` asset (`paintMappings`, `lightMappings`; Ronan, 2026-12-12, at CC-075.4, instead of one asset per scheme: no scene or prefab wiring, and a save's recorded profile name doesn't decide the colours). The maps (paint: Red, Yellow, Blue, Orange, Purple, Green, Rainbow; light: Red, Green, Blue, Yellow, Magenta, Cyan, Rainbow). Paint has Ronan's candidate C, Light the colours shipped before CC-075. Value 7 draws as the rainbow tile in both (Ronan, 2026-12-12).
 - A **colour scheme** setting (`Paint` or `Light`, default Paint) picks the active palette map. Player-facing text that names colours (help text, menu descriptions) is built from the active map's names.
 - The toggle's place in the menus and how the setting is stored are decided in the menu overhaul ([CC-055](https://github.com/rtumelty/Cathartic-Colours/issues/118)) (Ronan, 2026-12-12). CC-075 delivers the setting and its effect, not the menu control.
 - Test notation keeps the paint letters `R Y B O P G A` as a fixed notation for the values, whatever palette is on screen.
@@ -25,4 +25,4 @@ CC-075.1 renamed the block colours in code to paint names (ADR-012). During CC-0
 ## Consequences
 - A second wide rename, with the same risks as CC-075.1 (hashes and the whole suite prove nothing changed).
 - Saves, the recorded-game hashes and the colour profile data store numbers, so nothing on disk changes meaning.
-- Adding a palette later (for example a colour-blind palette) is a new map asset and a scheme value.
+- Adding a palette later (for example a colour-blind palette) is a new map field and a scheme value.

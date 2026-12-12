@@ -15,20 +15,53 @@ MonoBehaviour:
   backgroundColor: {r: 0.8274511, g: 0.8274511, b: 0.8274511, a: 1}
   gridBackgroundColor: {r: 0.6627451, g: 0.6627451, b: 0.6627451, a: 1}
   uiTreeAsset: {fileID: 9197481963319205126, guid: a07b3a75619de98478518a8dbc095c17, type: 3}
-  colorMappings:
+  paintMappings:
   - blockColor: 0
     renderColor: {r: 0, g: 0, b: 0, a: 0}
+    displayName: 
   - blockColor: 1
-    renderColor: {r: 1, g: 0.15, b: 0.2, a: 1}
+    renderColor: {r: 1, g: 0.12, b: 0.18, a: 1}
+    displayName: Red
   - blockColor: 2
-    renderColor: {r: 0.2, g: 1, b: 0.35, a: 1}
+    renderColor: {r: 1, g: 0.95, b: 0.35, a: 1}
+    displayName: Yellow
   - blockColor: 4
     renderColor: {r: 0.15, g: 0.35, b: 1, a: 1}
+    displayName: Blue
   - blockColor: 3
-    renderColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    renderColor: {r: 1, g: 0.42, b: 0, a: 1}
+    displayName: Orange
   - blockColor: 5
-    renderColor: {r: 1, g: 0.2, b: 0.95, a: 1}
+    renderColor: {r: 0.62, g: 0.2, b: 1, a: 1}
+    displayName: Purple
   - blockColor: 6
-    renderColor: {r: 0, g: 1, b: 1, a: 1}
+    renderColor: {r: 0.1, g: 0.85, b: 0.35, a: 1}
+    displayName: Green
   - blockColor: 7
     renderColor: {r: 1, g: 1, b: 1, a: 1}
+    displayName: Rainbow
+  lightMappings:
+  - blockColor: 0
+    renderColor: {r: 0, g: 0, b: 0, a: 0}
+    displayName: 
+  - blockColor: 1
+    renderColor: {r: 1, g: 0.15, b: 0.2, a: 1}
+    displayName: Red
+  - blockColor: 2
+    renderColor: {r: 0.2, g: 1, b: 0.35, a: 1}
+    displayName: Green
+  - blockColor: 4
+    renderColor: {r: 0.15, g: 0.35, b: 1, a: 1}
+    displayName: Blue
+  - blockColor: 3
+    renderColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    displayName: Yellow
+  - blockColor: 5
+    renderColor: {r: 1, g: 0.2, b: 0.95, a: 1}
+    displayName: Magenta
+  - blockColor: 6
+    renderColor: {r: 0, g: 1, b: 1, a: 1}
+    displayName: Cyan
+  - blockColor: 7
+    renderColor: {r: 1, g: 1, b: 1, a: 1}
+    displayName: Rainbow

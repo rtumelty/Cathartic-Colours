@@ -329,3 +329,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-12] implement | CC-083 | The on-phone test app is built with an in-memory copy of the Development profile that lists the game's scenes; the Test Framework had built it with the test scene only since CC-079. Fixed on the CC-075 branch (#196).
 
 ## [2026-12-12] implement | CC-075.3 | Block colours renamed to neutral names (PrimaryA 1, PrimaryB 2, PrimaryC 4, MixAB 3, MixAC 5, MixBC 6, All 7) by a value-keyed script, with BoardStyle shape fields and the probe's spawn weights; notation letters unchanged; no visible change, hashes unchanged (ADR-013).
+
+## [2026-12-12] implement | CC-075.4 | Paint and light palette maps in the one colour profile (paint: candidate C; light: the pre-CC-075 colours), each with display names, and a colour scheme setting in GameManager (default Paint) that restyles the board at once; no menu control yet (CC-055).

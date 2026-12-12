@@ -38,7 +38,7 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`). Frame
 | `gridWidth` | int | `ActiveConfiguration.gridWidth` | Same (`InitializeFromSave`) |
 | `gridHeight` | int | `ActiveConfiguration.gridHeight` | Same |
 | `spawnNextColourSystem` | bool | `ActiveConfiguration.spawnNextColourSystem` | Same |
-| `colorProfileName` | string | the active profile's asset name, without the runtime copy's "(Clone)" suffix (`SaveGameManager.ProfileAssetName`, since CC-031) | `InitializeFromSave` uses the known profile with that name, else the template (since CC-031). Older saves with the suffix still match |
+| `colorProfileName` | string | the active profile's asset name, without the runtime copy's "(Clone)" suffix (`SaveGameManager.ProfileAssetName`, since CC-031). The colour scheme (paint or light, CC-075.4) is not saved: a resumed game uses the current setting | `InitializeFromSave` uses the known profile with that name, else the template (since CC-031). Older saves with the suffix still match |
 | `waitingForInput` | bool | always `true` since CC-006.5: the save describes the idle state after the move | Ignored: `RestoreWorldState` always sets `WaitingForInput = true`, so files written by older builds (which stored `false`) resume the same way |
 | `gameOver` | bool | `GameStateComponent.GameOver` | Written back |
 | `levelComplete` | bool | `GameStateComponent.LevelComplete` | Written back |

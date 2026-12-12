@@ -13,6 +13,7 @@ public static class GameManager
     private static GameConfiguration _activeConfiguration;
     private static ColorProfile _activeColorProfile;
     private static bool _resumeRequested;
+    private static ColorScheme _colorScheme = ColorScheme.Paint;
 
     /// <summary>
     /// The PlayerPrefs key the menu used to set to ask the gameplay scene to load the save (before CC-051). Nothing writes
@@ -63,6 +64,23 @@ public static class GameManager
     
 
     /// <summary>
+    /// The colour scheme setting (CC-075): which palette map the active colour profile reads. A player preference, so it
+    /// outlives the runtime profile copies: menu and scene reloads keep it, and a new copy starts with it. It is not
+    /// part of a save (blocks are saved by number). Saving it between launches is CC-055.
+    /// </summary>
+    public static ColorScheme ColorScheme => _colorScheme;
+
+    /// <summary>Sets the colour scheme; the active profile restyles from the next frame the board is drawn.</summary>
+    public static void SetColorScheme(ColorScheme scheme)
+    {
+        _colorScheme = scheme;
+        if (_activeColorProfile != null)
+        {
+            _activeColorProfile.Scheme = scheme;
+        }
+    }
+
+    /// <summary>
     /// Initialize with a runtime copy of the configurations
     /// </summary>
     public static void Initialize(GameConfiguration defaultConfig, ColorProfile defaultColorProfile)
@@ -84,6 +102,7 @@ public static class GameManager
         _menuConfiguration = Object.Instantiate(defaultConfig);
         _activeConfiguration = _menuConfiguration;
         _activeColorProfile = Object.Instantiate(defaultColorProfile);
+        _activeColorProfile.Scheme = _colorScheme;
     }
 
     /// <summary>
@@ -106,6 +125,7 @@ public static class GameManager
 
         _activeConfiguration = Object.Instantiate(resumedConfig);
         _activeColorProfile = Object.Instantiate(profile);
+        _activeColorProfile.Scheme = _colorScheme;
 
         // Not expected (the menu initialises first), but never leave the menu slot null.
         if (_menuConfiguration == null)
@@ -167,6 +187,7 @@ public static class GameManager
         _menuConfiguration = null;
         _activeConfiguration = null;
         _activeColorProfile = null;
+        _colorScheme = ColorScheme.Paint;
     }
 
     /// <summary>

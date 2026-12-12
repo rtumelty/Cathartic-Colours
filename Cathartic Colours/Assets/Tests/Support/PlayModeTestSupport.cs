@@ -49,6 +49,7 @@ namespace TestSupport
         /// </summary>
         public static void DestroyRuntimeConfigs()
         {
+            GameManager.SetColorScheme(Data.ColorScheme.Paint); // a test that switched the scheme leaves the default behind (CC-075.4)
             if (!GameManager.IsInitialized)
                 return;
             var menu = GameManager.MenuConfiguration;

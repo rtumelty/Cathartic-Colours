@@ -1,5 +1,5 @@
 // CC-075.3: stages boards that show every block colour and takes screenshots for the paint palette comparison sheet,
-// once per candidate palette (PaintPalettes A, B, C) and once for the shipped profile ("current").
+// once per candidate palette (PaintPalettes A, B, C) and once for the shipped profile in each colour scheme ("paint", "light").
 //
 // Explicit: it is never part of a normal run, only of one that selects it by name, e.g. on the phone
 //   tools\device-tests.ps1 -Filter PaletteSheet
@@ -35,13 +35,16 @@ namespace PlayModeTests
             ". . . .|" +
             ". . Os Bs";
 
-        [UnityTest] public IEnumerator Current() { yield return Sheet("current", null); }
-        [UnityTest] public IEnumerator CandidateA() { yield return Sheet("A", PaintPalettes.A); }
-        [UnityTest] public IEnumerator CandidateB() { yield return Sheet("B", PaintPalettes.B); }
-        [UnityTest] public IEnumerator CandidateC() { yield return Sheet("C", PaintPalettes.Cc); }
+        // The shipped profile in each colour scheme (CC-075.4); the candidates replace the paint map.
+        [UnityTest] public IEnumerator PaintScheme() { yield return Sheet("paint", null, ColorScheme.Paint); }
+        [UnityTest] public IEnumerator LightScheme() { yield return Sheet("light", null, ColorScheme.Light); }
+        [UnityTest] public IEnumerator CandidateA() { yield return Sheet("A", PaintPalettes.A, ColorScheme.Paint); }
+        [UnityTest] public IEnumerator CandidateB() { yield return Sheet("B", PaintPalettes.B, ColorScheme.Paint); }
+        [UnityTest] public IEnumerator CandidateC() { yield return Sheet("C", PaintPalettes.Cc, ColorScheme.Paint); }
 
-        IEnumerator Sheet(string name, PaintPalettes.Candidate candidate)
+        IEnumerator Sheet(string name, PaintPalettes.Candidate candidate, ColorScheme scheme)
         {
+            GameManager.SetColorScheme(scheme);
             yield return Driver.ResumeWith(AcmBoard, GameMode.AdvancedColorMerge);
             var shipped = GameManager.ActiveColorProfile;
             try
@@ -60,6 +63,7 @@ namespace PlayModeTests
             }
             finally
             {
+                GameManager.SetColorScheme(ColorScheme.Paint);
                 // The driver's End resets GameManager as well; this keeps the shipped profile active if a step fails.
                 if (shipped != null && GameManager.ActiveConfiguration != null)
                     GameManager.StartResumedGame(GameManager.ActiveConfiguration, shipped);

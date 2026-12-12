@@ -88,6 +88,17 @@ namespace Gameplay.Board
             return block.GetFloat(name);
         }
 
+        /// <summary>The base colour the tile's mesh renderer holds in its property block (CC-075.4: tests read the drawn colour).</summary>
+        public Color TileColour
+        {
+            get
+            {
+                var block = new MaterialPropertyBlock();
+                MeshRenderer.GetPropertyBlock(block);
+                return block.GetColor("_BaseColor");
+            }
+        }
+
         /// <summary>A float as the halo renderer holds it in its property block (0 when never set).</summary>
         public float HaloProperty(string name)
         {

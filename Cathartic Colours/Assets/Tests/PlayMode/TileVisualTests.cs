@@ -3,6 +3,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Data;
 using ECS.Components;
 using Gameplay;
 using Gameplay.Board;
@@ -210,5 +211,47 @@ namespace PlayModeTests
             AssertEveryBlockHasOneMatchingVisual("After the restart");
             Assert.AreEqual(made, renderer.TilePool.TotalCount, "A restart reuses the pooled visuals.");
         }
+
+        // CC-075.4: the colour scheme setting restyles the tiles already on the board, on the next frames, with no move.
+        [UnityTest]
+        public IEnumerator ChangingTheColourScheme_RestylesTheTilesOnTheBoard()
+        {
+            try
+            {
+                yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Ys"), (1, 0, "Rs"), (2, 0, "Bs")), GameMode.AdvancedColorMerge);
+                yield return GameDriver.Frames(2);
+                yield return GameDriver.WaitForVisualsIdle();
+                var renderer = PresentationRegistry.ActiveGameRenderer;
+                var yellowTile = renderer.TileVisuals.Values.First(v => !v.IsIndicator && v.Colour == BlockColor.PrimaryB);
+                var paint = ColorProfileMap(ColorScheme.Paint);
+                var light = ColorProfileMap(ColorScheme.Light);
+                Assert.AreEqual(ColorScheme.Paint, GameManager.ColorScheme, "paint is the default");
+                AssertSameColour(paint, yellowTile.TileColour, "PrimaryB is drawn yellow in the paint scheme");
+
+                GameManager.SetColorScheme(ColorScheme.Light);
+                yield return GameDriver.Frames(2);
+                AssertSameColour(light, yellowTile.TileColour, "the same tile is drawn green in the light scheme");
+                Assert.AreNotEqual(paint, light);
+
+                GameManager.SetColorScheme(ColorScheme.Paint);
+                yield return GameDriver.Frames(2);
+                AssertSameColour(paint, yellowTile.TileColour, "and yellow again");
+                AssertEveryBlockHasOneMatchingVisual("After the scheme changes");
+            }
+            finally
+            {
+                GameManager.SetColorScheme(ColorScheme.Paint);
+            }
+        }
+
+        static void AssertSameColour(Color expected, Color actual, string message)
+        {
+            Assert.AreEqual(expected.r, actual.r, 1e-3f, message + " (red)");
+            Assert.AreEqual(expected.g, actual.g, 1e-3f, message + " (green)");
+            Assert.AreEqual(expected.b, actual.b, 1e-3f, message + " (blue)");
+        }
+
+        static Color ColorProfileMap(ColorScheme scheme) =>
+            GameManager.ActiveColorProfile.GetColor(BlockColor.PrimaryB, scheme);
     }
 }

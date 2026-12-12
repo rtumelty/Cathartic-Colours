@@ -52,7 +52,7 @@ namespace TestSupport
         /// <summary>The candidate as the JSON that ColorProfile's serialized mappings take (JsonUtility.FromJsonOverwrite).</summary>
         public static string MappingsJson(Candidate candidate)
         {
-            var sb = new System.Text.StringBuilder("{\"colorMappings\":[");
+            var sb = new System.Text.StringBuilder("{\"paintMappings\":[");
             sb.Append("{\"blockColor\":0,\"renderColor\":{\"r\":0,\"g\":0,\"b\":0,\"a\":0}}");
             foreach (var colour in Compared)
             {

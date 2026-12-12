@@ -83,7 +83,7 @@ This replaces D1's naming and deliverables CC-075.3 to CC-075.5 below; CC-075.1 
   - Tests: `ColorNamesTests` updated (each name has its value, letters still parse); save fixtures unchanged; full suites pass, hashes unchanged.
   - The work already done for the old CC-075.3 lands first, in its own commits: the CC-083 fix (the on-phone test app now includes the game's scenes, [#196](https://github.com/rtumelty/Cathartic-Colours/issues/196)), the OKLab distance test and the phone palette sheet.
 - **CC-075.4 — Paint and light palette maps and the colour scheme setting.** Risk Medium · Worker Sonnet · Review primary.
-  - `ColorProfile` gains a display name per value. `DefaultColorProfile.asset` becomes the Paint map (renamed in place, so its GUID and references hold) with candidate C's colours; a new Light map with the pre-CC-075 colours and light names.
+  - `ColorProfile` gains a display name per value and holds both maps (`paintMappings` with candidate C's colours, `lightMappings` with the pre-CC-075 colours and light names) in the one `DefaultColorProfile.asset` (Ronan, 2026-12-12: no second asset, so no scene or prefab wiring, and saves are unaffected).
   - `ColorScheme` (`Paint`, `Light`) and a setting in `GameManager`, default Paint, that picks the active map; changing it restyles the board on the next frame. No menu control yet.
   - Tests: the OKLab distance test runs over both maps (light's closest pair today: 0.181); every map names and colours every value; switching the scheme restyles a staged board's tiles (PlayMode); full suites pass.
   - Device: none; the palette sheet already showed both palettes on the phone.
@@ -201,3 +201,9 @@ Folded into the test plan in CC-075.4.
   - Also renamed: the state probe's spawn weights (`red`, `yellow`, `blue` to `primaryA`, `primaryB`, `primaryC`), with the EditMode and PlayMode probe tests; comments in the rules (`Simulation`) that named paint colours or Rainbow for value 7. Presentation comments still say Rainbow for the look of value 7, which is the same in every palette.
   - Test locals and fixture names that describe a board in paint letters (`smallRed`, `PurpleBoard`) stay: the notation is paint.
   - Help text is unchanged until CC-075.5.
+- **CC-075.4 (minor, implementation specifics):**
+  - The light map keeps the asset's own old colours (for example red (1, 0.15, 0.2)), not Unity's pure colours, which only stay as the code defaults of `lightMappings`.
+  - `TileVisual.TileColour` reads a tile's drawn colour for the restyle test, as `TileProperty` does for CC-075.2.
+  - The palette sheet's `Current` pass became `PaintScheme` and `LightScheme` (the shipped profile in each scheme); candidates still override colours only.
+  - The scheme survives menu reloads and resets only at a new play session; tests reset it to Paint in their shared teardown.
+  - Worker: Sonnet as routed; one first-draft restyle test compared colours exactly and failed on float round-trip, fixed with a 1e-3 tolerance; primary reviewed the change and checked the results.

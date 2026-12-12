@@ -64,6 +64,7 @@ namespace ECS.Tests
         {
             SaveGameManager.SaveFilePathOverride = null;
             SaveGameManager.SimulateNoFileReplace = false;
+            GameManager.SetColorScheme(ColorScheme.Paint);
             StopListeningForRejections(); // SaveRejected is static
             World.DefaultGameObjectInjectionWorld = previousDefaultWorld;
 

@@ -15,6 +15,7 @@ namespace ECS.Tests
         public void TearDown()
         {
             GameManager.RequestNewGame();
+            GameManager.SetColorScheme(ColorScheme.Paint);
             foreach (var o in Resources.FindObjectsOfTypeAll<GameConfiguration>())
                 if (!UnityEditor.EditorUtility.IsPersistent(o)) Object.DestroyImmediate(o);
             foreach (var o in Resources.FindObjectsOfTypeAll<ColorProfile>())
@@ -74,6 +75,34 @@ namespace ECS.Tests
             Assert.AreNotSame(config, GameManager.ActiveConfiguration);
             Assert.AreEqual(5, GameManager.ActiveConfiguration.gridWidth);
             Assert.AreNotSame(profile, GameManager.ActiveColorProfile);
+        }
+
+        [Test]
+        public void ColorScheme_DefaultsToPaint_AndSetColorSchemeChangesTheActiveProfile()
+        {
+            Assert.AreEqual(ColorScheme.Paint, GameManager.ColorScheme, "paint is the default");
+            GameManager.Initialize(NewConfig(4), NewProfile("Profile"));
+            Assert.AreEqual(ColorScheme.Paint, GameManager.ActiveColorProfile.Scheme);
+
+            GameManager.SetColorScheme(ColorScheme.Light);
+
+            Assert.AreEqual(ColorScheme.Light, GameManager.ColorScheme);
+            Assert.AreEqual(ColorScheme.Light, GameManager.ActiveColorProfile.Scheme);
+        }
+
+        [Test]
+        public void ColorScheme_CanBeSetBeforeAnyProfileExists_AndLaterProfilesUseIt()
+        {
+            GameManager.SetColorScheme(ColorScheme.Light);
+
+            GameManager.Initialize(NewConfig(4), NewProfile("Menu"));
+            Assert.AreEqual(ColorScheme.Light, GameManager.ActiveColorProfile.Scheme, "Initialize applies the stored scheme");
+
+            GameManager.StartResumedGame(NewConfig(8), NewProfile("Resumed"));
+            Assert.AreEqual(ColorScheme.Light, GameManager.ActiveColorProfile.Scheme, "a resumed game uses the setting, not the save");
+
+            GameManager.Initialize(NewConfig(4), NewProfile("Again"));
+            Assert.AreEqual(ColorScheme.Light, GameManager.ActiveColorProfile.Scheme, "a menu reload keeps the setting");
         }
 
         [Test]
