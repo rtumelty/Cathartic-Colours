@@ -20,6 +20,7 @@ Shader "CatharticColours/NeonTile"
         _Brightness("Overall brightness", Float) = 1
         _PulseDepth("Shared pulse depth (fraction of brightness)", Range(0, 1)) = 0
         _PulseHz("Shared pulse rate (Hz)", Float) = 0.2
+        _Rainbow("Rainbow (1: the colour is hue bands round the centre, CC-075.2)", Float) = 0
     }
 
     SubShader
@@ -41,9 +42,15 @@ Shader "CatharticColours/NeonTile"
             half _Brightness;
             half _PulseDepth;
             float _PulseHz;
+            half _Rainbow;
         CBUFFER_END
         // Seconds of game time, set globally each frame (see NeonPing).
         float _NeonTime;
+        // Rainbow tiles (CC-075.2), set globally once per game from the BoardStyle: full hue cycles round the
+        // tile, hue turns per second, and saturation.
+        float _RainbowBands;
+        float _RainbowSpeed;
+        half _RainbowSaturation;
         ENDHLSL
 
         Pass
@@ -72,6 +79,7 @@ Shader "CatharticColours/NeonTile"
                 float3 positionWS : TEXCOORD0;
                 half3 normalWS : TEXCOORD1;
                 half edge : TEXCOORD2;
+                float2 posOS : TEXCOORD3;
             };
 
             Varyings Vert(Attributes input)
@@ -82,6 +90,7 @@ Shader "CatharticColours/NeonTile"
                 output.positionWS = positions.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.edge = input.color.r;
+                output.posOS = input.positionOS.xy;
                 return output;
             }
 
@@ -96,11 +105,20 @@ Shader "CatharticColours/NeonTile"
                 half shininess = exp2(10.0h * _Smoothness + 1.0h);
                 half specular = pow(saturate(dot(normal, halfway)), shininess) * _Specular;
 
-                half3 body = _BaseColor.rgb * _BodyTint;
+                half3 baseRgb = _BaseColor.rgb;
+                if (_Rainbow > 0.5h)
+                {
+                    // Hue by angle round the tile's centre (object space, so the bands turn with the tile), drifting with time.
+                    float turn = atan2(input.posOS.y, input.posOS.x) * 0.15915494 * _RainbowBands + frac(_NeonTime * _RainbowSpeed);
+                    half3 rgb = saturate(abs(frac(frac(turn) + half3(0.0h, 0.6666667h, 0.3333333h)) * 6.0h - 3.0h) - 1.0h);
+                    baseRgb = lerp(half3(1.0h, 1.0h, 1.0h), rgb, _RainbowSaturation);
+                }
+
+                half3 body = baseRgb * _BodyTint;
                 half3 lit = body * (diffuse * light.color + _Ambient) + specular * light.color;
 
                 half edge = input.edge;
-                half3 emission = _BaseColor.rgb * lerp(_FaceGlow, _EdgeGlow, edge) + _Flash;
+                half3 emission = baseRgb * lerp(_FaceGlow, _EdgeGlow, edge) + _Flash;
 
                 half pulse = 1.0h + _PulseDepth * (half)sin(fmod(_NeonTime * _PulseHz, 1.0) * 6.2832);
                 return half4((lit + emission) * _Brightness * pulse, 1.0h);

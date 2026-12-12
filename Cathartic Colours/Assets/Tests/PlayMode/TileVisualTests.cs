@@ -122,6 +122,74 @@ namespace PlayModeTests
             yield return Driver.Screenshot("CC-018.3-move");
         }
 
+
+        // ------------------------------------------------------------------ CC-075.2: the rainbow tile
+
+        [UnityTest]
+        public IEnumerator ARainbowTile_HasRainbowOnItsTileAndHalo_AndEveryOtherColourHasNone()
+        {
+            yield return Driver.ResumeWith(FullBoard(), GameMode.AdvancedColorMerge);
+            yield return GameDriver.Frames(2);
+            yield return GameDriver.WaitForVisualsIdle();
+
+            int rainbows = 0, others = 0;
+            foreach (var visual in PresentationRegistry.ActiveGameRenderer.TileVisuals.Values)
+            {
+                if (visual.IsIndicator) continue;
+                float expected = visual.Colour == BlockColor.Rainbow ? 1f : 0f;
+                string label = $"{visual.Colour} {visual.Size}";
+                Assert.AreEqual(expected, visual.TileProperty("_Rainbow"), $"{label}: the tile's _Rainbow.");
+                Assert.AreEqual(expected, visual.HaloProperty("_Rainbow"), $"{label}: the halo's _Rainbow.");
+                if (expected > 0f) rainbows++; else others++;
+            }
+            Assert.AreEqual(3, rainbows, "A Rainbow tile of each size.");
+            Assert.AreEqual(Colours.Length * 3 - 3, others);
+        }
+
+        [UnityTest]
+        public IEnumerator ARainbowTile_KeepsRainbowWhenItFlashesAndDims()
+        {
+            yield return Driver.ResumeWith(FullBoard(), GameMode.AdvancedColorMerge);
+            yield return GameDriver.Frames(2);
+            yield return GameDriver.WaitForVisualsIdle();
+
+            var renderer = PresentationRegistry.ActiveGameRenderer;
+            var pool = renderer.TilePool;
+            var rainbow = renderer.TileVisuals.Values.First(v => !v.IsIndicator && v.Colour == BlockColor.Rainbow && v.Size == BlockSize.Large);
+            var red = renderer.TileVisuals.Values.First(v => !v.IsIndicator && v.Colour == BlockColor.Red && v.Size == BlockSize.Large);
+
+            foreach (var visual in new[] { rainbow, red })
+            {
+                float expected = visual == rainbow ? 1f : 0f;
+                pool.SetFlash(visual, 0.6f);
+                Assert.AreEqual(0.6f, visual.TileProperty("_Flash"), 1e-4f, visual.Colour + ": the flash is written.");
+                Assert.AreEqual(expected, visual.TileProperty("_Rainbow"), visual.Colour + ": the flash keeps _Rainbow.");
+
+                float level = renderer.Style.gameOverTileLevel;
+                pool.SetBrightness(visual, level);
+                Assert.AreEqual(level * pool.Fade, visual.DrawnBrightness, 1e-4f, visual.Colour + ": dims like every tile.");
+                Assert.AreEqual(level * pool.Fade, visual.TileProperty("_Brightness"), 1e-4f);
+                Assert.AreEqual(level * pool.Fade, visual.HaloProperty("_Brightness"), 1e-4f, visual.Colour + ": the halo dims too.");
+                Assert.AreEqual(expected, visual.TileProperty("_Rainbow"), visual.Colour + ": the dim keeps the tile's _Rainbow.");
+                Assert.AreEqual(expected, visual.HaloProperty("_Rainbow"), visual.Colour + ": the dim keeps the halo's _Rainbow.");
+                Assert.AreEqual(0.6f, visual.TileProperty("_Flash"), 1e-4f, visual.Colour + ": the dim keeps the flash.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheWildcardIndicator_StaysTheNeutralPing_NotARainbow()
+        {
+            yield return Driver.ResumeWith(FullBoard(), GameMode.AdvancedColorMerge);
+            yield return GameDriver.Frames(2);
+            yield return GameDriver.WaitForVisualsIdle();
+
+            var renderer = PresentationRegistry.ActiveGameRenderer;
+            var indicator = renderer.TileVisuals.Values.Single(v => v.IsIndicator);
+            Assert.AreEqual(BlockColor.Rainbow, indicator.Colour, "The indicator is the wildcard (value 7).");
+            Assert.IsNull(indicator.Shape, "No tile shape.");
+            Assert.AreEqual(renderer.Style.pingColor, indicator.PingColour, "The neutral ping colour.");
+            Assert.IsTrue(TileVisualPool.IsNeutralPing(BlockColor.Rainbow));
+        }
         [UnityTest]
         public IEnumerator AfterANewGameAndARestart_TheIndicatorIsDrawnAsThePingAndVisualsAreReused()
         {

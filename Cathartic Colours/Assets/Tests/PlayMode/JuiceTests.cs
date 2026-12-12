@@ -393,6 +393,67 @@ namespace PlayModeTests
             Assert.AreEqual(emitted, Renderer.ShapedParticles.EmittedCount, "No shaped particles with the switch off.");
         }
 
+        // ------------------------------------------------------------------ CC-075.2: rainbow particles
+
+        // How many distinct hues the live particles of a burst show (hues bucketed to 1/24 of a turn).
+        static int DistinctHues(ParticleSystem system, out int alive)
+        {
+            var particles = new ParticleSystem.Particle[system.main.maxParticles];
+            alive = system.GetParticles(particles);
+            var hues = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < alive; i++)
+            {
+                Color.RGBToHSV(particles[i].startColor, out float hue, out _, out _);
+                hues.Add(Mathf.RoundToInt(hue * 24f) % 24);
+            }
+            return hues.Count;
+        }
+
+        IEnumerator BurstAndCountHues(string board, GameMode mode, Direction direction, Action<int, int> result)
+        {
+            yield return Driver.ResumeWith(board, mode);
+            yield return GameDriver.WaitForVisualsIdle();
+            var renderer = Renderer;
+            int emitted = renderer.ShapedParticles.EmittedCount;
+            yield return Driver.Move(direction);
+            yield return WaitForBurst(emitted);
+            yield return null;
+            var system = renderer.ShapedParticles.SystemFor(renderer.ShapedParticles.LastShape.Value);
+            Assert.IsNotNull(system);
+            int hues = DistinctHues(system, out int alive);
+            result(hues, alive);
+            yield return GameDriver.WaitForVisualsIdle(1f);
+        }
+
+        [UnityTest]
+        public IEnumerator ARainbowClear_InAdvancedColorMerge_BurstsInSeveralHues()
+        {
+            string board = BoardNotation.Build(4, 3, (0, 0, "Al"), (1, 0, "Al"), (3, 2, "Yl"), (2, 2, "i"));
+            int hues = 0, alive = 0;
+            yield return BurstAndCountHues(board, GameMode.AdvancedColorMerge, Direction.Left, (h, a) => { hues = h; alive = a; });
+            Assert.GreaterOrEqual(alive, 3, "A burst of several particles.");
+            Assert.GreaterOrEqual(hues, 3, "A Rainbow clear gives its particles at least 3 distinct hues.");
+        }
+
+        [UnityTest]
+        public IEnumerator AColorMergeClear_BurstsInSeveralHues()
+        {
+            string board = BoardNotation.Build(4, 3, (0, 0, "Os"), (1, 0, "Bs"), (3, 2, "Yl"), (2, 2, "i"));
+            int hues = 0, alive = 0;
+            yield return BurstAndCountHues(board, GameMode.ColorMerge, Direction.Left, (h, a) => { hues = h; alive = a; });
+            Assert.GreaterOrEqual(alive, 3, "A burst of several particles.");
+            Assert.GreaterOrEqual(hues, 3, "A mix next to its missing primary clears in rainbow: at least 3 distinct hues.");
+        }
+
+        [UnityTest]
+        public IEnumerator AnOrdinaryMerge_BurstsInOneColour()
+        {
+            int hues = 0, alive = 0;
+            yield return BurstAndCountHues(Tier1Board, GameMode.Standard, Direction.Left, (h, a) => { hues = h; alive = a; });
+            Assert.GreaterOrEqual(alive, 3);
+            Assert.AreEqual(1, hues, "A Red merge's particles are all red.");
+        }
+
         // ------------------------------------------------------------------ haptics
 
         [UnityTest]

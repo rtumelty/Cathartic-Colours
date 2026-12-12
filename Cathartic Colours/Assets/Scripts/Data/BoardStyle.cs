@@ -122,6 +122,16 @@ namespace Data
         [Tooltip("How far brightness swings either side of normal (0.12 = plus or minus 12%).")]
         [Range(0f, 1f)] public float tilePulseDepth = 0.12f;
 
+        [Header("Rainbow tile (CC-075.2)")]
+        [Tooltip("Full hue cycles round the tile's face (2 = every hue appears twice). Whole numbers join up without a seam.")]
+        [Min(0f)] public float rainbowBands = 2f;
+        [Tooltip("How fast the bands drift, in hue turns per second (0.08 = a full turn every 12 seconds). 0 keeps them still.")]
+        public float rainbowSpeed = 0.08f;
+        [Tooltip("Colour strength of the bands: 1 is fully saturated, 0 is white.")]
+        [Range(0f, 1f)] public float rainbowSaturation = 0.85f;
+        [Tooltip("Colour of the shockwave ring a Rainbow clear sends out: bright and near-white, so it reads as light. Above 1 glows through Bloom.")]
+        [ColorUsage(false, true)] public Color rainbowRingColor = new Color(1.6f, 1.6f, 1.6f);
+
         [Header("Next-spawn indicator (the size-aware ping)")]
         [Tooltip("Colour of the ping while the game can't tell what will spawn (until CC-007).")]
         public Color pingColor = new Color(0.7f, 0.75f, 0.8f);

@@ -121,5 +121,8 @@ The indicator is negative feedback: it shows where a block will appear, and that
 - Shader edits need a programmer; the shaders are short and commented.
 - The other indicator approaches stay in `NeonIndicator.shader` for the look-dev app only; CC-018.3 keeps just the ping in the game's shader.
 
+## Amendment: the rainbow tile (CC-075.2, 2026-12-12)
+CC-075 renamed the colours after paint ([ADR-012](ADR-012-paint-colour-names.md)) and Ronan decided that value 7, all three primaries, is a **rainbow** rather than white or paint's brown. One flat colour can't show a rainbow, so the tile and halo shaders gained a per-tile mode: `_Rainbow` 1 replaces the base colour with hue bands round the tile's centre that slowly drift (`_RainbowBands`, `_RainbowSpeed`, `_RainbowSaturation`, set once per game from `BoardStyle`). Everything else in this decision (lit body, HDR glow through Bloom, size styles, the pulse) applies unchanged. A still multi-colour face and a whole tile cycling one hue were considered: the first looks like a sticker beside the pulsing tiles, and the second looks like an Orange, Green or Purple tile at any instant. Rainbow bursts give each particle its own hue, and a Rainbow ring is near-white. This is a mode of the existing shaders, not a new pattern. See [presentation](../systems/presentation.md#the-rainbow-tile-since-cc-0752).
+
 ## Status
 Accepted by Ronan, 2026-12-01: Look A with Bloom and the neon palette, the shapes, HLSL shaders, size style D, the slow pulse and the size-aware ping.

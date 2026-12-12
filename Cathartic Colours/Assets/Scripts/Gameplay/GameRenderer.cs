@@ -82,6 +82,7 @@ namespace Gameplay
             public Color Colour;
             public Vector3 Centre;
             public int Count;
+            public bool Rainbow; // each particle its own hue (CC-075.2)
             public float At;
         }
         private readonly List<PendingBurst> pendingBursts = new List<PendingBurst>();
@@ -745,7 +746,7 @@ namespace Gameplay
                 {
                     // A clear: the target goes too, once the mover arrives, with a shockwave.
                     animator.Disappear(visual, landed);
-                    animator.Shockwave(visual.Root.transform.position, visual.AppliedColour, landed);
+                    animator.Shockwave(visual.Root.transform.position, ClearShockwaveColour(visual), landed);
                     shockwaveCells.Add(visual.Cell);
                 }
                 else
@@ -809,7 +810,7 @@ namespace Gameplay
                 }
 
                 if (heavy && !shockwaveCells.Contains(merge.To))
-                    animator.Shockwave(centre, RenderColour(blockColour), landed);
+                    animator.Shockwave(centre, ShockwaveColour(blockColour), landed);
 
                 if (boardStyle.shapedParticlesEnabled && shapedParticles != null)
                 {
@@ -817,6 +818,7 @@ namespace Gameplay
                     {
                         Shape = boardStyle.ShapeFor(blockColour),
                         Colour = RenderColour(blockColour),
+                        Rainbow = RainbowHue.IsRainbow(blockColour),
                         Centre = new Vector3(centre.x, centre.y, -3f),
                         Count = MergeJuice.ParticleCount(boardStyle, tier),
                         At = landed,
@@ -841,7 +843,7 @@ namespace Gameplay
                 if (now < pendingBursts[i].At) continue;
                 PendingBurst burst = pendingBursts[i];
                 pendingBursts.RemoveAt(i);
-                shapedParticles?.Burst(burst.Shape, burst.Colour, burst.Centre, burst.Count);
+                shapedParticles?.Burst(burst.Shape, burst.Colour, burst.Centre, burst.Count, burst.Rainbow);
             }
         }
 
@@ -851,7 +853,7 @@ namespace Gameplay
             if (emit && shapedParticles != null)
             {
                 for (int i = 0; i < pendingBursts.Count; i++)
-                    shapedParticles.Burst(pendingBursts[i].Shape, pendingBursts[i].Colour, pendingBursts[i].Centre, pendingBursts[i].Count);
+                    shapedParticles.Burst(pendingBursts[i].Shape, pendingBursts[i].Colour, pendingBursts[i].Centre, pendingBursts[i].Count, pendingBursts[i].Rainbow);
             }
             pendingBursts.Clear();
         }
@@ -1073,6 +1075,23 @@ namespace Gameplay
 
         /// <summary>How many block visuals the renderer holds (read by the development state probe, CC-049).</summary>
         public int BlockVisualCount => blockVisuals.Count;
+
+        // The ring a merge sends out: the colour's own, except Rainbow, which gets the bright near-white ring (CC-075.2).
+        private Color ShockwaveColour(BlockColor blockColor) =>
+            RainbowHue.IsRainbow(blockColor) ? boardStyle.rainbowRingColor : RenderColour(blockColor);
+
+        // The ring of a clear drawn from its target tile: a clear's effect is Rainbow (its merge colour is None), so the
+        // near-white ring, whatever colour the tile was.
+        private Color ClearShockwaveColour(TileVisual target)
+        {
+            for (int i = 0; i < pendingMerges.Count; i++)
+            {
+                if (pendingMerges[i].To != target.Cell) continue;
+                BlockColor effect = pendingMerges[i].Colour == BlockColor.None ? BlockColor.Rainbow : pendingMerges[i].Colour;
+                return RainbowHue.IsRainbow(effect) ? boardStyle.rainbowRingColor : target.AppliedColour;
+            }
+            return target.AppliedColour;
+        }
 
         // The colour a block is drawn in: the active profile's, or a plain fallback if there is no profile.
         private static Color RenderColour(BlockColor blockColor)

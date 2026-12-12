@@ -45,9 +45,22 @@ public class PointsParticleSpawner : MonoBehaviour
 
         ParticleSystem.EmitParams emitParams = new ParticleSystem.EmitParams();
         emitParams.position = worldPosition;
-        emitParams.startColor = GameManager.ActiveColorProfile.GetColor(blockColor);
-        
+
         if (blobParticleSystem == null) return;
+
+        // Rainbow (CC-075.2): each particle gets its own hue, spread evenly round the circle from a random start.
+        if (Gameplay.Board.RainbowHue.IsRainbow(blockColor))
+        {
+            float startHue = UnityEngine.Random.value;
+            for (int i = 0; i < count; i++)
+            {
+                emitParams.startColor = Gameplay.Board.RainbowHue.HueAt(i, count, startHue);
+                blobParticleSystem.Emit(emitParams, 1);
+            }
+            return;
+        }
+
+        emitParams.startColor = GameManager.ActiveColorProfile.GetColor(blockColor);
         blobParticleSystem.Emit(emitParams, count);
     }
 

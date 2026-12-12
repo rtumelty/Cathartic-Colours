@@ -76,5 +76,24 @@ namespace Gameplay.Board
 
         /// <summary>Whether the visual is handed out (drawn) rather than waiting in the pool.</summary>
         public bool IsActive => InUse;
+
+        /// <summary>
+        /// A float as the tile's mesh renderer holds it in its property block (0 when never set); tests read what is
+        /// really drawn (CC-075.2: <c>_Rainbow</c>, <c>_Brightness</c>, <c>_Flash</c>).
+        /// </summary>
+        public float TileProperty(string name)
+        {
+            var block = new MaterialPropertyBlock();
+            MeshRenderer.GetPropertyBlock(block);
+            return block.GetFloat(name);
+        }
+
+        /// <summary>A float as the halo renderer holds it in its property block (0 when never set).</summary>
+        public float HaloProperty(string name)
+        {
+            var block = new MaterialPropertyBlock();
+            HaloRenderer.GetPropertyBlock(block);
+            return block.GetFloat(name);
+        }
     }
 }

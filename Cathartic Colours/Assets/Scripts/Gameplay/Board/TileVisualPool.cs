@@ -45,6 +45,10 @@ namespace Gameplay.Board
         static readonly int FlashId = Shader.PropertyToID("_Flash");
         static readonly int RingId = Shader.PropertyToID("_Ring");
         static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
+        static readonly int RainbowId = Shader.PropertyToID("_Rainbow");
+        static readonly int RainbowBandsId = Shader.PropertyToID("_RainbowBands");
+        static readonly int RainbowSpeedId = Shader.PropertyToID("_RainbowSpeed");
+        static readonly int RainbowSaturationId = Shader.PropertyToID("_RainbowSaturation");
         const int PingVertexCapacity = 48; // the shader's _Verts array length
 
         readonly BoardStyle style;
@@ -79,6 +83,11 @@ namespace Gameplay.Board
             tileMaterial.SetFloat(PulseHzId, style.tilePulseHz);
 
             haloMaterial = new Material(style.haloShader) { name = "Board Halos" };
+
+            // The rainbow look (CC-075.2) is shared by every tile and halo, so it is set once, as globals.
+            Shader.SetGlobalFloat(RainbowBandsId, style.rainbowBands);
+            Shader.SetGlobalFloat(RainbowSpeedId, style.rainbowSpeed);
+            Shader.SetGlobalFloat(RainbowSaturationId, style.rainbowSaturation);
 
             pingMaterial = new Material(style.pingShader) { name = "Board Ping" };
             pingMaterial.SetColor(BaseColorId, style.pingColor);
@@ -216,6 +225,8 @@ namespace Gameplay.Board
             tileBlock.SetFloat(BodyTintId, sizeStyle.bodyTint);
             tileBlock.SetFloat(FaceGlowId, sizeStyle.faceGlow * sizeStyle.glowMultiplier);
             tileBlock.SetFloat(EdgeGlowId, sizeStyle.edgeGlow * sizeStyle.glowMultiplier);
+            float rainbow = RainbowHue.IsRainbow(color) ? 1f : 0f; // hue bands instead of the colour (CC-075.2)
+            tileBlock.SetFloat(RainbowId, rainbow);
             visual.MeshRenderer.SetPropertyBlock(tileBlock);
             visual.AppliedFlash = 0f;
             visual.AppliedBrightness = 1f;
@@ -224,6 +235,7 @@ namespace Gameplay.Board
             haloBlock.Clear();
             haloBlock.SetColor(BaseColorId, renderColour);
             haloBlock.SetFloat(StrengthId, sizeStyle.haloStrength * sizeStyle.glowMultiplier);
+            haloBlock.SetFloat(RainbowId, rainbow);
             visual.HaloRenderer.SetPropertyBlock(haloBlock);
 
             visual.IsIndicator = false;

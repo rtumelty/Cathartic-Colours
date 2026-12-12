@@ -55,8 +55,12 @@ namespace Gameplay.Board
             }
         }
 
-        /// <summary>Throws <paramref name="count"/> particles in the shape's silhouette out from <paramref name="centre"/>.</summary>
-        public void Burst(TileShape shape, Color colour, Vector3 centre, int count)
+        /// <summary>
+        /// Throws <paramref name="count"/> particles in the shape's silhouette out from <paramref name="centre"/>. With
+        /// <paramref name="rainbow"/> (CC-075.2) each particle gets its own hue, spread evenly round the hue circle from a
+        /// random start, instead of <paramref name="colour"/>.
+        /// </summary>
+        public void Burst(TileShape shape, Color colour, Vector3 centre, int count, bool rainbow = false)
         {
             if (count <= 0) return;
             ParticleSystem system = SystemFor(shape) ?? CreateSystem(shape);
@@ -67,11 +71,13 @@ namespace Gameplay.Board
                 startLifetime = style.particleSeconds,
                 startSize = style.particleSizeCells * cellSize,
             };
+            float startHue = rainbow ? Random01() : 0f;
             for (int i = 0; i < count; i++)
             {
                 // Spread evenly round the circle, with a little random angle, speed, size and spin.
                 float angle = (i + Random01() * 0.8f) / count * Mathf.PI * 2f;
                 float speed = style.particleSpeedCells * cellSize * (0.6f + 0.8f * Random01());
+                if (rainbow) emit.startColor = RainbowHue.HueAt(i, count, startHue);
                 emit.position = centre;
                 emit.velocity = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * speed;
                 emit.startSize = style.particleSizeCells * cellSize * (0.7f + 0.6f * Random01());
