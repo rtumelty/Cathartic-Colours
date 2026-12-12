@@ -101,7 +101,7 @@ All in `GameUIManager`:
 | `move-count` | `Moves: {MoveCount}` | each frame (`UpdateGameState`) |
 | `score-label` | `Score: {TotalScore}` | each frame |
 | `status-label` | "Grid Full!" / "Level Complete!" / "Your turn..." / "Processing..." (in that precedence) | each frame |
-| `instruction-text` label | One of three mode descriptions from `UpdateInstructionText(GameMode)` (Standard, Color Merge, Advanced Color Merge; fallback "Merge matching tiles") | once per `GameRenderer.InitializeGame` (new game or restart) |
+| `instruction-text` label | One of three mode descriptions from `UpdateInstructionText(GameMode)` (Standard, Color Merge, Advanced Color Merge; fallback "Merge matching tiles"). Since CC-075.5 the colour modes' text is built by `Data.ColorHelpText` from the active palette's colour names and scheme word ("Mix colors like paint" / "like light"); the Color Merge mixes line is the longest (54 characters) and just fits a 1080-wide screen at 36px | once per `GameRenderer.InitializeGame` (new game or restart), and again when `GameManager.ColorScheme` changes during a game (checked each frame in `UpdateGameState`) |
 | Static labels | Title, "Swipe / Arrow Keys / WASD to Move", modal titles and messages | baked into the UXML |
 
 The in-game score shown is `ScoreComponent.TotalScore`; `CurrentFrameScore` is not displayed.

@@ -57,6 +57,14 @@ namespace PlayModeTests
                 yield return Driver.Screenshot("TP-MENU-02-" + choice.Replace(' ', '-'));
             }
             Assert.AreEqual(descriptions[0], descriptions[3], "Back on Standard the Standard description returns.");
+
+            // CC-075.5: the paint names (the default scheme) in the exact wording; no light names, no "White" or "Secondary".
+            Assert.AreEqual("Match color and size to merge.\nSmall → Medium → Large → Clear", descriptions[0]);
+            Assert.AreEqual("Mix colors like paint.\nMix + its missing color = Rainbow (clears)", descriptions[1]);
+            Assert.AreEqual("Merge by size and color.\nBuild up to Rainbow blocks, then clear", descriptions[2]);
+            foreach (var text in descriptions)
+                foreach (var banned in new[] { "White", "Secondary", "secondary", "Magenta", "Cyan" })
+                    StringAssert.DoesNotContain(banned, text);
             Assert.AreEqual(3, new HashSet<string>(descriptions).Count, "Three modes have three different descriptions.");
         }
 

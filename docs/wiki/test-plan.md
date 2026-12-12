@@ -37,7 +37,7 @@ Each case has an id and these fields:
 
 ---
 
-**Notation used in the cases.** Grid cells are `(column, row)` counted from 0, column 0 at the left and row 0 at the bottom. "Up" is towards the top of the screen. `R`, `G`, `B` are Red, Green, Blue; `Y`, `M`, `C` are Yellow, Magenta, Cyan; `W` is White. *Since CC-075.1 the code, the automated cases and the state probe name the colours after paint and use the letters `R Y B O P G A` (Red, Yellow, Blue, Orange, Purple, Green, Rainbow; [ADR-012](decisions/ADR-012-paint-colour-names.md)). The screen still shows the light colours until CC-075.3, and the cases here switch to the paint names in CC-075.4.* `s`, `m`, `l` are Small, Medium, Large (Large is the biggest visual size). The **indicator** shows where the next block will appear and, since CC-007, what it will be: a dim, ringed copy of the incoming tile in its colour and shape (a Red circle, Green triangle or Blue square, Small). On the next move it becomes a Small block of exactly that colour. A **neutral indicator** (pale grey, a rounded outline no tile uses) is one whose colour isn't known yet; it only appears when resuming a game saved before CC-007, and takes a random Red, Green or Blue on the next move. In the automated cases' board notation `iR`, `iG`, `iB` are indicators showing that colour and `i` a neutral one. Block movement is **one cell per move** by design (it matches the PuzzleScript prototype). A block only merges when the cell ahead is occupied at the moment it is processed, so to merge two blocks, push them along their line until the front block is against a wall or an unmergeable block, then press once more. Random spawns mean a tester cannot script a board: play until the situation described arises, and mark the case "not reached" if it does not within a reasonable number of moves.
+**Notation used in the cases.** Grid cells are `(column, row)` counted from 0, column 0 at the left and row 0 at the bottom. "Up" is towards the top of the screen. `R`, `Y`, `B` are Red, Yellow, Blue; `O`, `P`, `G` are Orange, Purple, Green; `A` is Rainbow. The game mixes colours like paint: Red+Yellow gives Orange, Red+Blue gives Purple, Yellow+Blue gives Green, and a mix plus its missing colour (Orange+Blue, Purple+Yellow, Green+Red) gives Rainbow. Each colour has a fixed shape: Red a circle, Yellow a triangle, Blue a square, Orange a five-point star, Purple a plus, Green a diamond, Rainbow a hexagon whose hue bands drift. *Since CC-075 the colours come from a palette setting: paint is the default and all the cases here use it. A light scheme (Red, Green, Blue mixing to Yellow, Magenta, Cyan; the all-three colour is still Rainbow) exists too, but has no menu control until [CC-055](https://github.com/rtumelty/Cathartic-Colours/issues/118) adds one, so only the automated TP-HUD-15 checks it. The board letters follow each colour's value, so they stay `R Y B O P G A` in both schemes ([ADR-012](decisions/ADR-012-paint-colour-names.md), [ADR-013](decisions/ADR-013-palette-maps.md)).* `s`, `m`, `l` are Small, Medium, Large (Large is the biggest visual size). The **indicator** shows where the next block will appear and, since CC-007, what it will be: a dim, ringed copy of the incoming tile in its colour and shape (a Red circle, Yellow triangle or Blue square, Small). On the next move it becomes a Small block of exactly that colour. A **neutral indicator** (pale grey, a rounded outline no tile uses) is one whose colour isn't known yet; it only appears when resuming a game saved before CC-007, and takes a random Red, Yellow or Blue on the next move. In the automated cases' board notation `iR`, `iY`, `iB` are indicators showing that colour and `i` a neutral one. Block movement is **one cell per move** by design (it matches the PuzzleScript prototype). A block only merges when the cell ahead is occupied at the moment it is processed, so to merge two blocks, push them along their line until the front block is against a wall or an unmergeable block, then press once more. Random spawns mean a tester cannot script a board: play until the situation described arises, and mark the case "not reached" if it does not within a reasonable number of moves.
 
 ## Main menu (MENU)
 
@@ -61,7 +61,7 @@ Pass setup: fresh launch on the main menu with no save file (delete `savegame.js
 | Id | `TP-MENU-02` |
 | Preconditions | Main menu showing |
 | Steps | 1. Open the game mode dropdown. 2. Select each entry in turn. |
-| Expected | The dropdown lists "Standard", "Color Merge" and "Advanced Color Merge". The description label shows text for the selected mode and the text changes when the mode changes. |
+| Expected | The dropdown lists "Standard", "Color Merge" and "Advanced Color Merge". The description label shows text for the selected mode and the text changes when the mode changes. In the default paint scheme the texts read: Standard "Match color and size to merge." then "Small → Medium → Large → Clear"; Color Merge "Mix colors like paint." then "Mix + its missing color = Rainbow (clears)"; Advanced Color Merge "Merge by size and color." then "Build up to Rainbow blocks, then clear". No text says White, Secondary, Magenta or Cyan. |
 | Automated | `PlayModeTests.MenuCases.TP_MENU_02_ModeDropdownListsThreeModesAndTheDescriptionFollowsTheMode` — editor, device |
 | Roadmap id | — |
 
@@ -94,7 +94,7 @@ Pass setup: fresh launch on the main menu with no save file (delete `savegame.js
 | Id | `TP-MENU-05` |
 | Preconditions | Main menu showing, mode Standard, width 5 and height 7 |
 | Steps | 1. Tap Start. 2. Count the columns and rows of the board. 3. Watch the centre cell without touching the screen. |
-| Expected | The gameplay scene loads with a board of 5 columns and 7 rows. The score label reads "Score: 0" and the move label "Moves: 0". The game starts with an indicator at (2, 3), the cell at half the width and half the height, rounded down. Without any input it turns into a Small Red, Green or Blue block, and a new indicator appears elsewhere, showing the colour and shape of the next block (CC-007, CC-061). The move label still reads "Moves: 0". |
+| Expected | The gameplay scene loads with a board of 5 columns and 7 rows. The score label reads "Score: 0" and the move label "Moves: 0". The game starts with an indicator at (2, 3), the cell at half the width and half the height, rounded down. Without any input it turns into a Small Red, Yellow or Blue block, and a new indicator appears elsewhere, showing the colour and shape of the next block (CC-007, CC-061). The move label still reads "Moves: 0". |
 | Automated | `PlayModeTests.MenuCases.TP_MENU_05_StartLoadsABoardOfTheChosenSizeWithTheIndicatorInTheMiddle` — editor, device |
 | Roadmap id | — |
 
@@ -252,7 +252,7 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Id | `TP-STD-11` |
 | Preconditions | Extended play. Start a new Standard 6x6 game from the menu (preset Standard 6x6, Start) and make no move yet |
 | Steps | 1. Make a move and check the board, repeating until a few merges of different tiers have happened (a Small pair to Medium, then a Medium pair to Large; see TP-STD-04 and TP-STD-07). 2. After every move, check the indicator. 3. Play to game over if it is reached (see TP-OVER-02). |
-| Expected | Merges, results and points match the Standard rules on [merge rules](systems/merge-rules.md): a Small pair gives Medium (+10), a Medium pair gives Large (+50) and a Large pair clears (+100). After every move a new indicator appears in an empty cell, showing a Red, Green or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. Mark a tier "not reached" if it does not arise. |
+| Expected | Merges, results and points match the Standard rules on [merge rules](systems/merge-rules.md): a Small pair gives Medium (+10), a Medium pair gives Large (+50) and a Large pair clears (+100). After every move a new indicator appears in an empty cell, showing a Red, Yellow or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. Mark a tier "not reached" if it does not arise. |
 | Automated | `PlayModeTests.StandardCases.TP_STD_11_RegressionExtendedPlayFollowsTheStandardRules` — editor, device |
 | Roadmap id | CC-008 |
 
@@ -261,15 +261,15 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Field | Content |
 |---|---|
 | Id | `TP-STD-12` |
-| Preconditions | Development build with the state probe (it reports `spawnPolicy`, `danger` and `spawnWeights` red, green and blue). New Standard 6x6 game from the menu (preset Standard 6x6, Start), no moves made |
+| Preconditions | Development build with the state probe (it reports `spawnPolicy`, `danger` and `spawnWeights` primaryA, primaryB and primaryC (Red, Yellow and Blue)). New Standard 6x6 game from the menu (preset Standard 6x6, Start), no moves made |
 | Steps | 1. Read the probe. 2. Make 10 moves, reading the probe after each move. |
-| Expected | Every reading shows `spawnPolicy` Uniform and `spawnWeights` 1, 1, 1. No colour is favoured. Indicators stay Red, Green or Blue, as in TP-STD-11. |
+| Expected | Every reading shows `spawnPolicy` Uniform and `spawnWeights` 1, 1, 1. No colour is favoured. Indicators stay Red, Yellow or Blue, as in TP-STD-11. |
 | Automated | manual — reads the development build's state probe |
 | Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
 
 ## Color Merge mode (CM)
 
-Pass setup: return to the main menu with the footer Main Menu button, choose the Color Merge 4x4 preset and tap Start. Blocks are always Small and only Red, Green or Blue spawn.
+Pass setup: return to the main menu with the footer Main Menu button, choose the Color Merge 4x4 preset and tap Start. Blocks are always Small and only Red, Yellow or Blue spawn.
 
 ### TP-CM-01 — 4x4 board and first move
 
@@ -282,14 +282,14 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_01_FourByFourBoardIndicatorAtTwoTwoAndFirstMove` — editor, device |
 | Roadmap id | — |
 
-### TP-CM-02 — Two different primaries make a secondary
+### TP-CM-02 — Two different primaries make a mix
 
 | Field | Content |
 |---|---|
 | Id | `TP-CM-02` |
 | Preconditions | Two Small blocks of different primary colours adjacent in a line, front one against a wall or a block that cannot merge with it |
-| Steps | 1. Note the Score. 2. Press along the line towards the front block (for example `[Rs Gs . .]` pressing left). |
-| Expected | The moving block disappears and the block it moved into takes the combined colour: Red+Green gives Yellow, Red+Blue gives Magenta, Green+Blue gives Cyan (`[Ys . . .]`). Score +10. Try at least two of the three pairs. |
+| Steps | 1. Note the Score. 2. Press along the line towards the front block (for example `[Rs Ys . .]` pressing left). |
+| Expected | The moving block disappears and the block it moved into takes the combined colour: Red+Yellow gives an Orange star (`[Os . . .]`), Red+Blue a Purple plus and Yellow+Blue a Green diamond. Score +10. Try at least two of the three pairs. |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_02_TwoDifferentPrimariesMakeASecondary` — editor, device |
 | Roadmap id | — |
 
@@ -304,14 +304,14 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_03_EqualColoursDoNotMerge` — editor, device |
 | Roadmap id | — |
 
-### TP-CM-04 — Secondary plus its missing primary clears both
+### TP-CM-04 — A mix plus its missing primary clears both
 
 | Field | Content |
 |---|---|
 | Id | `TP-CM-04` |
-| Preconditions | A secondary block adjacent to the primary it lacks (Yellow and Blue, Magenta and Green, or Cyan and Red), front one against a wall or unmergeable block |
-| Steps | 1. Note the Score. 2. Press along the line towards the front block (for example `[Ys Bs . .]` pressing left). |
-| Expected | Both blocks disappear. Score +100. The particles at the merge cell are white. |
+| Preconditions | A mix block adjacent to the primary it lacks (Orange and Blue, Purple and Yellow, or Green and Red), front one against a wall or unmergeable block |
+| Steps | 1. Note the Score. 2. Press along the line towards the front block (for example `[Os Bs . .]` pressing left). |
+| Expected | Both blocks disappear. Score +100. The particles at the merge cell are rainbow: several hues in one burst, not a single colour. |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_04_SecondaryPlusItsMissingPrimaryClearsBoth` — editor, device |
 | Roadmap id | — |
 
@@ -320,7 +320,7 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Field | Content |
 |---|---|
 | Id | `TP-CM-05` |
-| Preconditions | Either two different secondaries adjacent (for example Yellow and Magenta), or a secondary next to a primary it already contains (for example Yellow and Red), against a wall |
+| Preconditions | Either two different mixes adjacent (for example Orange and Purple), or a mix next to a primary it already contains (for example Orange and Red), against a wall |
 | Steps | 1. Note the Score. 2. Press towards the wall along the line. |
 | Expected | Nothing merges. Score does not change. |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_05_PairsThatDoNotMergeStayAsTheyAre` — editor, device |
@@ -343,8 +343,8 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 |---|---|
 | Id | `TP-CM-07` |
 | Preconditions | Extended play. Start a new Color Merge 4x4 game from the menu (preset Color Merge 4x4, Start) and make no move yet |
-| Steps | 1. Make moves until two different primaries have made a secondary and a secondary has cleared with its missing primary (see TP-CM-02 and TP-CM-04). 2. After every move, check the indicator. 3. Play to game over if it is reached (see TP-OVER-02). |
-| Expected | Merges, results and points match the Color Merge rules on [merge rules](systems/merge-rules.md): two different primaries make a secondary (+10), a secondary with its missing primary clears both (+100), and equal colours or other pairs do not merge. After every move a new indicator appears in an empty cell, showing a Red, Green or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. |
+| Steps | 1. Make moves until two different primaries have made a mix and a mix has cleared with its missing primary (see TP-CM-02 and TP-CM-04). 2. After every move, check the indicator. 3. Play to game over if it is reached (see TP-OVER-02). |
+| Expected | Merges, results and points match the Color Merge rules on [merge rules](systems/merge-rules.md): two different primaries make a mix (+10), a mix with its missing primary clears both (+100), and equal colours or other pairs do not merge. After every move a new indicator appears in an empty cell, showing a Red, Yellow or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. |
 | Automated | `PlayModeTests.ColorMergeCases.TP_CM_07_RegressionExtendedPlayFollowsTheColorMergeRules` — editor, device |
 | Roadmap id | CC-008 |
 
@@ -353,7 +353,7 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Field | Content |
 |---|---|
 | Id | `TP-CM-08` |
-| Preconditions | Development build with the state probe (`spawnPolicy`, `danger`, `spawnWeights` red, green and blue). New Color Merge 4x4 game (preset Color Merge 4x4, Start), no moves made |
+| Preconditions | Development build with the state probe (`spawnPolicy`, `danger`, `spawnWeights` primaryA, primaryB and primaryC (Red, Yellow and Blue)). New Color Merge 4x4 game (preset Color Merge 4x4, Start), no moves made |
 | Steps | 1. Play on, reading the probe after each move, until `danger` is above 20. Stop if the game ends. 2. For the next 20 moves, note the colour of each new indicator and the probe's `spawnWeights`. |
 | Expected | While `danger` is above 20, `spawnPolicy` is NeedBiased. The colour with the largest weight is the one the board needs, and that colour appears clearly more often than an even split (more than one indicator in three). Mark "not reached" if `danger` does not pass 20. |
 | Automated | manual — needs a long game and reads the development build's state probe |
@@ -390,20 +390,20 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Field | Content |
 |---|---|
 | Id | `TP-ACM-03` |
-| Preconditions | Against a wall: two Small blocks of different colours (`[. . Rs Gs]`), or a Small next to a Medium (`[. . Rs Rm]`) |
+| Preconditions | Against a wall: two Small blocks of different colours (`[. . Rs Ys]`), or a Small next to a Medium (`[. . Rs Rm]`) |
 | Steps | 1. Note the Score. 2. Press towards the wall. |
 | Expected | Nothing merges and Score does not change. (Intended: these pairs never merge.) |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_03_SmallBlocksThatDoNotMergeStayAsTheyAre` — editor, device |
 | Roadmap id | — |
 
-### TP-ACM-04 — Two different Medium primaries make a Large secondary
+### TP-ACM-04 — Two different Medium primaries make a Large mix
 
 | Field | Content |
 |---|---|
 | Id | `TP-ACM-04` |
 | Preconditions | Two Medium blocks of different primary colours adjacent in a line, front one against a wall or unmergeable block |
 | Steps | 1. Note the Score. 2. Press towards the front block (`[. . Rm Bm]` pressing right). |
-| Expected | `[. . . Ml]`: one block disappears and the other becomes a Large Magenta block (Red+Blue). Red+Green gives Yellow and Green+Blue gives Cyan the same way. Score +50. |
+| Expected | `[. . . Ml]`: one block disappears and the other becomes a Large Purple plus (Red+Blue). Red+Yellow gives an Orange star and Yellow+Blue a Green diamond the same way. Score +50. |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_04_TwoDifferentMediumPrimariesMakeALargeSecondary` — editor, device |
 | Roadmap id | — |
 
@@ -418,25 +418,25 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_05_SameColourMediumBlocksDoNotMerge` — editor, device |
 | Roadmap id | — |
 
-### TP-ACM-06 — Large secondary plus its missing Medium primary makes White
+### TP-ACM-06 — Large mix plus its missing Medium primary makes Rainbow
 
 | Field | Content |
 |---|---|
 | Id | `TP-ACM-06` |
-| Preconditions | A Large secondary block adjacent to a Medium block of the primary it lacks (Yellow with Blue, Magenta with Green, Cyan with Red), in either order |
-| Steps | 1. Note the Score. 2. Press along the line so one is blocked by the wall or the other block (`[. . Gm Ml]` pressing right, or `[. . Ml Gm]` pressing right). |
-| Expected | One block disappears and the other becomes a Large White block (`[. . . Wl]`). Score +100. |
+| Preconditions | A Large mix block adjacent to a Medium block of the primary it lacks (Orange with Blue, Purple with Yellow, Green with Red), in either order |
+| Steps | 1. Note the Score. 2. Press along the line so one is blocked by the wall or the other block (`[. . Ym Pl]` pressing right, or `[. . Pl Ym]` pressing right). |
+| Expected | One block disappears and the other becomes a Large Rainbow hexagon (`[. . . Al]`) whose hue bands drift, with a rainbow halo behind it. Score +100. |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_06_LargeSecondaryPlusItsMissingMediumPrimaryMakesRainbow` — editor, device |
 | Roadmap id | — |
 
-### TP-ACM-07 — Two Large White blocks clear
+### TP-ACM-07 — Two Large Rainbow blocks clear
 
 | Field | Content |
 |---|---|
 | Id | `TP-ACM-07` |
-| Preconditions | Two Large White blocks adjacent in a line, front one against a wall or unmergeable block |
-| Steps | 1. Note the Score. 2. Press towards the front block (`[. . Wl Wl]` pressing right). |
-| Expected | Both blocks disappear and Score +200. White particles are visible at the merge cell. |
+| Preconditions | Two Large Rainbow blocks adjacent in a line, front one against a wall or unmergeable block |
+| Steps | 1. Note the Score. 2. Press towards the front block (`[. . Al Al]` pressing right). |
+| Expected | Both blocks disappear and Score +200. Rainbow particles (several hues in one burst) and a bright ring are visible at the merge cell. |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_07_TwoLargeRainbowBlocksClear` — editor, device |
 | Roadmap id | CC-032 |
 
@@ -446,8 +446,8 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 |---|---|
 | Id | `TP-ACM-08` |
 | Preconditions | Extended play. Start a new Advanced Color Merge 6x6 game from the menu (preset Advanced Color Merge 6x6, Start) and make no move yet |
-| Steps | 1. Make moves until several merges of different tiers have happened (Small pair to Medium, two Medium primaries to Large, a Large secondary with its missing Medium primary to Large White; see TP-ACM-02, TP-ACM-04 and TP-ACM-06). 2. After every move, check the indicator. 3. Play to game over if it is reached (see TP-OVER-02). |
-| Expected | Merges, results and points match the Advanced Color Merge rules on [merge rules](systems/merge-rules.md): a Small pair gives Medium (+10), two Medium primaries give Large (+50), a Large secondary with its missing Medium primary gives Large White (+100), and two Large White blocks clear (+200). After every move a new indicator appears in an empty cell, showing a Red, Green or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. Mark a tier "not reached" if it does not arise. |
+| Steps | 1. Make moves until several merges of different tiers have happened (Small pair to Medium, two Medium primaries to Large, a Large mix with its missing Medium primary to Large Rainbow; see TP-ACM-02, TP-ACM-04 and TP-ACM-06). 2. After every move, check the indicator. 3. Play to game over if it is reached (see TP-OVER-02). |
+| Expected | Merges, results and points match the Advanced Color Merge rules on [merge rules](systems/merge-rules.md): a Small pair gives Medium (+10), two Medium primaries give Large (+50), a Large mix with its missing Medium primary gives Large Rainbow (+100), and two Large Rainbow blocks clear (+200). After every move a new indicator appears in an empty cell, showing a Red, Yellow or Blue tile, and on the next move it becomes a Small block of exactly that colour. Game over shows only when the board is full with no merge possible. Mark a tier "not reached" if it does not arise. |
 | Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_08_RegressionExtendedPlayFollowsTheAdvancedColorMergeRules` — editor, device |
 | Roadmap id | CC-008 |
 
@@ -456,20 +456,20 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Field | Content |
 |---|---|
 | Id | `TP-ACM-09` |
-| Preconditions | Development build with the state probe (`spawnPolicy`, `danger`, `spawnWeights` red, green and blue). New Advanced Color Merge 6x6 game (preset Advanced Color Merge 6x6, Start), no moves made |
+| Preconditions | Development build with the state probe (`spawnPolicy`, `danger`, `spawnWeights` primaryA, primaryB and primaryC (Red, Yellow and Blue)). New Advanced Color Merge 6x6 game (preset Advanced Color Merge 6x6, Start), no moves made |
 | Steps | 1. Read the probe before any move. 2. Make the first 5 moves, reading the probe after each move and noting the colour of each new indicator. |
 | Expected | The probe shows `spawnPolicy` NeedBiased, `danger` near 0 and `spawnWeights` close to even. The colours of the new indicators look evenly mixed, with no one colour dominating. |
 | Automated | manual — reads the development build's state probe; the colour balance is judged by eye |
 | Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
 
-### TP-ACM-10 — Green comes more often beside Magenta (CC-035)
+### TP-ACM-10 — Yellow comes more often beside Purple (CC-035)
 
 | Field | Content |
 |---|---|
 | Id | `TP-ACM-10` |
-| Preconditions | Development build with the state probe. An Advanced Color Merge 6x6 game in progress, with Large Magenta blocks in the row or the column of the indicator (reach it by play, or resume a game that has them). Mark "not reached" if the board does not arise |
-| Steps | 1. Read the probe and note `spawnPolicy` and `spawnWeights`. 2. Make moves for about 20 spawns, reading the probe after each move and counting the colour of each new indicator. Keep the Magenta blocks in that row or column where you can. |
-| Expected | `spawnPolicy` is NeedBiased. Whenever the indicator's row or column holds Magenta blocks, Green has the largest weight (the profile is Local). Over the spawns Green comes clearly more often than an even split (more than one indicator in three). |
+| Preconditions | Development build with the state probe. An Advanced Color Merge 6x6 game in progress, with Large Purple blocks in the row or the column of the indicator (reach it by play, or resume a game that has them). Mark "not reached" if the board does not arise |
+| Steps | 1. Read the probe and note `spawnPolicy` and `spawnWeights`. 2. Make moves for about 20 spawns, reading the probe after each move and counting the colour of each new indicator. Keep the Purple blocks in that row or column where you can. |
+| Expected | `spawnPolicy` is NeedBiased. Whenever the indicator's row or column holds Purple blocks, Yellow has the largest weight (the profile is Local). Over the spawns Yellow comes clearly more often than an even split (more than one indicator in three). |
 | Automated | manual — needs a particular board and about 20 spawns, read with the development build's state probe |
 | Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
 
@@ -479,8 +479,8 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 |---|---|
 | Id | `TP-ACM-11` |
 | Preconditions | Development build with the state probe. New Advanced Color Merge 6x6 game (preset Advanced Color Merge 6x6, Start), no moves made |
-| Steps | 1. Play a long game (to game over if it is reached), reading the probe after each move. 2. Note the stretches where one secondary dominates the board (for example several Large Magenta blocks, which lack Green). 3. In those stretches, as the board gets tighter, note how often the missing primary appears among the new indicators. |
-| Expected | When one secondary dominates, its missing primary comes noticeably more often as the board gets tighter, but not every time. Early in the game the colours look mixed. The probe's `spawnWeights` shift towards the missing primary as `danger` rises. |
+| Steps | 1. Play a long game (to game over if it is reached), reading the probe after each move. 2. Note the stretches where one mix dominates the board (for example several Large Purple blocks, which lack Yellow). 3. In those stretches, as the board gets tighter, note how often the missing primary appears among the new indicators. |
+| Expected | When one mix dominates, its missing primary comes noticeably more often as the board gets tighter, but not every time. Early in the game the colours look mixed. The probe's `spawnWeights` shift towards the missing primary as `danger` rises. |
 | Automated | manual — a long game judged by eye, with the development build's state probe |
 | Roadmap id | [CC-035](https://github.com/rtumelty/Cathartic-Colours/issues/55) |
 
@@ -550,7 +550,7 @@ Pass setup: return to the main menu, choose the Standard 6x6 preset, tap Start a
 | Id | `TP-HUD-06` |
 | Preconditions | Game in progress with blocks on the board |
 | Steps | 1. Press a direction and watch the blocks: each slides to its new cell (about 0.12 s, ease-out) and squashes a little on landing. 2. Cause a Small pair merge (Tier 1): the mover slides into the target and shrinks, the target pops to its new size with a brief glow flash, a light ripple runs out along the grid lines from the merge cell, and particles burst in the merged tile's shape. 3. Cause a Tier 3 merge (in Standard mode, a Large pair, which clears both tiles): both shrink with a shockwave ring, the burst is larger, and the camera gives a short shake. 4. After each move, watch the blocks settle. |
-| Expected | Slides end exactly on the cell. A merge pops the target, and the particles take the tile's shape (round for Red, triangle for Green, and so on). Tier 1 gives only the pop, the ripple and the small burst, with no ring or shake. Tier 3 adds the ring, more particles and the shake. No block wobbles or jiggles after a move. A move with no merge makes no ripple. |
+| Expected | Slides end exactly on the cell. A merge pops the target, and the particles take the tile's shape (round for Red, triangle for Yellow, and so on). Tier 1 gives only the pop, the ripple and the small burst, with no ring or shake. Tier 3 adds the ring, more particles and the shake. No block wobbles or jiggles after a move. A move with no merge makes no ripple. |
 | Automated | manual — the look, feel and timing are judged by eye. The effects are checked in the editor by `PlayModeTests.JuiceTests` (ripple, Tier 1 camera still, Tier 3 shake and ring, shaped particles) and `PlayModeTests.MotionTests` (slides and merges finish on their cells) |
 | Roadmap id | CC-018 (CC-018.4, CC-018.6) |
 
@@ -571,7 +571,7 @@ Pass setup: return to the main menu, choose the Standard 6x6 preset, tap Start a
 |---|---|
 | Id | `TP-HUD-08` |
 | Preconditions | A new game in each mode: Standard 4x4, Color Merge 4x4 and Advanced Color Merge 6x6 |
-| Steps | 1. In each mode, play until tiles of several colours are on the board (Red, Green, Blue; Yellow, Magenta, Cyan; White). 2. Check each colour's shape: Red a circle, Green a triangle, Blue a square, Yellow a five-point star, Magenta a plus, Cyan a diamond, White a hexagon. 3. Check the sizes: Small outlined, Medium solid, Large lit with a glowing edge; bigger tiles look thicker and glow more. 4. Check the next-colour indicator: a dim copy of the incoming tile (its colour and shape, Small style) with rings in that shape spreading out, clearly unlike a real tile (CC-007). 5. Check the background is a dark gradient and the grid glows faintly. |
+| Steps | 1. In each mode, play until tiles of several colours are on the board (Red, Yellow, Blue; Orange, Purple, Green; Rainbow). 2. Check each colour's shape: Red a circle, Yellow a triangle, Blue a square, Orange a five-point star, Purple a plus, Green a diamond, Rainbow a hexagon whose hue bands drift and whose halo is rainbow too. 3. Check the sizes: Small outlined, Medium solid, Large lit with a glowing edge; bigger tiles look thicker and glow more. 4. Check the next-colour indicator: a dim copy of the incoming tile (its colour and shape, Small style) with rings in that shape spreading out, clearly unlike a real tile (CC-007). 5. Check the background is a dark gradient and the grid glows faintly. |
 | Expected | Every colour has its own shape, and no two colours share one. The sizes and glow read as in the look chosen at MANUAL 1 (Look A, size style D). The indicator shows the colour and shape of the block that will appear; only an indicator from a save made before CC-007 is neutral (pale grey). |
 | Automated | `PlayModeTests.TileVisualTests.AfterAResume_EveryColourAndSizeHasItsOwnVisual` — editor, device (checks one correctly shaped visual per block; the look itself is judged by eye) |
 | Roadmap id | CC-018 (CC-018.1, CC-018.3) |
@@ -634,6 +634,28 @@ Pass setup: on the phone (a development build), start a Standard 6x6 game and ma
 | Expected | The view stays straight on at every phone angle, framed and centred as in TP-HUD-02. |
 | Automated | manual — needs a build with a changed asset and the phone's sensors |
 | Roadmap id | CC-059 |
+
+### TP-HUD-14 — Every palette colour is easy to tell apart on the phone (CC-075)
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-14` |
+| Preconditions | The phone, with a development build installed. An Advanced Color Merge 6x6 game that holds every colour at several sizes, including a Large Rainbow (reach it by play, or resume a staged board). The default paint scheme |
+| Steps | 1. Look at the board at arm's length under the game's glow. 2. Compare Orange with Red and with Yellow, and Yellow with Green, at Small, Medium and Large. 3. Look at the Rainbow tile for a few seconds. |
+| Expected | Orange is easy to tell from Red and from Yellow, and Yellow from Green, at every size. The Rainbow tile never looks like a single colour: its hue bands drift and its halo is rainbow too. The shapes (TP-HUD-08) agree with the colours. |
+| Automated | manual — device: the glow, the colours and how easy they are to tell apart on the phone's own screen are judged by eye. `ColorProfileTests` (EditMode) keeps every pair of palette colours a minimum OKLab distance apart, and the `PaletteSheet` PlayMode sheet shows both palettes on the phone |
+| Roadmap id | CC-075 |
+
+### TP-HUD-15 — Help text names the active scheme's colours (CC-075)
+
+| Field | Content |
+|---|---|
+| Id | `TP-HUD-15` |
+| Preconditions | The default paint scheme. The light scheme has no menu control until CC-055, so it can only be checked by the automated test |
+| Steps | 1. Start a new Color Merge game and read the footer text. 2. Start a new Advanced Color Merge game and read it. 3. Start a Standard game and read it. 4. Check the main menu's description for each mode (TP-MENU-02). 5. Automated test only: switch the scheme to light during each game and read the footer again. |
+| Expected | Color Merge: "Mix colors like paint", then "(Red+Yellow=Orange, Red+Blue=Purple, Yellow+Blue=Green)", then "Mix + its missing color = Rainbow (clears)". Advanced Color Merge: "Small same color → Medium", "Medium different colors → Large mix", "Large mix + its missing Medium color → Rainbow", "Rainbow + Rainbow → Clear". Standard: "Merge matching tiles", "Small → Medium → Large → Clear". No text says White, Secondary, Magenta or Cyan, and no game text names a light colour in the paint scheme. In the light scheme (automated only) Color Merge reads "Mix colors like light" and "(Red+Green=Yellow, Red+Blue=Magenta, Green+Blue=Cyan)", names no Orange or Purple, and the footer changes the moment the scheme does; Advanced Color Merge still says Rainbow. |
+| Automated | `PlayModeTests.HudCases.TP_HUD_15_HelpTextNamesTheActiveSchemesColoursAndFollowsASchemeChange` — editor, device (both schemes, every mode, and a change mid-game); `ColorHelpTextTests` in EditMode checks the wording against the shipped palette |
+| Roadmap id | CC-075 |
 
 ## Game over (OVER)
 
@@ -848,7 +870,7 @@ Pass setup: start on the main menu with no Resume button (the state after TP-OVE
 | Id | `TP-SAVE-12` |
 | Preconditions | Device with the develop build from before CC-008 (any develop build from before the CC-008 PR) and a game in progress with at least 3 moves. Note Moves, Score, the board, the mode and the next-colour indicator toggle, then tap Main Menu. Have the CC-008 APK ready |
 | Steps | 1. Run `adb devices` and check the phone is listed as `device`. 2. Run `adb install -r <CC-008 apk>` over the old build (keeps the save data). 3. Launch the app and tap Resume. 4. Compare with the noted values. 5. Make one move. 6. Make two more moves, tap Main Menu, then tap Resume. |
-| Expected | `adb` prints `Success`. Step 3: the game loads in the noted mode with the noted toggle, and Moves, Score and every block (colour, size and cell) and the indicator match the noted values. Step 5: the indicator resolves to a Small Red, Green or Blue block and, with the toggle on, a new indicator appears in an empty cell; Moves rises by exactly 1. *For a build from before CC-007:* at step 3 the indicator is neutral (pale grey), at step 5 it takes a random Red, Green or Blue, and the new indicator shows its colour. Step 6: play continues, Moves rises by 1 per move, and the second Resume shows the state after those moves. |
+| Expected | `adb` prints `Success`. Step 3: the game loads in the noted mode with the noted toggle, and Moves, Score and every block (colour, size and cell) and the indicator match the noted values. Step 5: the indicator resolves to a Small Red, Yellow or Blue block and, with the toggle on, a new indicator appears in an empty cell; Moves rises by exactly 1. *For a build from before CC-007:* at step 3 the indicator is neutral (pale grey), at step 5 it takes a random Red, Yellow or Blue, and the new indicator shows its colour. Step 6: play continues, Moves rises by 1 per move, and the second Resume shows the state after those moves. |
 | Automated | manual — needs the previous develop build installed on a device (CC-047) |
 | Roadmap id | CC-008, CC-007 (an indicator saved before CC-007 resumes neutral) |
 
@@ -868,9 +890,9 @@ Pass setup: start on the main menu with no Resume button (the state after TP-OVE
 | Field | Content |
 |---|---|
 | Id | `TP-SAVE-14` |
-| Preconditions | A saved Standard game whose indicator was saved before CC-007 (White). The automated case writes one; by hand, use TP-SAVE-12 with a build from before CC-007 |
+| Preconditions | A saved Standard game whose indicator was saved before CC-007 (the old all-colours wildcard). The automated case writes one; by hand, use TP-SAVE-12 with a build from before CC-007 |
 | Steps | 1. Tap Resume. 2. Look at the indicator. 3. Make one move. |
-| Expected | Step 2: the indicator is neutral: pale grey, with a rounded outline no tile uses. Step 3: it becomes a Small Red, Green or Blue block in place, and the new indicator shows its colour and shape. |
+| Expected | Step 2: the indicator is neutral: pale grey, with a rounded outline no tile uses. Step 3: it becomes a Small Red, Yellow or Blue block in place, and the new indicator shows its colour and shape. |
 | Automated | `PlayModeTests.SaveCases.TP_SAVE_14_ASaveFromBeforeCC007ResumesWithANeutralIndicator` — editor, device |
 | Roadmap id | CC-007 |
 
@@ -906,6 +928,17 @@ Pass setup: start on the main menu with no Resume button (the state after TP-OVE
 | Expected | Step 2: only `savegame.json` (the new game's first move); no `.1` or `.2` from the old game. Step 4: no `savegame.json`, `.1`, `.2` or `.tmp` remains (`savegame.bad.<timestamp>.json` files from earlier tests may stay, at most three), and the menu shows no Resume. |
 | Automated | `PlayModeTests.SaveCases.TP_SAVE_11_BackupsBelongToOneGame` — editor, device |
 | Roadmap id | CC-042 |
+
+### TP-SAVE-16 — Resume a game saved before the paint colours (CC-075)
+
+| Field | Content |
+|---|---|
+| Id | `TP-SAVE-16` |
+| Preconditions | Device with a build from before CC-075 and an Advanced Color Merge 6x6 game in progress that holds a Small block of each of the three light colours and several mixes, at least one Large White block among them. Note each block's cell, colour and size, then tap Main Menu. Have the CC-075 APK ready (`adb install -r` keeps the save) |
+| Steps | 1. Install the CC-075 APK over the old build. 2. Launch the app and tap Resume. 3. Compare each block with the noted board. 4. Make two moves. |
+| Expected | Every block is in place with the same size, in the new colours: where the old build showed Green the game shows Yellow, where it showed Yellow it shows Orange (Magenta becomes Purple, Cyan becomes Green, Red and Blue stay), and a White block is a Rainbow hexagon. Moves, Score and the indicator match the noted values. Play continues normally and a Large Rainbow still pairs with another Large Rainbow to clear. |
+| Automated | manual — device: needs a save written by a build from before CC-075. The numbers-not-names behaviour behind it is checked by `SaveRestoreTests.ASaveFromBeforeThePaintRename_LoadsEveryColourByItsNumber` (EditMode) |
+| Roadmap id | CC-075 |
 
 ## Audio (AUDIO)
 

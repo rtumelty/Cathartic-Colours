@@ -38,6 +38,64 @@ namespace PlayModeTests
             Assert.AreEqual("Main Menu", Driver.Text("footer-main-menu-button"));
         }
 
+        // CC-075.5: the help text names the active palette's colours. Exact texts per mode and scheme (US spelling, as the UI).
+        const string PaintColorMerge =
+            "Mix colors like paint\n(Red+Yellow=Orange, Red+Blue=Purple, Yellow+Blue=Green)\nMix + its missing color = Rainbow (clears)";
+        const string LightColorMerge =
+            "Mix colors like light\n(Red+Green=Yellow, Red+Blue=Magenta, Green+Blue=Cyan)\nMix + its missing color = Rainbow (clears)";
+        const string AdvancedColorMergeHelp =
+            "Small same color → Medium\nMedium different colors → Large mix\nLarge mix + its missing Medium color → Rainbow\nRainbow + Rainbow → Clear";
+        const string StandardHelp = "Merge matching tiles\nSmall → Medium → Large → Clear";
+
+        static string ExpectedHelp(GameMode mode, Data.ColorScheme scheme) => mode switch
+        {
+            GameMode.ColorMerge => scheme == Data.ColorScheme.Light ? LightColorMerge : PaintColorMerge,
+            GameMode.AdvancedColorMerge => AdvancedColorMergeHelp,
+            _ => StandardHelp,
+        };
+
+        string InstructionText => Driver.Find<VisualElement>("instruction-text").Q<Label>().text;
+
+        void AssertHelpText(GameMode mode, Data.ColorScheme scheme)
+        {
+            string text = InstructionText;
+            Assert.AreEqual(ExpectedHelp(mode, scheme), text, $"{mode} help text in the {scheme} scheme");
+            foreach (var banned in new[] { "White", "Secondary", "secondary" })
+                StringAssert.DoesNotContain(banned, text);
+            if (scheme == Data.ColorScheme.Paint)
+                foreach (var banned in new[] { "Magenta", "Cyan" }) StringAssert.DoesNotContain(banned, text);
+            else
+                foreach (var banned in new[] { "Orange", "Purple" }) StringAssert.DoesNotContain(banned, text);
+        }
+
+        [UnityTest, Category("TP_HUD_15")]
+        public IEnumerator TP_HUD_15_HelpTextNamesTheActiveSchemesColoursAndFollowsASchemeChange()
+        {
+            foreach (var mode in new[] { GameMode.Standard, GameMode.ColorMerge, GameMode.AdvancedColorMerge })
+            {
+                // Paint, the default; then the scheme switches in the middle of the game.
+                yield return Driver.StartFromMenu(mode, 6, 6, true);
+                AssertHelpText(mode, Data.ColorScheme.Paint);
+                yield return Driver.Screenshot("TP-HUD-15-paint-" + mode);
+
+                GameManager.SetColorScheme(Data.ColorScheme.Light);
+                yield return GameDriver.Frames(3);
+                AssertHelpText(mode, Data.ColorScheme.Light);
+                yield return Driver.Screenshot("TP-HUD-15-light-" + mode);
+
+                GameManager.SetColorScheme(Data.ColorScheme.Paint);
+                yield return GameDriver.Frames(3);
+                AssertHelpText(mode, Data.ColorScheme.Paint);
+
+                // A game started in the light scheme shows light names from the first frame.
+                yield return Driver.OpenMenu();
+                GameManager.SetColorScheme(Data.ColorScheme.Light);
+                yield return Driver.StartFromMenu(mode, 6, 6, true);
+                AssertHelpText(mode, Data.ColorScheme.Light);
+                GameManager.SetColorScheme(Data.ColorScheme.Paint);
+            }
+        }
+
         [UnityTest, Category("TP_HUD_03")]
         public IEnumerator TP_HUD_03_StatusLabelShowsYourTurnWhileWaitingAndGridFullAtGameOver()
         {

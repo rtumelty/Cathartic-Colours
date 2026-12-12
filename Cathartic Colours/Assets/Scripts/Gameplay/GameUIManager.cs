@@ -1,3 +1,4 @@
+using Data;
 using Simulation;
 using System;
 using UnityEngine;
@@ -30,6 +31,9 @@ namespace Gameplay
         
         private LayoutObserver layoutObserver;
         private bool isSetup = false;
+        private GameMode instructionMode;
+        private bool hasInstructionMode;
+        private ColorScheme drawnInstructionScheme;
         
         // Events for GameRenderer to subscribe to
         public event Action OnRestartRequested;
@@ -176,33 +180,29 @@ namespace Gameplay
 
         public void UpdateInstructionText(GameMode mode)
         {
-            if (instructionLabel == null) return;
+            instructionMode = mode;
+            hasInstructionMode = true;
+            DrawInstructionText();
+        }
 
-            string instructionText = mode switch
-            {
-                GameMode.Standard =>
-                    "Merge matching tiles\n" +
-                    "Small → Medium → Large → Clear",
+        // The help text names the active palette's colours (CC-075.5), so it is drawn again when the scheme changes.
+        private void DrawInstructionText()
+        {
+            if (instructionLabel == null || !hasInstructionMode) return;
 
-                GameMode.ColorMerge =>
-                    "Combine primary colors\n" +
-                    "(R+G=Yellow, R+B=Magenta, G+B=Cyan) \n" +
-                    "Secondary + missing primary = White (clears)",
-
-                GameMode.AdvancedColorMerge =>
-                    "Small same color → Medium\n" +
-                    "Medium primary colors → Large secondary \n" +
-                    "Large secondary + missing medium primary -> White\n" +
-                    "White + White → Clear",
-
-                _ => "Merge matching tiles"
-            };
-
-            instructionLabel.text = instructionText;
+            var scheme = GameManager.ColorScheme;
+            var profile = GameManager.ActiveColorProfile;
+            instructionLabel.text = ColorHelpText.InGame(instructionMode, scheme, color => profile.GetName(color, scheme));
+            drawnInstructionScheme = scheme;
         }
 
         public void UpdateGameState(GameStateComponent gameState, ScoreComponent score)
         {
+            if (hasInstructionMode && drawnInstructionScheme != GameManager.ColorScheme)
+            {
+                DrawInstructionText();
+            }
+
             if (moveCountLabel != null)
             {
                 moveCountLabel.text = $"Moves: {gameState.MoveCount}";

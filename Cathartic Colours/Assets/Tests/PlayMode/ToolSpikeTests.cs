@@ -24,7 +24,7 @@ namespace PlayModeTests
             yield return Driver.OpenMenu();
 
             yield return Driver.SelectDropdown("gamemode-dropdown", "Color Merge");
-            StringAssert.StartsWith("Combine primary colors", Driver.Text("gamemode-description"));
+            StringAssert.StartsWith("Mix colors like paint", Driver.Text("gamemode-description"));
             Assert.AreEqual(GameMode.ColorMerge, GameManager.MenuConfiguration.gameMode, "The dropdown's change callback ran.");
 
             yield return Driver.SetSlider("width-slider", 8);

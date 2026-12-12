@@ -207,3 +207,10 @@ Folded into the test plan in CC-075.4.
   - The palette sheet's `Current` pass became `PaintScheme` and `LightScheme` (the shipped profile in each scheme); candidates still override colours only.
   - The scheme survives menu reloads and resets only at a new play session; tests reset it to Paint in their shared teardown.
   - Worker: Sonnet as routed; one first-draft restyle test compared colours exactly and failed on float round-trip, fixed with a 1e-3 tolerance; primary reviewed the change and checked the results.
+- **CC-075.5 (minor, implementation specifics):**
+  - The help strings are built by `Data.ColorHelpText` (Core, pure, from a name lookup and the scheme), used by `GameUIManager` and `MainMenuController`.
+  - The Color Merge mixes line grew from 35 to 54 characters (paint; 53 light). An editor screenshot at 1080 wide shows it fits edge to edge on one line; judge it on the phone at PR review.
+  - Test methods that say "Secondary" (`TP_CM_02`, `TP_CM_04`, `TP_ACM_04`, `TP_ACM_06`) keep their names: D6 only renamed the White ones, and the player-facing text no longer says secondary.
+  - `ToolSpikeTests.Q1` asserted the old menu text; updated to the new wording.
+  - New test-plan cases: TP-HUD-14 (palette legibility, device), TP-HUD-15 (help text per scheme, automated; light only automated until CC-055), TP-SAVE-16 (resume a pre-CC-075 save).
+  - Worker: Sonnet as routed; primary reviewed the wording and checked the results and screenshots.

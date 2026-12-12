@@ -266,19 +266,9 @@ namespace CatharticColours.UI
         {
             if (gameModeDescription == null) return;
 
-            gameModeDescription.text = mode switch
-            {
-                GameMode.Standard => 
-                    "Match color and size to merge.\nSmall → Medium → Large → Clear",
-                
-                GameMode.ColorMerge => 
-                    "Combine primary colors to make secondary.\nSecondary + Primary = White (clears)",
-                
-                GameMode.AdvancedColorMerge => 
-                    "Merge by size and color.\nBuild up to White blocks, then clear",
-                
-                _ => "Standard merge rules"
-            };
+            var scheme = GameManager.ColorScheme;
+            var profile = GameManager.ActiveColorProfile;
+            gameModeDescription.text = ColorHelpText.MenuDescription(mode, scheme, color => profile.GetName(color, scheme));
         }
 
         private void StartGame()

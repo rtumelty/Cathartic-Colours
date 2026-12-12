@@ -331,3 +331,5 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-12] implement | CC-075.3 | Block colours renamed to neutral names (PrimaryA 1, PrimaryB 2, PrimaryC 4, MixAB 3, MixAC 5, MixBC 6, All 7) by a value-keyed script, with BoardStyle shape fields and the probe's spawn weights; notation letters unchanged; no visible change, hashes unchanged (ADR-013).
 
 ## [2026-12-12] implement | CC-075.4 | Paint and light palette maps in the one colour profile (paint: candidate C; light: the pre-CC-075 colours), each with display names, and a colour scheme setting in GameManager (default Paint) that restyles the board at once; no menu control yet (CC-055).
+
+## [2026-12-12] implement | CC-075.5 | Help text and menu descriptions name the active palette's colours (paint by default; light reads Red+Green=Yellow …) and refresh when the scheme changes mid-game; test plan moved to paint names and shapes, with TP-HUD-14, TP-HUD-15 and TP-SAVE-16 added.
