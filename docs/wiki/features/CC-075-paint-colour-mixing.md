@@ -5,9 +5,9 @@
 | Issue | [#178](https://github.com/rtumelty/Cathartic-Colours/issues/178) (status and fields live on the [board](https://github.com/users/rtumelty/projects/1)) |
 | Branch | `feature/CC-075-paint-colour-mixing` |
 | PR | — |
-| Sub-issues | CC-075.1 [#191](https://github.com/rtumelty/Cathartic-Colours/issues/191) · .2 [#192](https://github.com/rtumelty/Cathartic-Colours/issues/192) · .3 [#193](https://github.com/rtumelty/Cathartic-Colours/issues/193) · .4 [#194](https://github.com/rtumelty/Cathartic-Colours/issues/194) · .5 [#195](https://github.com/rtumelty/Cathartic-Colours/issues/195) |
+| Sub-issues | CC-075.1 [#191](https://github.com/rtumelty/Cathartic-Colours/issues/191) · .2 [#192](https://github.com/rtumelty/Cathartic-Colours/issues/192) · .3 [#193](https://github.com/rtumelty/Cathartic-Colours/issues/193) · .4 [#194](https://github.com/rtumelty/Cathartic-Colours/issues/194) · .5 [#195](https://github.com/rtumelty/Cathartic-Colours/issues/195) · .6 [#197](https://github.com/rtumelty/Cathartic-Colours/issues/197) · bug found on the way: CC-083 [#196](https://github.com/rtumelty/Cathartic-Colours/issues/196) |
 | Release | v0.0.2 (before [CC-076](https://github.com/rtumelty/Cathartic-Colours/issues/179) shaped Advanced Color Merge blocks and [CC-078](https://github.com/rtumelty/Cathartic-Colours/issues/181) onboarding) |
-| Related | [ADR-012](../decisions/ADR-012-paint-colour-names.md) (new, paint names), [ADR-008](../decisions/ADR-008-neon-board-rendering.md) (neon board, amended for the rainbow tile), [merge-rules](../systems/merge-rules.md), [configuration](../systems/configuration.md), [presentation](../systems/presentation.md), [save-system](../systems/save-system.md), [test-automation](../systems/test-automation.md), [CC-056](https://github.com/rtumelty/Cathartic-Colours/issues/119) (tap popup, not landed) |
+| Related | [ADR-012](../decisions/ADR-012-paint-colour-names.md) (paint names, superseded in part), [ADR-013](../decisions/ADR-013-palette-maps.md) (palette maps), [ADR-008](../decisions/ADR-008-neon-board-rendering.md) (neon board, amended for the rainbow tile), [merge-rules](../systems/merge-rules.md), [configuration](../systems/configuration.md), [presentation](../systems/presentation.md), [save-system](../systems/save-system.md), [test-automation](../systems/test-automation.md), [CC-056](https://github.com/rtumelty/Cathartic-Colours/issues/119) (tap popup, not landed) |
 
 ## Goal
 - Every mode shows **paint** colours and mixes instead of light:
@@ -71,6 +71,30 @@
   - Main menu: Color Merge "Mix colors like paint.\nMix + its missing color = Rainbow (clears)"; Advanced Color Merge "Merge by size and color.\nBuild up to Rainbow blocks, then clear". Standard unchanged.
   - You can change the wording at review of CC-075.4.
 - **D6 — Test names.** Case methods about the all-three tile are renamed (`TP_ACM_06_…MakesWhite` → `…MakesRainbow`, `TP_ACM_07_TwoLargeWhiteBlocksClear` → `…TwoLargeRainbowBlocksClear`). Names using "White" for the old wildcard block or indicator (TP-MENU-05, TP-MENU-07, TP-STD-03, TP-CM-06, TP-OVER-07, TP-SAVE-03) are renamed to say "Wildcard" or "Indicator" in the same pass, so no "White" is left in code. The test plan's "Automated" lines are updated in the same commit.
+
+## Amendment: paint and light as a setting (approved by Ronan, 2026-12-12)
+Ronan picked **palette candidate C** (lemon yellow, deeper green) from the phone sheet, and asked for paint or light colours to be a **setting**, with palette maps instead of paint names in code ([ADR-013](../decisions/ADR-013-palette-maps.md)). His answers (2026-12-12): value 7 is the rainbow tile in both schemes; paint is the default; the toggle's place and storage are decided in the menu overhaul (CC-055), not here; test letters stay `R Y B O P G A`.
+
+This replaces D1's naming and deliverables CC-075.3 to CC-075.5 below; CC-075.1 and CC-075.2 stand as done.
+
+### Revised deliverables
+- **CC-075.3 — Neutral colour names in code (no visible change).** Risk High · Worker primary (a wide rename again, done like CC-075.1).
+  - `BlockColor`: `PrimaryA 1, PrimaryB 2, PrimaryC 4, MixAB 3, MixAC 5, MixBC 6, All 7`. Every reference, `BoardStyle` shape fields and asset keys, `ColorProfile` defaults, `RainbowHue` (`IsRainbow` becomes value `All`), `LookDevBoard`, the probe. Test letters unchanged.
+  - Tests: `ColorNamesTests` updated (each name has its value, letters still parse); save fixtures unchanged; full suites pass, hashes unchanged.
+  - The work already done for the old CC-075.3 lands first, in its own commits: the CC-083 fix (the on-phone test app now includes the game's scenes, [#196](https://github.com/rtumelty/Cathartic-Colours/issues/196)), the OKLab distance test and the phone palette sheet.
+- **CC-075.4 — Paint and light palette maps and the colour scheme setting.** Risk Medium · Worker Sonnet · Review primary.
+  - `ColorProfile` gains a display name per value. `DefaultColorProfile.asset` becomes the Paint map (renamed in place, so its GUID and references hold) with candidate C's colours; a new Light map with the pre-CC-075 colours and light names.
+  - `ColorScheme` (`Paint`, `Light`) and a setting in `GameManager`, default Paint, that picks the active map; changing it restyles the board on the next frame. No menu control yet.
+  - Tests: the OKLab distance test runs over both maps (light's closest pair today: 0.181); every map names and colours every value; switching the scheme restyles a staged board's tiles (PlayMode); full suites pass.
+  - Device: none; the palette sheet already showed both palettes on the phone.
+- **CC-075.5 — Colour names on screen from the active palette, and the test plan.** Risk Low · Worker Sonnet · Review primary (player-facing text).
+  - Help text and menu descriptions (D5 wording for paint) are built from the active map's names, so light shows "Red+Green=Yellow" and paint "Red+Yellow=Orange"; the all-three colour is "Rainbow" in both.
+  - Test plan: colour wording for paint (the default), plus a case per scheme for the help text; PlayMode tests that each mode's text matches each scheme.
+- **CC-075.6 — Wrap-up** (was CC-075.5, unchanged). Risk Low · Worker Haiku.
+
+### Tracking
+- Sub-issues #193, #194 and #195 are retitled to the new CC-075.3 to .5, and a new sub-issue is made for CC-075.6.
+- A note on [CC-055](https://github.com/rtumelty/Cathartic-Colours/issues/118): add the paint/light toggle to the menus and store the setting.
 
 ## Deliverables
 Approval stop after each one, as usual.

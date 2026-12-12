@@ -323,3 +323,7 @@ Append-only. Entry prefix: `## [YYYY-MM-DD] <op> | <id or page> | <summary>`
 ## [2026-12-12] implement | CC-075.1 | Block colours renamed to paint names in code and tests, no visible change (ADR-012 accepted): enum Red 1, Yellow 2, Blue 4, Orange 3, Purple 5, Green 6, Rainbow 7; notation and probe letters R Y B O P G A; BoardStyle shape fields and asset keys by number; probe `spawnWeights.green` is now `yellow`; tests pin names, letters, shapes and an old save; recorded-game hashes unchanged. The planning session implements the feature itself (Ronan, 2026-12-11).
 
 ## [2026-12-12] implement | CC-075.2 | Rainbow tile: value 7 draws as drifting hue bands on its tile and halo (a `_Rainbow` mode in NeonTile/NeonHalo, settings in `BoardStyle`), rainbow bursts give each particle its own hue, and a Rainbow merge or clear sends a near-white ring; the wildcard indicator stays the neutral ping. ADR-008 amended.
+
+## [2026-12-12] decision | CC-075 | Ronan picked palette C and asked for paint or light colours as a setting: ADR-013 (neutral colour names in code, a palette map per scheme, paint default; toggle UI in CC-055) supersedes ADR-012's naming. Deliverables CC-075.3 to .5 revised, CC-075.6 added (#197).
+
+## [2026-12-12] implement | CC-083 | The on-phone test app is built with an in-memory copy of the Development profile that lists the game's scenes; the Test Framework had built it with the test scene only since CC-079. Fixed on the CC-075 branch (#196).

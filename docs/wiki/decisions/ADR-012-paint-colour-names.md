@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Superseded in part by [ADR-013](ADR-013-palette-maps.md) (2026-12-12): neutral names in code with palette maps; the value-keyed rename approach still applies |
 | Date | 2026-12-11 |
 | Roadmap id | [CC-075](https://github.com/rtumelty/Cathartic-Colours/issues/178) |
 | Supersedes | — |

@@ -4,6 +4,7 @@
     "references": [
         "CatharticColours.Core",
         "CatharticColours.Simulation",
+        "CatharticColours.TestSupport",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.Entities",
