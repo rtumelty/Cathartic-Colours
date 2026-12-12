@@ -16,10 +16,10 @@ namespace Simulation.Tests
 
         static IEnumerable<TestCaseData> Scenarios()
         {
-            yield return new TestCaseData(GameMode.Standard, "i . . .|. Rs Rs .|. . . Gs|Rs . . .", 1, 0, 17u).SetName("Determinism_Standard_Right");
-            yield return new TestCaseData(GameMode.Standard, "i . . .|. Rs Rs .|. . . Gs|Rs . . .", -1, 0, 99u).SetName("Determinism_Standard_Left");
-            yield return new TestCaseData(GameMode.ColorMerge, ". . . .|Rs Gs . i|. . Bs .|. . . .", 0, 1, 12345u).SetName("Determinism_ColorMerge_Up");
-            yield return new TestCaseData(GameMode.AdvancedColorMerge, ". Rm Bm .|. . . .|i . . .|Ml Gm . .", 0, -1, 7u).SetName("Determinism_Advanced_Down");
+            yield return new TestCaseData(GameMode.Standard, "i . . .|. Rs Rs .|. . . Ys|Rs . . .", 1, 0, 17u).SetName("Determinism_Standard_Right");
+            yield return new TestCaseData(GameMode.Standard, "i . . .|. Rs Rs .|. . . Ys|Rs . . .", -1, 0, 99u).SetName("Determinism_Standard_Left");
+            yield return new TestCaseData(GameMode.ColorMerge, ". . . .|Rs Ys . i|. . Bs .|. . . .", 0, 1, 12345u).SetName("Determinism_ColorMerge_Up");
+            yield return new TestCaseData(GameMode.AdvancedColorMerge, ". Rm Bm .|. . . .|i . . .|Pl Ym . .", 0, -1, 7u).SetName("Determinism_Advanced_Down");
             yield return new TestCaseData(GameMode.Standard, ". . . .|. . i .|. . . .|Rs . . .", 1, 0, 4242u).SetName("Determinism_Standard_IndicatorAndOneBlock");
         }
 
@@ -124,12 +124,12 @@ namespace Simulation.Tests
         [TestCase(GameMode.Standard, ". . Rs Rs", ScoreTier.Tier1, 10, TestName = "Scoring_Standard_SmallPair_Tier1_10")]
         [TestCase(GameMode.Standard, ". . Rm Rm", ScoreTier.Tier2, 50, TestName = "Scoring_Standard_MediumPair_Tier2_50")]
         [TestCase(GameMode.Standard, ". . Rl Rl", ScoreTier.Tier3, 100, TestName = "Scoring_Standard_LargePair_Tier3_100")]
-        [TestCase(GameMode.ColorMerge, ". . Rs Gs", ScoreTier.Tier1, 10, TestName = "Scoring_ColorMerge_PrimaryPair_Tier1_10")]
-        [TestCase(GameMode.ColorMerge, ". . Ms Gs", ScoreTier.Tier3, 100, TestName = "Scoring_ColorMerge_WhiteClear_Tier3_100")]
+        [TestCase(GameMode.ColorMerge, ". . Rs Ys", ScoreTier.Tier1, 10, TestName = "Scoring_ColorMerge_PrimaryPair_Tier1_10")]
+        [TestCase(GameMode.ColorMerge, ". . Ps Ys", ScoreTier.Tier3, 100, TestName = "Scoring_ColorMerge_RainbowClear_Tier3_100")]
         [TestCase(GameMode.AdvancedColorMerge, ". . Rs Rs", ScoreTier.Tier1, 10, TestName = "Scoring_Advanced_SmallToMedium_Tier1_10")]
-        [TestCase(GameMode.AdvancedColorMerge, ". . Rm Gm", ScoreTier.Tier2, 50, TestName = "Scoring_Advanced_MediumToSecondaryLarge_Tier2_50")]
-        [TestCase(GameMode.AdvancedColorMerge, ". . Yl Bm", ScoreTier.Tier3, 100, TestName = "Scoring_Advanced_ToWhiteLarge_Tier3_100")]
-        [TestCase(GameMode.AdvancedColorMerge, ". . Wl Wl", ScoreTier.Tier4, 200, TestName = "Scoring_Advanced_WhiteClear_Tier4_200")]
+        [TestCase(GameMode.AdvancedColorMerge, ". . Rm Ym", ScoreTier.Tier2, 50, TestName = "Scoring_Advanced_MediumToSecondaryLarge_Tier2_50")]
+        [TestCase(GameMode.AdvancedColorMerge, ". . Ol Bm", ScoreTier.Tier3, 100, TestName = "Scoring_Advanced_ToRainbowLarge_Tier3_100")]
+        [TestCase(GameMode.AdvancedColorMerge, ". . Al Al", ScoreTier.Tier4, 200, TestName = "Scoring_Advanced_RainbowClear_Tier4_200")]
         public void Scoring_DefaultTierPoints_PerMerge(GameMode mode, string board, ScoreTier tier, int points)
         {
             using (var run = StepRun.Execute(mode, board, TestBoards.Right, TestBoards.NoSpawn))
@@ -155,7 +155,7 @@ namespace Simulation.Tests
                 (mode: GameMode.Standard, board: ". . Rs Rs", expected: 7),
                 (mode: GameMode.Standard, board: ". . Rm Rm", expected: 11),
                 (mode: GameMode.Standard, board: ". . Rl Rl", expected: 13),
-                (mode: GameMode.AdvancedColorMerge, board: ". . Wl Wl", expected: 17)
+                (mode: GameMode.AdvancedColorMerge, board: ". . Al Al", expected: 17)
             };
             foreach (var c in cases)
             {
@@ -177,7 +177,7 @@ namespace Simulation.Tests
         [Test]
         public void Scoring_ScoreDeltaIsTheSumOfAllMergesInTheStep_TwoRows()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, ". . Rs Rs|. . Gl Gl", TestBoards.Right, TestBoards.NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, ". . Rs Rs|. . Yl Yl", TestBoards.Right, TestBoards.NoSpawn))
             {
                 TestBoards.AssertBoard(". . . Rm|. . . .", run.Board);
                 Assert.AreEqual(2, run.Of(SimEventType.Merged).Count);
@@ -188,7 +188,7 @@ namespace Simulation.Tests
         [Test]
         public void Scoring_ScoreDeltaIsTheSumOfAllMergesInTheStep_ThreeRows_NoMultiplier()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, ". . Rm Rm|. . Bs Bs|. . Gl Gl", TestBoards.Right, TestBoards.NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, ". . Rm Rm|. . Bs Bs|. . Yl Yl", TestBoards.Right, TestBoards.NoSpawn))
             {
                 int sum = 0;
                 foreach (var e in run.Of(SimEventType.Merged)) sum += e.Points;

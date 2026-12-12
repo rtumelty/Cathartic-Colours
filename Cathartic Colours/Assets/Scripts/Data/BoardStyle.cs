@@ -85,18 +85,18 @@ namespace Data
         [Header("Tile shapes (one per colour, so colours can be told apart without seeing colour)")]
         [Tooltip("Shape of red tiles.")]
         public TileShape redShape = TileShape.Circle;
-        [Tooltip("Shape of green tiles.")]
-        public TileShape greenShape = TileShape.Triangle;
+        [Tooltip("Shape of yellow tiles.")]
+        public TileShape yellowShape = TileShape.Triangle;
         [Tooltip("Shape of blue tiles.")]
         public TileShape blueShape = TileShape.Square;
-        [Tooltip("Shape of yellow tiles.")]
-        public TileShape yellowShape = TileShape.Star;
-        [Tooltip("Shape of magenta tiles.")]
-        public TileShape magentaShape = TileShape.Plus;
-        [Tooltip("Shape of cyan tiles.")]
-        public TileShape cyanShape = TileShape.Diamond;
-        [Tooltip("Shape of white tiles.")]
-        public TileShape whiteShape = TileShape.Hexagon;
+        [Tooltip("Shape of orange tiles.")]
+        public TileShape orangeShape = TileShape.Star;
+        [Tooltip("Shape of purple tiles.")]
+        public TileShape purpleShape = TileShape.Plus;
+        [Tooltip("Shape of green tiles.")]
+        public TileShape greenShape = TileShape.Diamond;
+        [Tooltip("Shape of rainbow tiles.")]
+        public TileShape rainbowShape = TileShape.Hexagon;
 
         [Header("Tile mesh (built once per shape)")]
         [Tooltip("Thickness of a tile before the size's depth multiplier, relative to its width.")]
@@ -282,12 +282,12 @@ namespace Data
         public TileShape ShapeFor(BlockColor color) => color switch
         {
             BlockColor.Red => redShape,
-            BlockColor.Green => greenShape,
-            BlockColor.Blue => blueShape,
             BlockColor.Yellow => yellowShape,
-            BlockColor.Magenta => magentaShape,
-            BlockColor.Cyan => cyanShape,
-            _ => whiteShape,
+            BlockColor.Blue => blueShape,
+            BlockColor.Orange => orangeShape,
+            BlockColor.Purple => purpleShape,
+            BlockColor.Green => greenShape,
+            _ => rainbowShape,
         };
 
         /// <summary>How a tile of this size is drawn. <see cref="BlockSize.None"/> counts as Small.</summary>

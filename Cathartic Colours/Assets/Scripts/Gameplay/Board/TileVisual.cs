@@ -44,7 +44,7 @@ namespace Gameplay.Board
         /// <summary>Whether this visual is the next-spawn indicator's ping rather than a tile.</summary>
         public bool IsIndicator { get; internal set; }
 
-        /// <summary>The block colour last drawn; for the indicator, the colour it will become (White for a wildcard, CC-007).</summary>
+        /// <summary>The block colour last drawn; for the indicator, the colour it will become (Rainbow for a wildcard, CC-007).</summary>
         public BlockColor Colour { get; internal set; }
 
         /// <summary>The block size last drawn.</summary>

@@ -26,7 +26,7 @@ namespace PlayModeTests
                 for (int x = 0; x < Size; x++)
                 {
                     bool red = ((x / 2) + y) % 2 == 0;
-                    cells.Add((x, y, red ? "Rs" : "Gs"));
+                    cells.Add((x, y, red ? "Rs" : "Ys"));
                 }
             return BoardNotation.Build(Size, Size, cells.ToArray());
         }

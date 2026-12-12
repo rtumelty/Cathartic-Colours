@@ -135,8 +135,8 @@ The same notation is used by the manual [test plan](../test-plan.md), the driver
 |---|---|
 | `.` | Empty cell |
 | `i` | The white next-colour indicator |
-| `Rs` | A colour letter (`R G B Y M C W`) and a size letter (`s m l`) |
-| `?` | In an expected board only: a freshly resolved indicator, a Small Red, Green or Blue block |
+| `Rs` | A colour letter (`R Y B O P G A`: Red, Yellow, Blue, Orange, Purple, Green, Rainbow; before CC-075 `R G B Y M C W` in light names, [ADR-012](../decisions/ADR-012-paint-colour-names.md)) and a size letter (`s m l`) |
+| `?` | In an expected board only: a freshly resolved indicator, a Small Red, Yellow or Blue block |
 
 `BoardNotation` also builds and reads boards in tests:
 
@@ -173,7 +173,7 @@ Development builds (the Android Development profile and every test app) contain 
 - **Ask:** write any text (a request id) to `files/cc-probe/request`: `adb shell "echo <id> | run-as <package> tee files/cc-probe/request"`.
 - **Answer:** within about 0.25 s the probe deletes the request and writes `cc-probe/state.json` next to it. Read it with `adb shell "run-as <package> cat files/cc-probe/state.json > /data/local/tmp/cc-probe-state.json"`, then `adb pull` that copy (`device.ps1` does both). It only reads the game.
 - **`state.json`:** `requestId`, `utc`, `frame`, `scene`, `screenWidth`, `screenHeight`;
-  - `game`: `present` (false on the menu), `mode`, `width`, `height`, `board` (the notation above), `blocks`, `score`, `moves`, `gameOver`, `waitingForInput`. Since CC-035.5 it also has `spawnPolicy` (`Uniform` or `NeedBiased`), `danger` (0 to 100, as the colour policy measures it; under `Uniform`, measured with the default danger settings; -1 with no game) and `spawnWeights` (`red`, `green`, `blue`: the weights of the next colour draw, (1, 1, 1) under `Uniform`). The weights are for the current indicator's cell, or the centre cell when there is no indicator; the cell only matters for the `Local` need measure;
+  - `game`: `present` (false on the menu), `mode`, `width`, `height`, `board` (the notation above), `blocks`, `score`, `moves`, `gameOver`, `waitingForInput`. Since CC-035.5 it also has `spawnPolicy` (`Uniform` or `NeedBiased`), `danger` (0 to 100, as the colour policy measures it; under `Uniform`, measured with the default danger settings; -1 with no game) and `spawnWeights` (`red`, `yellow`, `blue`, named `green` for the middle one before CC-075: the weights of the next colour draw, (1, 1, 1) under `Uniform`). The weights are for the current indicator's cell, or the centre cell when there is no indicator; the cell only matters for the `Local` need measure;
   - `ui`: every named UI Toolkit element with `name`, `type`, `document`, `text` (a label's text or a field's value), `visible`, and its rectangle in screen pixels (`x`, `y`, `width`, `height`, top-left origin) with the centre `cx`, `cy` to tap;
   - `audio`: the last 20 FMOD event paths the board raised, each prefixed with its frame number.
   - `view` (CC-049): where the board is drawn. `present` (false without a gameplay renderer), `visuals` (block visuals the renderer holds, to compare with `game.blocks`), `animating` (true while tiles are still moving, since CC-018.4), `gridColor` and `backgroundColor` (RRGGBB), `cellPixels` (one cell's width on screen) and `cells`: for each cell, rows top first, `x`, `y`, the board `token` there and `sx`, `sy`, its centre in screen pixels with a top-left origin, as screenshots and `adb input` use. TP-DROID-15 samples a screenshot at those points. Since CC-018.3 it measures the empty-cell colour on the screen (the median of the cells the game says are empty) instead of using `gridColor`, which still reports the colour profile's grid colour that the neon board no longer draws.

@@ -24,11 +24,11 @@ namespace Simulation.Tests
         // ------------------------------------------------------------------ need, worked examples per mode
 
         [Test]
-        public void Advanced_AThirdOfTheBoardLargeMagenta_ScoresGreenHighest()
+        public void Advanced_AThirdOfTheBoardLargePurple_ScoresYellowHighest()
         {
-            // Ronan's case: five Large Magenta on 4x4. Each is cleared by a Medium Green, one merge away (2 each).
+            // Ronan's case: five Large Purple on 4x4. Each is cleared by a Medium Yellow, one merge away (2 each).
             // Red: the Small Red directly (4) and the Medium Blue through a Medium Red (2). Blue: nothing.
-            var need = Need(GameMode.AdvancedColorMerge, "Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .");
+            var need = Need(GameMode.AdvancedColorMerge, "Pl Pl Pl .|Pl Pl Rs .|Bm . . .|. . . .");
 
             Assert.AreEqual(new int3(6, 12, 0), need);
         }
@@ -36,14 +36,14 @@ namespace Simulation.Tests
         [Test]
         public void Standard_FavoursTheColoursOnTheBoard_ByHowSoonTheyMerge()
         {
-            // Two Small Red direct (4 + 4), a Medium Red one merge away (2); a Large Green two merges away (1).
-            Assert.AreEqual(new int3(10, 1, 0), Need(GameMode.Standard, "Rs Rs .|Rm . .|. . Gl"));
+            // Two Small Red direct (4 + 4), a Medium Red one merge away (2); a Large Yellow two merges away (1).
+            Assert.AreEqual(new int3(10, 1, 0), Need(GameMode.Standard, "Rs Rs .|Rm . .|. . Yl"));
         }
 
         [Test]
         public void ColorMerge_ALoneSecondary_ScoresItsMissingPrimary()
         {
-            Assert.AreEqual(new int3(0, 0, 4), Need(GameMode.ColorMerge, "Ys . .|. . .|. . ."));
+            Assert.AreEqual(new int3(0, 0, 4), Need(GameMode.ColorMerge, "Os . .|. . .|. . ."));
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace Simulation.Tests
         [Test]
         public void IndicatorsAndEmptyCells_CountForNothing()
         {
-            Assert.AreEqual(new int3(4, 0, 0), Need(GameMode.Standard, "iR i Rs|. . .|. . iG"));
+            Assert.AreEqual(new int3(4, 0, 0), Need(GameMode.Standard, "iR i Rs|. . .|. . iY"));
         }
 
         [TestCase(0, 0)]
@@ -112,11 +112,11 @@ namespace Simulation.Tests
         // ------------------------------------------------------------------ available merges
 
         [TestCase(GameMode.Standard, "Rs . Rs", 1)]       // only empty cells between
-        [TestCase(GameMode.Standard, "Rs Gs Rs", 0)]      // another block in the way
+        [TestCase(GameMode.Standard, "Rs Ys Rs", 0)]      // another block in the way
         [TestCase(GameMode.Standard, "Rs iR Rs", 0)]      // an indicator in the way, and it never merges
         [TestCase(GameMode.Standard, "Rs|.|Rs", 1)]       // a column
         [TestCase(GameMode.Standard, "Rs Rs|Rs Rs", 4)]   // two rows and two columns, each pair once
-        [TestCase(GameMode.ColorMerge, "Ys Bs", 1)]       // either way round counts
+        [TestCase(GameMode.ColorMerge, "Os Bs", 1)]       // either way round counts
         [TestCase(GameMode.AdvancedColorMerge, "Rs Rm", 0)]
         public void CountAvailableMerges_CountsPairsASlideCouldMerge(GameMode mode, string board, int expected)
         {
@@ -141,8 +141,8 @@ namespace Simulation.Tests
             Assert.AreEqual(0, Danger(GameMode.Standard, ". .|. .", DangerSettings.Default));
         }
 
-        [TestCase(GameMode.Standard, "Rs Gs|Gs Rs")]
-        [TestCase(GameMode.AdvancedColorMerge, "Rs Gs|Bm Ml")]
+        [TestCase(GameMode.Standard, "Rs Ys|Ys Rs")]
+        [TestCase(GameMode.AdvancedColorMerge, "Rs Ys|Bm Pl")]
         public void Danger_IsFullOnAFullBoardWithNoMerges(GameMode mode, string board)
         {
             Assert.AreEqual(100, Danger(mode, board, DangerSettings.Default));
@@ -158,30 +158,30 @@ namespace Simulation.Tests
         [Test]
         public void Danger_FillOnlyWeights_FollowFillAlone()
         {
-            Assert.AreEqual(50, Danger(GameMode.Standard, "Rs Gs|. .", Weights(100, 0)));
+            Assert.AreEqual(50, Danger(GameMode.Standard, "Rs Ys|. .", Weights(100, 0)));
             Assert.AreEqual(50, Danger(GameMode.Standard, "Rs Rs|. .", Weights(100, 0)));
         }
 
         [Test]
         public void Danger_MergeOnlyWeights_FollowHowFewMergesAreLeft()
         {
-            Assert.AreEqual(100, Danger(GameMode.Standard, "Rs Gs|Gs Rs", Weights(0, 100)));
+            Assert.AreEqual(100, Danger(GameMode.Standard, "Rs Ys|Ys Rs", Weights(0, 100)));
             // Two merges of a cap of 4 on a full board: half the merge term.
             Assert.AreEqual(50, Danger(GameMode.Standard, "Rs Rs|Rs Bs", Weights(0, 100)));
             // Half full with no merges: scaled by fill, so half.
-            Assert.AreEqual(50, Danger(GameMode.Standard, "Rs Gs|. .", Weights(0, 100)));
+            Assert.AreEqual(50, Danger(GameMode.Standard, "Rs Ys|. .", Weights(0, 100)));
         }
 
         [Test]
         public void Danger_IsClampedTo100()
         {
-            Assert.AreEqual(100, Danger(GameMode.Standard, "Rs Gs|Gs Rs", Weights(100, 100)));
+            Assert.AreEqual(100, Danger(GameMode.Standard, "Rs Ys|Ys Rs", Weights(100, 100)));
         }
 
         [Test]
         public void Danger_ACapBelowOne_CountsAsOne()
         {
-            Assert.AreEqual(100, Danger(GameMode.Standard, "Rs Gs|Gs Rs", Weights(0, 100, cap: 0)));
+            Assert.AreEqual(100, Danger(GameMode.Standard, "Rs Ys|Ys Rs", Weights(0, 100, cap: 0)));
             Assert.AreEqual(0, Danger(GameMode.Standard, "Rs Rs|Rs Bs", Weights(0, 100, cap: 0)));
         }
 

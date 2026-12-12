@@ -20,7 +20,7 @@ namespace Simulation.Tests
         const string CentreIndicator3x3 = ". . .|. i .|Rs . .";
 
         static int ColourIndex(Block b) =>
-            b.Color == BlockColor.Red ? 0 : b.Color == BlockColor.Green ? 1 : 2;
+            b.Color == BlockColor.Red ? 0 : b.Color == BlockColor.Yellow ? 1 : 2;
 
         // ------------------------------------------------------------------ CC-020
 
@@ -145,7 +145,7 @@ namespace Simulation.Tests
         {
             // No valid move can fill the board before the spawn since CC-061 (a full board can't slide, and a merge
             // frees a cell), so the spawn rule is checked directly.
-            var board = TestBoards.Parse("Rs Rs|Gs Bs");
+            var board = TestBoards.Parse("Rs Rs|Ys Bs");
             var events = new Unity.Collections.NativeList<SimEvent>(4, Unity.Collections.Allocator.Persistent);
             var random = new Unity.Mathematics.Random(5u);
             uint before = random.state;
@@ -169,7 +169,7 @@ namespace Simulation.Tests
         {
             // Full board, the two reds in the top row can merge in Standard, so it is not game over. Moving up
             // changes nothing, so it is rejected (CC-061) rather than resolving and failing to spawn.
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Gs Bs", TestBoards.Up, TestBoards.WithSpawn, 5u))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Ys Bs", TestBoards.Up, TestBoards.WithSpawn, 5u))
             {
                 Assert.IsFalse(run.Result.Accepted);
                 Assert.IsTrue(run.Result.InvalidMove);
@@ -181,7 +181,7 @@ namespace Simulation.Tests
         [Test]
         public void Fixes_CC021_SpawnFailedIsFalseWhenSpawningIsDisabled_EvenOnAFullBoard()
         {
-            var board = TestBoards.Parse("Rs Rs|Gs Bs");
+            var board = TestBoards.Parse("Rs Rs|Ys Bs");
             var events = new Unity.Collections.NativeList<SimEvent>(4, Unity.Collections.Allocator.Persistent);
             var random = new Unity.Mathematics.Random(5u);
             try
@@ -198,12 +198,12 @@ namespace Simulation.Tests
         [Test]
         public void Fixes_CC021_EveryEmptyCellOfASmallBoardIsReachableOverManySeeds()
         {
-            // A Right move on "Rs Gs . . ." slides both blocks one cell (Gs to x = 2, Rs to x = 1), so the free cells are x = 0, 3 and 4.
+            // A Right move on "Rs Ys . . ." slides both blocks one cell (Gs to x = 2, Rs to x = 1), so the free cells are x = 0, 3 and 4.
             var seen = new HashSet<int>();
             for (uint i = 0; i < 300; i++)
             {
                 uint seed = (i + 1) * 2654435761u;
-                using (var run = StepRun.Execute(GameMode.Standard, "Rs Gs . . .", TestBoards.Right, TestBoards.WithSpawn, seed))
+                using (var run = StepRun.Execute(GameMode.Standard, "Rs Ys . . .", TestBoards.Right, TestBoards.WithSpawn, seed))
                 {
                     var spawned = run.Of(SimEventType.IndicatorSpawned);
                     Assert.AreEqual(1, spawned.Count);
@@ -218,7 +218,7 @@ namespace Simulation.Tests
         [Test]
         public void Fixes_CC021_SpawnMakesOneCellDraw_AndPicksTheEmptyCellInIndexOrder()
         {
-            const string board = ". . . Rs|. . . Gs|. . . Bs|. . . Rs"; // a Left move slides the column at x = 3 to x = 2
+            const string board = ". . . Rs|. . . Ys|. . . Bs|. . . Rs"; // a Left move slides the column at x = 3 to x = 2
             // Index order x + y * 4 over the free cells after the move, x = 0, 1 and 3.
             int[] freeIndices = { 0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15 };
             for (uint i = 0; i < 200; i++)

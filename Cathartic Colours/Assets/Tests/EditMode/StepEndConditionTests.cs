@@ -55,36 +55,36 @@ namespace Simulation.Tests
         }
 
         // mode, board, hasEmptyCell, hasMergeablePair, isGameOver
-        [TestCase(GameMode.Standard, "Rs Gs|Gs Rs", false, false, true, TestName = "Standard_FullBoard_OnlyDiagonalMatches_GameOver")]
-        [TestCase(GameMode.Standard, "Rs Rs|Gs Bs", false, true, false, TestName = "Standard_FullBoard_HorizontalPair_NotGameOver")]
-        [TestCase(GameMode.Standard, "Rs Gs|Rs Bs", false, true, false, TestName = "Standard_FullBoard_VerticalPair_NotGameOver")]
-        [TestCase(GameMode.Standard, "Rl Rl|Gs Bs", false, true, false, TestName = "Standard_FullBoard_LargePair_NotGameOver")]
+        [TestCase(GameMode.Standard, "Rs Ys|Ys Rs", false, false, true, TestName = "Standard_FullBoard_OnlyDiagonalMatches_GameOver")]
+        [TestCase(GameMode.Standard, "Rs Rs|Ys Bs", false, true, false, TestName = "Standard_FullBoard_HorizontalPair_NotGameOver")]
+        [TestCase(GameMode.Standard, "Rs Ys|Rs Bs", false, true, false, TestName = "Standard_FullBoard_VerticalPair_NotGameOver")]
+        [TestCase(GameMode.Standard, "Rl Rl|Ys Bs", false, true, false, TestName = "Standard_FullBoard_LargePair_NotGameOver")]
         [TestCase(GameMode.Standard, "Rs Rm|Rm Rs", false, false, true, TestName = "Standard_FullBoard_SameColourDifferentSize_GameOver")]
-        [TestCase(GameMode.Standard, "Rs i|Gs Bs", false, false, true, TestName = "Standard_FullBoard_IndicatorCountsAsOccupied_GameOver")]
-        [TestCase(GameMode.Standard, "Ws i|Gs Bs", false, false, true, TestName = "Standard_FullBoard_WhiteNextToIndicatorDoesNotMerge_GameOver")]
-        [TestCase(GameMode.Standard, ". Gs|Gs Rs", true, false, false, TestName = "Standard_EmptyCell_NotGameOver")]
+        [TestCase(GameMode.Standard, "Rs i|Ys Bs", false, false, true, TestName = "Standard_FullBoard_IndicatorCountsAsOccupied_GameOver")]
+        [TestCase(GameMode.Standard, "As i|Ys Bs", false, false, true, TestName = "Standard_FullBoard_RainbowNextToIndicatorDoesNotMerge_GameOver")]
+        [TestCase(GameMode.Standard, ". Ys|Ys Rs", true, false, false, TestName = "Standard_EmptyCell_NotGameOver")]
         [TestCase(GameMode.Standard, "i .", true, false, false, TestName = "Standard_IndicatorAndEmptyCell_NotGameOver")]
         [TestCase(GameMode.Standard, ". . .", true, false, false, TestName = "Standard_EmptyBoard_NotGameOver")]
         [TestCase(GameMode.Standard, "Rs", false, false, true, TestName = "Standard_FullOneByOne_GameOver")]
         [TestCase(GameMode.Standard, ".", true, false, false, TestName = "Standard_EmptyOneByOne_NotGameOver")]
         [TestCase(GameMode.Standard, "Rm Bm|Bm Rm", false, false, true, TestName = "Standard_MediumPrimaries_DoNotMerge_GameOver")]
         [TestCase(GameMode.ColorMerge, "Rs Rs|Rs Rs", false, false, true, TestName = "ColorMerge_FullBoardEqualColours_GameOver")]
-        [TestCase(GameMode.ColorMerge, "Rs Gs|Gs Rs", false, true, false, TestName = "ColorMerge_FullBoardRedGreen_NotGameOver")]
-        [TestCase(GameMode.ColorMerge, "Ys Ms|Ms Ys", false, false, true, TestName = "ColorMerge_FullBoardSecondaries_GameOver")]
-        [TestCase(GameMode.ColorMerge, "Ys Bs|Bs Ys", false, true, false, TestName = "ColorMerge_FullBoardYellowBlue_NotGameOver")]
-        [TestCase(GameMode.ColorMerge, "Ws Rs|Rs Ws", false, false, true, TestName = "ColorMerge_FullBoardWhite_GameOver")]
+        [TestCase(GameMode.ColorMerge, "Rs Ys|Ys Rs", false, true, false, TestName = "ColorMerge_FullBoardRedYellow_NotGameOver")]
+        [TestCase(GameMode.ColorMerge, "Os Ps|Ps Os", false, false, true, TestName = "ColorMerge_FullBoardSecondaries_GameOver")]
+        [TestCase(GameMode.ColorMerge, "Os Bs|Bs Os", false, true, false, TestName = "ColorMerge_FullBoardOrangeBlue_NotGameOver")]
+        [TestCase(GameMode.ColorMerge, "As Rs|Rs As", false, false, true, TestName = "ColorMerge_FullBoardRainbow_GameOver")]
         [TestCase(GameMode.ColorMerge, "Rs i|Rs Rs", false, false, true, TestName = "ColorMerge_FullBoardIndicatorAndEqualColours_GameOver")]
-        [TestCase(GameMode.ColorMerge, "Rl Gs|Bs Bs", false, true, false, TestName = "ColorMerge_FullBoardSizeIgnored_NotGameOver")]
+        [TestCase(GameMode.ColorMerge, "Rl Ys|Bs Bs", false, true, false, TestName = "ColorMerge_FullBoardSizeIgnored_NotGameOver")]
         [TestCase(GameMode.ColorMerge, "Rs .|Rs Rs", true, false, false, TestName = "ColorMerge_EmptyCell_NotGameOver")]
-        [TestCase(GameMode.AdvancedColorMerge, "Rs Gs|Gs Rs", false, false, true, TestName = "Advanced_FullBoardSmallDifferentColours_GameOver")]
-        [TestCase(GameMode.AdvancedColorMerge, "Rs Rs|Gs Bs", false, true, false, TestName = "Advanced_FullBoardSmallSamePair_NotGameOver")]
+        [TestCase(GameMode.AdvancedColorMerge, "Rs Ys|Ys Rs", false, false, true, TestName = "Advanced_FullBoardSmallDifferentColours_GameOver")]
+        [TestCase(GameMode.AdvancedColorMerge, "Rs Rs|Ys Bs", false, true, false, TestName = "Advanced_FullBoardSmallSamePair_NotGameOver")]
         [TestCase(GameMode.AdvancedColorMerge, "Rm Bm|Bm Rm", false, true, false, TestName = "Advanced_FullBoardMediumDifferentPrimaries_NotGameOver")]
         [TestCase(GameMode.AdvancedColorMerge, "Rm Rm|Rm Rm", false, false, true, TestName = "Advanced_FullBoardMediumSameColour_GameOver")]
         [TestCase(GameMode.AdvancedColorMerge, "Rs Rm|Rm Rs", false, false, true, TestName = "Advanced_FullBoardSmallAndMedium_GameOver")]
-        [TestCase(GameMode.AdvancedColorMerge, "Ml Gm|Gl Gl", false, true, false, TestName = "Advanced_FullBoardLargeSecondaryNextToMediumPrimary_NotGameOver")]
-        [TestCase(GameMode.AdvancedColorMerge, "Wl Wl|Gs Bs", false, true, false, TestName = "Advanced_FullBoardWhiteLargePair_NotGameOver")]
-        [TestCase(GameMode.AdvancedColorMerge, "Wl Wm|Wm Wl", false, false, true, TestName = "Advanced_FullBoardWhiteMixedSizes_GameOver")]
-        [TestCase(GameMode.AdvancedColorMerge, "Rs i|Gs Bm", false, false, true, TestName = "Advanced_FullBoardIndicator_GameOver")]
+        [TestCase(GameMode.AdvancedColorMerge, "Pl Ym|Yl Yl", false, true, false, TestName = "Advanced_FullBoardLargeSecondaryNextToMediumPrimary_NotGameOver")]
+        [TestCase(GameMode.AdvancedColorMerge, "Al Al|Ys Bs", false, true, false, TestName = "Advanced_FullBoardRainbowLargePair_NotGameOver")]
+        [TestCase(GameMode.AdvancedColorMerge, "Al Am|Am Al", false, false, true, TestName = "Advanced_FullBoardRainbowMixedSizes_GameOver")]
+        [TestCase(GameMode.AdvancedColorMerge, "Rs i|Ys Bm", false, false, true, TestName = "Advanced_FullBoardIndicator_GameOver")]
         public void EndCondition_Direct(GameMode mode, string board, bool hasEmpty, bool hasPair, bool isOver)
         {
             using (var b = TestBoards.Parse(board))
@@ -99,9 +99,9 @@ namespace Simulation.Tests
         [Test]
         public void HasEmptyCell_IndicatorCountsAsOccupied()
         {
-            using (var b = TestBoards.Parse("Rs Gs|Gs i"))
+            using (var b = TestBoards.Parse("Rs Ys|Ys i"))
                 Assert.IsFalse(BoardSimulation.HasEmptyCell(in b), "an indicator is an occupied cell");
-            using (var b = TestBoards.Parse("Rs Gs|Gs ."))
+            using (var b = TestBoards.Parse("Rs Ys|Ys ."))
                 Assert.IsTrue(BoardSimulation.HasEmptyCell(in b));
         }
 
@@ -132,8 +132,8 @@ namespace Simulation.Tests
         [TestCase(GameMode.AdvancedColorMerge)]
         public void Step_FillingTheLastCellWithTheIndicator_WhenNothingCanMerge_IsGameOver(GameMode mode)
         {
-            // Row "Rs Gs ." in the mode where Rs and Gs cannot merge (Standard, Advanced) ... for Color Merge use equal colours.
-            string board = mode == GameMode.ColorMerge ? ". Rs Rs" : ". Rs Gs";
+            // Row "Rs Ys ." in the mode where Rs and Gs cannot merge (Standard, Advanced) ... for Color Merge use equal colours.
+            string board = mode == GameMode.ColorMerge ? ". Rs Rs" : ". Rs Ys";
             // Both blocks slide left one cell and can't merge, so the one free cell is x2, where the indicator goes.
             const uint seed = 1u;
 
@@ -151,7 +151,7 @@ namespace Simulation.Tests
         [Test]
         public void Step_BoardWithAnEmptyCellAfterTheMove_IsNotGameOver_AndEmitsNoGameOverEvent()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs Gs . .", TestBoards.Right, TestBoards.NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Ys . .", TestBoards.Right, TestBoards.NoSpawn))
             {
                 Assert.IsFalse(run.Result.GameOver);
                 Assert.AreEqual(0, run.Of(SimEventType.GameOver).Count);
@@ -161,9 +161,9 @@ namespace Simulation.Tests
         [Test]
         public void Step_MergingOnAFullBoard_FreesACell_NotGameOver()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Gs Bs", TestBoards.Right, TestBoards.NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Ys Bs", TestBoards.Right, TestBoards.NoSpawn))
             {
-                TestBoards.AssertBoard(". Rm|Gs Bs", run.Board);
+                TestBoards.AssertBoard(". Rm|Ys Bs", run.Board);
                 Assert.IsFalse(run.Result.GameOver);
             }
         }
@@ -175,7 +175,7 @@ namespace Simulation.Tests
             {
                 for (uint seed = 1; seed <= 25; seed++)
                 {
-                    using (var run = StepRun.Execute(mode, "Rs Gs . .|Bs Rs Gs .|. Bs Rs .", TestBoards.Right, TestBoards.WithSpawn, seed))
+                    using (var run = StepRun.Execute(mode, "Rs Ys . .|Bs Rs Ys .|. Bs Rs .", TestBoards.Right, TestBoards.WithSpawn, seed))
                     {
                         Assert.AreEqual(BoardSimulation.IsGameOver(run.Board, GameRules.For(mode, StepSettings.Default)), run.Result.GameOver, mode + " seed " + seed);
                     }

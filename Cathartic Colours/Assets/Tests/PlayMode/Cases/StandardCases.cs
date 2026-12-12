@@ -58,16 +58,16 @@ namespace PlayModeTests
             }
             Assert.AreEqual(8, Driver.MoveCount);
 
-            // The block that was white changes colour but does not move; a coloured block beside it does.
+            // The block that was the indicator changes colour but does not move; a coloured block beside it does.
             string start = BoardNotation.Build(4, 4, (1, 2, "Rs"), (2, 2, "i"));
             yield return Driver.ResumeWith(start, Mode);
             yield return Driver.Move(Direction.Up);
-            Driver.AssertBoard(BoardNotation.Build(4, 4, (1, 3, "Rs"), (2, 2, "?")), "The white block resolves in place while the Red block moves up");
+            Driver.AssertBoard(BoardNotation.Build(4, 4, (1, 3, "Rs"), (2, 2, "?")), "The indicator resolves in place while the Red block moves up");
             yield return Driver.Screenshot("TP-STD-02");
         }
 
         [UnityTest, Category("TP_STD_03")]
-        public IEnumerator TP_STD_03_WallsAndTheWhiteBlockStopMovement()
+        public IEnumerator TP_STD_03_WallsAndTheIndicatorStopMovement()
         {
             // A block at the wall stays. Nothing else can move, so the press is invalid and isn't counted (CC-061).
             string atWall = BoardNotation.Build(4, 4, (3, 1, "Rs"));

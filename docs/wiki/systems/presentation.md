@@ -89,7 +89,7 @@ A new or resumed board (no move yet) **cascades** (since CC-018.5, D8): every ti
 
 `Emit` branches on `spawnMode`:
 - `Text`: `SpawnPoints` splits the points into digits and emits one particle from `digitParticleSystems[digit]` per digit, spaced `particleWidth * spacingMultiplier` apart and centred if `centerAlignment`. Skips if `points <= 0`.
-- `ParticleCount`: `SpawnBlobParticles` emits `max(1, points / pointsPerBlobParticle)` particles from `blobParticleSystem`, with start colour from `ColorProfile.GetColor(mergeColor)`; a `None` colour (the Advanced Color Merge White Large clear, whose result colour is `None`) is drawn as `White` instead of the profile's transparent `None` (since CC-032).
+- `ParticleCount`: `SpawnBlobParticles` emits `max(1, points / pointsPerBlobParticle)` particles from `blobParticleSystem`, with start colour from `ColorProfile.GetColor(mergeColor)`; a `None` colour (the Advanced Color Merge Rainbow Large clear, whose result colour is `None`) is drawn as `Rainbow` instead of the profile's transparent `None` (since CC-032).
 
 Current wiring: `ScoreParticles.prefab` has `spawnMode: 1` (`ParticleCount`); the scene instance (named `BlobParticles`) overrides `blobParticleSystem` and `pointsPerBlobParticle` = 2 and `InitialModule.startLifetime` = 0.6 (`Assets/Scenes/Gameplay scene.unity`). All ten `digitParticleSystems` slots in the prefab are empty (`fileID: 0`). Since CC-032 `Text` mode skips an unassigned digit system (one warning, then silent) instead of throwing, and the stale serialised fields (`particleSystem`, `minAngle`, `maxAngle`, `minSpeed`, `maxSpeed`) were removed from the prefab. The prefab on its own still has no `blobParticleSystem`; the scene instance supplies it, and a missing one is skipped.
 

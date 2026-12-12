@@ -47,8 +47,8 @@ namespace Simulation.Tests
 
         static readonly BlockColor[] StartColors =
         {
-            BlockColor.Red, BlockColor.Green, BlockColor.Blue,
-            BlockColor.Yellow, BlockColor.Magenta, BlockColor.Cyan
+            BlockColor.Red, BlockColor.Yellow, BlockColor.Blue,
+            BlockColor.Orange, BlockColor.Purple, BlockColor.Green
         };
 
         static readonly BlockSize[] StartSizes = { BlockSize.Small, BlockSize.Medium, BlockSize.Large };

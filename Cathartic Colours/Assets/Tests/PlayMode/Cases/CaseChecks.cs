@@ -40,7 +40,7 @@ namespace PlayModeTests
 
         /// <summary>
         /// The first-move case of every mode. A new game starts with one indicator at the centre cell (width / 2, height / 2),
-        /// which resolves on its own, without input (CC-061 D5): the centre holds a Small Red, Green or Blue block, a new
+        /// which resolves on its own, without input (CC-061 D5): the centre holds a Small Red, Yellow or Blue block, a new
         /// indicator waits in a different cell, and the counters read 0 and 0. The first press, in a direction where the
         /// centre block has an empty cell to slide into, moves it one cell, resolves the indicator, places the next one and
         /// counts 1.
@@ -57,8 +57,8 @@ namespace PlayModeTests
 
             string start = driver.Board();
             string centre = BoardNotation.TokenAt(start, cx, cy);
-            Assert.IsTrue(centre == "Rs" || centre == "Gs" || centre == "Bs",
-                $"The starting indicator became a Small Red, Green or Blue block at the centre. Board: {start}");
+            Assert.IsTrue(centre == "Rs" || centre == "Ys" || centre == "Bs",
+                $"The starting indicator became a Small Red, Yellow or Blue block at the centre. Board: {start}");
             Assert.AreEqual(1, BoardNotation.CountIndicators(start), "The next indicator waits. Board: " + start);
             Assert.AreEqual(2, driver.Blocks(), "Only the resolved block and the next indicator are on the board.");
             Assert.AreEqual(0, driver.MoveCount, "Resolving on its own is not a move.");
@@ -84,12 +84,12 @@ namespace PlayModeTests
         }
 
         /// <summary>
-        /// A 4x4 Standard board with one empty cell (bottom left), no indicator, and colours (x + 2y) mod 3 (Red, Green,
+        /// A 4x4 Standard board with one empty cell (bottom left), no indicator, and colours (x + 2y) mod 3 (Red, Yellow,
         /// Blue), so no two neighbours are equal, even after the bottom row slides one cell. Spawning on, <see cref="GameOverMove"/>
         /// (Left) slides the bottom row, the new indicator fills the cell it frees at the right, and the board is full with
         /// no merge: game over. Right and Up slide nothing, so they are invalid moves (CC-061).
         /// </summary>
-        public const string AlmostFullCheckerboard = "Rs Gs Bs Rs|Gs Bs Rs Gs|Bs Rs Gs Bs|. Gs Bs Rs";
+        public const string AlmostFullCheckerboard = "Rs Ys Bs Rs|Ys Bs Rs Ys|Bs Rs Ys Bs|. Ys Bs Rs";
 
         /// <summary>The press that ends the game on <see cref="AlmostFullCheckerboard"/>.</summary>
         public const Direction GameOverMove = Direction.Left;
@@ -98,10 +98,10 @@ namespace PlayModeTests
         /// The board after <see cref="GameOverMove"/>: full, no merge possible. As an expected board ("i?": any indicator,
         /// since a spawned one shows its colour, CC-007); to write as a save, use <see cref="GameOverSave"/>.
         /// </summary>
-        public const string GameOverBoard = "Rs Gs Bs Rs|Gs Bs Rs Gs|Bs Rs Gs Bs|Gs Bs Rs i?";
+        public const string GameOverBoard = "Rs Ys Bs Rs|Ys Bs Rs Ys|Bs Rs Ys Bs|Ys Bs Rs i?";
 
         /// <summary>The game over board with a concrete indicator, for writing a save.</summary>
-        public const string GameOverSave = "Rs Gs Bs Rs|Gs Bs Rs Gs|Bs Rs Gs Bs|Gs Bs Rs iR";
+        public const string GameOverSave = "Rs Ys Bs Rs|Ys Bs Rs Ys|Bs Rs Ys Bs|Ys Bs Rs iR";
 
         /// <summary>Plays the move that ends the game on <see cref="AlmostFullCheckerboard"/> and checks the board is the game over board.</summary>
         /// <summary>

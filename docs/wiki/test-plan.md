@@ -37,7 +37,7 @@ Each case has an id and these fields:
 
 ---
 
-**Notation used in the cases.** Grid cells are `(column, row)` counted from 0, column 0 at the left and row 0 at the bottom. "Up" is towards the top of the screen. `R`, `G`, `B` are Red, Green, Blue; `Y`, `M`, `C` are Yellow, Magenta, Cyan; `W` is White. `s`, `m`, `l` are Small, Medium, Large (Large is the biggest visual size). The **indicator** shows where the next block will appear and, since CC-007, what it will be: a dim, ringed copy of the incoming tile in its colour and shape (a Red circle, Green triangle or Blue square, Small). On the next move it becomes a Small block of exactly that colour. A **neutral indicator** (pale grey, a rounded outline no tile uses) is one whose colour isn't known yet; it only appears when resuming a game saved before CC-007, and takes a random Red, Green or Blue on the next move. In the automated cases' board notation `iR`, `iG`, `iB` are indicators showing that colour and `i` a neutral one. Block movement is **one cell per move** by design (it matches the PuzzleScript prototype). A block only merges when the cell ahead is occupied at the moment it is processed, so to merge two blocks, push them along their line until the front block is against a wall or an unmergeable block, then press once more. Random spawns mean a tester cannot script a board: play until the situation described arises, and mark the case "not reached" if it does not within a reasonable number of moves.
+**Notation used in the cases.** Grid cells are `(column, row)` counted from 0, column 0 at the left and row 0 at the bottom. "Up" is towards the top of the screen. `R`, `G`, `B` are Red, Green, Blue; `Y`, `M`, `C` are Yellow, Magenta, Cyan; `W` is White. *Since CC-075.1 the code, the automated cases and the state probe name the colours after paint and use the letters `R Y B O P G A` (Red, Yellow, Blue, Orange, Purple, Green, Rainbow; [ADR-012](decisions/ADR-012-paint-colour-names.md)). The screen still shows the light colours until CC-075.3, and the cases here switch to the paint names in CC-075.4.* `s`, `m`, `l` are Small, Medium, Large (Large is the biggest visual size). The **indicator** shows where the next block will appear and, since CC-007, what it will be: a dim, ringed copy of the incoming tile in its colour and shape (a Red circle, Green triangle or Blue square, Small). On the next move it becomes a Small block of exactly that colour. A **neutral indicator** (pale grey, a rounded outline no tile uses) is one whose colour isn't known yet; it only appears when resuming a game saved before CC-007, and takes a random Red, Green or Blue on the next move. In the automated cases' board notation `iR`, `iG`, `iB` are indicators showing that colour and `i` a neutral one. Block movement is **one cell per move** by design (it matches the PuzzleScript prototype). A block only merges when the cell ahead is occupied at the moment it is processed, so to merge two blocks, push them along their line until the front block is against a wall or an unmergeable block, then press once more. Random spawns mean a tester cannot script a board: play until the situation described arises, and mark the case "not reached" if it does not within a reasonable number of moves.
 
 ## Main menu (MENU)
 
@@ -95,7 +95,7 @@ Pass setup: fresh launch on the main menu with no save file (delete `savegame.js
 | Preconditions | Main menu showing, mode Standard, width 5 and height 7 |
 | Steps | 1. Tap Start. 2. Count the columns and rows of the board. 3. Watch the centre cell without touching the screen. |
 | Expected | The gameplay scene loads with a board of 5 columns and 7 rows. The score label reads "Score: 0" and the move label "Moves: 0". The game starts with an indicator at (2, 3), the cell at half the width and half the height, rounded down. Without any input it turns into a Small Red, Green or Blue block, and a new indicator appears elsewhere, showing the colour and shape of the next block (CC-007, CC-061). The move label still reads "Moves: 0". |
-| Automated | `PlayModeTests.MenuCases.TP_MENU_05_StartLoadsABoardOfTheChosenSizeWithTheWhiteBlockInTheMiddle` — editor, device |
+| Automated | `PlayModeTests.MenuCases.TP_MENU_05_StartLoadsABoardOfTheChosenSizeWithTheIndicatorInTheMiddle` — editor, device |
 | Roadmap id | — |
 
 ### TP-MENU-06 — Footer Main Menu keeps the settings
@@ -117,7 +117,7 @@ Pass setup: fresh launch on the main menu with no save file (delete `savegame.js
 | Preconditions | Main menu open (after TP-MENU-06) |
 | Steps | 1. Choose the Standard 6x6 preset and look at the "Next colour indicator" toggle. 2. Untick it and tap Start. 3. Make three moves. 4. Return to the menu with the footer Main Menu button and tick the toggle again. |
 | Expected | Step 1: the toggle is ticked (the preset enables it). Step 3: the starting indicator shows a colour and turns into a block of that colour on its own, before any input (CC-061); no new indicator ever appears. Step 4: the toggle is unticked when you return, then ticked after you tick it. |
-| Automated | `PlayModeTests.MenuCases.TP_MENU_07_NextColourIndicatorToggleOffMeansNoNewWhiteBlock` — editor, device |
+| Automated | `PlayModeTests.MenuCases.TP_MENU_07_NextColourIndicatorToggleOffMeansNoNewIndicator` — editor, device |
 | Roadmap id | CC-027, CC-008 (re-run for CC-008: with the toggle off, the starting indicator resolves on the first move and no new block spawns), CC-007 (the starting indicator shows its colour even with the toggle off) |
 
 ### TP-MENU-08 — Resuming a game does not change the menu settings
@@ -165,7 +165,7 @@ Pass setup: start on the main menu, choose the Standard 6x6 preset and tap Start
 | Preconditions | A game in progress with a coloured block on the board |
 | Steps | 1. Press one direction repeatedly until a coloured block is against the wall. 2. Press the same direction again and note the Moves label. 3. Set up a coloured block with the indicator directly ahead of it in its line, and press towards the indicator. |
 | Expected | A block at the wall does not move or leave the board. If no block can slide or merge in that direction, the extra press changes nothing: Moves, Score and the indicator stay the same, and no new indicator appears (CC-061). The camera shakes briefly along the swipe (sideways for left and right, up and down for up and down) and settles back, and the invalid-move sound plays once the FMOD event exists (CC-064). A block next to the indicator does not move into it and does not merge with it, even when the indicator shows the same colour. On a press that moves another block, the indicator stays in its cell and turns into the block it showed, as on every valid move. |
-| Automated | `PlayModeTests.StandardCases.TP_STD_03_WallsAndTheWhiteBlockStopMovement` (board and move count only; the shake is checked in `PlayModeTests.JuiceTests`) — editor, device |
+| Automated | `PlayModeTests.StandardCases.TP_STD_03_WallsAndTheIndicatorStopMovement` (board and move count only; the shake is checked in `PlayModeTests.JuiceTests`) — editor, device |
 | Roadmap id | CC-061, CC-064 |
 
 ### TP-STD-04 — Small pair merges to Medium
@@ -279,7 +279,7 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Preconditions | New Color Merge 4x4 game, no moves made |
 | Steps | 1. Count the cells. 2. Find the indicator. 3. Press any direction once. |
 | Expected | The board is 4 by 4. The game starts with an indicator at (2, 2) showing a colour, which turns into a Small block of that colour on its own, without input; a new indicator appears in an empty cell (CC-061). After the press the block has moved one cell if it could (press another direction if it couldn't: an invalid press changes nothing), and Moves reads 1. |
-| Automated | `PlayModeTests.ColorMergeCases.TP_CM_01_FourByFourBoardWhiteBlockAtTwoTwoAndFirstMove` — editor, device |
+| Automated | `PlayModeTests.ColorMergeCases.TP_CM_01_FourByFourBoardIndicatorAtTwoTwoAndFirstMove` — editor, device |
 | Roadmap id | — |
 
 ### TP-CM-02 — Two different primaries make a secondary
@@ -334,7 +334,7 @@ Pass setup: return to the main menu with the footer Main Menu button, choose the
 | Preconditions | A coloured block with the indicator directly ahead in its line, and another block that can slide in that direction |
 | Steps | 1. Press towards the indicator. |
 | Expected | The coloured block does not move into or merge with the indicator, and Score does not change. The other block slides, so the move is valid: the indicator then becomes the block it showed on that same move (resolved by the move), and a new indicator appears elsewhere. (If nothing else could slide or merge, the press would change nothing; CC-061.) |
-| Automated | `PlayModeTests.ColorMergeCases.TP_CM_06_WhiteBlockNeverMerges` — editor, device |
+| Automated | `PlayModeTests.ColorMergeCases.TP_CM_06_IndicatorNeverMerges` — editor, device |
 | Roadmap id | — |
 
 ### TP-CM-07 — Regression after the rules framework
@@ -426,7 +426,7 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Preconditions | A Large secondary block adjacent to a Medium block of the primary it lacks (Yellow with Blue, Magenta with Green, Cyan with Red), in either order |
 | Steps | 1. Note the Score. 2. Press along the line so one is blocked by the wall or the other block (`[. . Gm Ml]` pressing right, or `[. . Ml Gm]` pressing right). |
 | Expected | One block disappears and the other becomes a Large White block (`[. . . Wl]`). Score +100. |
-| Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_06_LargeSecondaryPlusItsMissingMediumPrimaryMakesWhite` — editor, device |
+| Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_06_LargeSecondaryPlusItsMissingMediumPrimaryMakesRainbow` — editor, device |
 | Roadmap id | — |
 
 ### TP-ACM-07 — Two Large White blocks clear
@@ -437,7 +437,7 @@ Pass setup: return to the main menu, choose the Advanced Color Merge 6x6 preset 
 | Preconditions | Two Large White blocks adjacent in a line, front one against a wall or unmergeable block |
 | Steps | 1. Note the Score. 2. Press towards the front block (`[. . Wl Wl]` pressing right). |
 | Expected | Both blocks disappear and Score +200. White particles are visible at the merge cell. |
-| Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_07_TwoLargeWhiteBlocksClear` — editor, device |
+| Automated | `PlayModeTests.AdvancedColorMergeCases.TP_ACM_07_TwoLargeRainbowBlocksClear` — editor, device |
 | Roadmap id | CC-032 |
 
 ### TP-ACM-08 — Regression after the rules framework
@@ -647,7 +647,7 @@ Pass setup: from the main menu choose Standard mode, width 4 and height 4 (a sma
 | Preconditions | Standard 4x4 game, played as in TP-OVER-01 while the board fills up. Repeat every time a move leaves exactly one empty cell |
 | Steps | 1. Make a move that slides or merges so that exactly one cell is empty just before the new indicator is placed (in practice: the board has one empty cell before the move, and your move merges nothing; sliding never changes the number of empty cells). 2. Check the board after that move. 3. If the board is now full but a merge is still possible, press a direction in which nothing merges (for example, towards a wall the blocks are already against) and check the board. |
 | Expected | Step 2: the new indicator appears in the one free cell, every time (before CC-021 it sometimes failed to appear). When two or more cells are free after a move, the indicator is in one of them, and over many moves it appears in different cells (not always the same one). Step 3: on a full board no block can slide, so a press that merges nothing changes nothing (CC-061): Moves, Score and the indicator stay the same. A merging move then always frees a cell for the next indicator, and play continues while a merge is possible. Mark "not reached" if the board never has exactly one free cell after a move. |
-| Automated | `PlayModeTests.GameOverCases.TP_OVER_07_AFreeCellAlwaysGetsTheNewWhiteBlock` — editor, device |
+| Automated | `PlayModeTests.GameOverCases.TP_OVER_07_AFreeCellAlwaysGetsTheNewIndicator` — editor, device |
 | Roadmap id | CC-021 (fixed in CC-006) |
 
 ### TP-OVER-01 — Full board with a merge available keeps playing
@@ -772,7 +772,7 @@ Pass setup: start on the main menu with no Resume button (the state after TP-OVE
 | Preconditions | The game resumed in TP-SAVE-02; you noted the indicator's cell and colour before leaving |
 | Steps | 1. Without pressing any key, compare the indicator's cell and colour with the noted values. |
 | Expected | The indicator is in the same cell as before leaving, still shows the same colour and shape (CC-007), and no additional indicator appeared. |
-| Automated | `PlayModeTests.SaveCases.TP_SAVE_03_WhiteBlockIsUnchangedAfterResume` — editor, device |
+| Automated | `PlayModeTests.SaveCases.TP_SAVE_03_IndicatorIsUnchangedAfterResume` — editor, device |
 | Roadmap id | CC-022 (fixed in CC-006) |
 
 ### TP-SAVE-07 — Nothing changes after resume until the first move

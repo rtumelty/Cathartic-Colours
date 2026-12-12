@@ -59,7 +59,7 @@ namespace PlayModeTests
             Data.SpawnBiasProfile previous = null;
             try
             {
-                Driver.WriteSave("Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
+                Driver.WriteSave("Pl Pl Pl .|Pl Pl Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
                 yield return Driver.OpenMenu();
                 yield return GameDriver.WaitUntil(() => Driver.IsShown("resume-game-button"), "the Resume button to show");
                 menuConfiguration = GameManager.MenuConfiguration; // a runtime copy of Default.asset, so the asset is never touched
@@ -73,8 +73,8 @@ namespace PlayModeTests
                 Assert.IsTrue(game.present);
                 Assert.AreEqual("NeedBiased", game.spawnPolicy);
                 Assert.Greater(game.danger, 0, "Danger");
-                Assert.Greater(game.spawnWeights.green, game.spawnWeights.red, "Green over Red: " + JsonUtility.ToJson(game.spawnWeights));
-                Assert.Greater(game.spawnWeights.green, game.spawnWeights.blue, "Green over Blue: " + JsonUtility.ToJson(game.spawnWeights));
+                Assert.Greater(game.spawnWeights.yellow, game.spawnWeights.red, "Yellow over Red: " + JsonUtility.ToJson(game.spawnWeights));
+                Assert.Greater(game.spawnWeights.yellow, game.spawnWeights.blue, "Yellow over Blue: " + JsonUtility.ToJson(game.spawnWeights));
             }
             finally
             {
@@ -94,7 +94,7 @@ namespace PlayModeTests
 
             Assert.AreEqual("Uniform", game.spawnPolicy);
             Assert.AreEqual(1, game.spawnWeights.red);
-            Assert.AreEqual(1, game.spawnWeights.green);
+            Assert.AreEqual(1, game.spawnWeights.yellow);
             Assert.AreEqual(1, game.spawnWeights.blue);
         }
 
@@ -102,7 +102,7 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator Probe_ShowsTheShippedProfile_ForAdvancedColorMerge()
         {
-            yield return Driver.ResumeWith("Ml Ml Ml .|Ml Ml Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
+            yield return Driver.ResumeWith("Pl Pl Pl .|Pl Pl Rs .|Bm . . .|. . . .", GameMode.AdvancedColorMerge);
 
             var game = DevStateProbe.Capture("spawn-shipped").game;
 

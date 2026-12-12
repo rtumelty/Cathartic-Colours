@@ -800,7 +800,7 @@ namespace Gameplay
                 bool heavy = MergeJuice.IsHeavy(tier, boardStyle.juiceHeavyFromTier);
                 float strength = MergeJuice.Strength(tier);
                 Vector3 centre = CellCentre(merge.To.x, merge.To.y);
-                BlockColor blockColour = merge.Colour == BlockColor.None ? BlockColor.White : merge.Colour; // a clear has no result colour
+                BlockColor blockColour = merge.Colour == BlockColor.None ? BlockColor.Rainbow : merge.Colour; // a clear has no result colour
 
                 if (boardStyle.rippleEnabled)
                 {
@@ -1083,11 +1083,11 @@ namespace Gameplay
             return blockColor switch
             {
                 BlockColor.Red => Color.red,
-                BlockColor.Green => Color.green,
+                BlockColor.Yellow => Color.green,
                 BlockColor.Blue => Color.blue,
-                BlockColor.Yellow => Color.yellow,
-                BlockColor.Cyan => Color.cyan,
-                BlockColor.Magenta => Color.magenta,
+                BlockColor.Orange => Color.yellow,
+                BlockColor.Green => Color.cyan,
+                BlockColor.Purple => Color.magenta,
                 _ => Color.white
             };
         }

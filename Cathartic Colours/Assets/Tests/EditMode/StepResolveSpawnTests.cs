@@ -23,7 +23,7 @@ namespace Simulation.Tests
                     var block = run.Board[1, 0];
                     Assert.IsFalse(block.IsIndicator, "seed " + seed + ": indicator flag must be cleared");
                     Assert.AreEqual(BlockSize.Small, block.Size, "seed " + seed);
-                    CollectionAssert.Contains(new[] { BlockColor.Red, BlockColor.Green, BlockColor.Blue }, block.Color, "seed " + seed);
+                    CollectionAssert.Contains(new[] { BlockColor.Red, BlockColor.Yellow, BlockColor.Blue }, block.Color, "seed " + seed);
                     Assert.AreEqual(0, TestBoards.CountIndicators(run.Board), "seed " + seed + ": no indicator remains (spawning off)");
                 }
             }
@@ -41,7 +41,7 @@ namespace Simulation.Tests
                 using (var run = StepRun.Execute(GameMode.Standard, "Rs . .|. i .", TestBoards.Right, TestBoards.NoSpawn, seed))
                     seen.Add(run.Board[1, 0].Color);
             }
-            CollectionAssert.AreEquivalent(new[] { BlockColor.Red, BlockColor.Green, BlockColor.Blue }, seen);
+            CollectionAssert.AreEquivalent(new[] { BlockColor.Red, BlockColor.Yellow, BlockColor.Blue }, seen);
         }
 
         [Test]
@@ -156,7 +156,7 @@ namespace Simulation.Tests
 
         // Column x = 2 holds four blocks that can't merge (different colours). A Right move slides them all to the
         // wall at x = 3, so the move is valid (CC-061) and the free cells are exactly x < 3.
-        const string WallColumnBoard = ". . Rs .|. . Gs .|. . Bs .|. . Rs .";
+        const string WallColumnBoard = ". . Rs .|. . Ys .|. . Bs .|. . Rs .";
 
         [Test]
         public void Spawn_ExactlyOneIndicatorIsPlaced_OnAnEmptyCell()
@@ -186,15 +186,15 @@ namespace Simulation.Tests
         [Test]
         public void Spawn_OnlyFreeCellLeftByTheMove_ReceivesTheIndicator()
         {
-            // Left move: ". Rs Gs Bs" slides every block one cell left (no merges), so the only free cell is x3.
+            // Left move: ". Rs Ys Bs" slides every block one cell left (no merges), so the only free cell is x3.
             for (uint seed = 1; seed <= 300; seed++)
             {
                 var replay = TestBoards.ReplaySpawn(seed, 4, 1, c => c.x == 3, previewed: true);
                 Assert.IsTrue(replay.Found, "test setup: one free cell");
 
-                using (var run = StepRun.Execute(GameMode.Standard, ". Rs Gs Bs", TestBoards.Left, TestBoards.WithSpawn, seed))
+                using (var run = StepRun.Execute(GameMode.Standard, ". Rs Ys Bs", TestBoards.Left, TestBoards.WithSpawn, seed))
                 {
-                    TestBoards.AssertBoard("Rs Gs Bs i" + TestBoards.ColorLetter(replay.Color), run.Board, "seed " + seed);
+                    TestBoards.AssertBoard("Rs Ys Bs i" + TestBoards.ColorLetter(replay.Color), run.Board, "seed " + seed);
                     Assert.IsFalse(run.Result.SpawnFailed);
                 }
             }
@@ -250,7 +250,7 @@ namespace Simulation.Tests
         [Test]
         public void Resolve_DecidedIndicator_BecomesItsColour_WithNoDraw()
         {
-            foreach (var token in new[] { "iR", "iG", "iB" })
+            foreach (var token in new[] { "iR", "iY", "iB" })
             {
                 using (var run = StepRun.Execute(GameMode.Standard, "Rs . . .|. . . .|. " + token + " . .", TestBoards.Right, TestBoards.NoSpawn, 5u))
                 {
@@ -266,7 +266,7 @@ namespace Simulation.Tests
         [Test]
         public void Resolve_WildcardIndicatorUnderTheDefaultRule_DrawsOneColour()
         {
-            // A game saved before CC-007 resumes with a White wildcard: it draws its colour as before, then the
+            // A game saved before CC-007 resumes with a Rainbow wildcard: it draws its colour as before, then the
             // previewed spawn draws its cell and colour.
             for (uint seed = 1; seed <= 50; seed++)
             {
@@ -285,17 +285,17 @@ namespace Simulation.Tests
         [Test]
         public void Resolve_BoardWithBothKinds_ResolvesEachInIndexOrder()
         {
-            // Index order: (0,0) iG, (1,0) i, (2,0) iB. Only the wildcard draws. (The red block above slides, which
+            // Index order: (0,0) iY, (1,0) i, (2,0) iB. Only the wildcard draws. (The red block above slides, which
             // makes the move valid, CC-061.)
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs . . .|iG i iB .", TestBoards.Right, TestBoards.NoSpawn, 8u))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs . . .|iY i iB .", TestBoards.Right, TestBoards.NoSpawn, 8u))
             {
                 var expected = new Random(8u);
                 var wildcard = TestBoards.ColorFromRoll(expected.NextInt(0, 3));
-                TestBoards.AssertBoard(". Rs . .|Gs " + TestBoards.ColorLetter(wildcard) + "s Bs .", run.Board);
+                TestBoards.AssertBoard(". Rs . .|Ys " + TestBoards.ColorLetter(wildcard) + "s Bs .", run.Board);
                 Assert.AreEqual(expected.state, run.Random.state, "one draw, for the wildcard only");
                 var resolved = run.Of(SimEventType.IndicatorResolved);
                 Assert.AreEqual(3, resolved.Count);
-                Assert.AreEqual(new[] { BlockColor.Green, wildcard, BlockColor.Blue },
+                Assert.AreEqual(new[] { BlockColor.Yellow, wildcard, BlockColor.Blue },
                     new[] { resolved[0].Color, resolved[1].Color, resolved[2].Color });
             }
         }
@@ -305,7 +305,7 @@ namespace Simulation.Tests
         {
             for (uint seed = 1; seed <= 40; seed++)
             {
-                var board = TestBoards.Parse("Rs Gs . .|. . . .|. . . .|. . . .");
+                var board = TestBoards.Parse("Rs Ys . .|. . . .|. . . .|. . . .");
                 var events = new Unity.Collections.NativeList<SimEvent>(Unity.Collections.Allocator.Persistent);
                 try
                 {

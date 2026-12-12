@@ -59,7 +59,7 @@ Its defaults match the simulation's defaults. What each value does is in [merge 
 | `backgroundColor` | `Color` | light gray | Camera background (`GameRenderer.SetupUI`) |
 | `gridBackgroundColor` | `Color` | light grey (0.66) in `DefaultColorProfile` | Unused since CC-018.2: the grid's colours come from `BoardStyle` |
 | `uiTreeAsset` | `VisualTreeAsset` | none | In-game UI document assigned by `GameUIManager.SetupUI` |
-| `colorMappings` | `BlockColorMapping[]` (`blockColor`, `renderColor`) | one entry per `BlockColor`: None clear, Red, Green, Blue, Yellow, Magenta, Cyan, White (Unity named colours) | `GetColor(BlockColor)`; logs a warning and returns white if a colour has no mapping. `OnValidate` warns about missing entries |
+| `colorMappings` | `BlockColorMapping[]` (`blockColor`, `renderColor`) | one entry per `BlockColor`, keyed by number: None clear, Red, Yellow, Blue, Orange, Purple, Green, Rainbow (the code defaults are still Unity's light colours, by number, until CC-075.3) | `GetColor(BlockColor)`; logs a warning and returns white if a colour has no mapping. `OnValidate` warns about missing entries |
 
 Public accessors: `BackgroundColor`, `GridBackgroundColor`, `UITreeAsset`, `GetColor`.
 
@@ -73,7 +73,7 @@ Found by matching the `.cs.meta` guids of the two scripts against `m_Script` in 
 | `Assets/Data/Game Configs/ColorMerge_4x4.asset` | GameConfiguration | Color Merge, 4x4, spawn on |
 | `Assets/Data/Game Configs/AdvancedColorMerge_6x6.asset` | GameConfiguration | Advanced Color Merge, 6x6, spawn on |
 | `Assets/Data/Spawn Bias Profiles/AdvancedColorMerge.asset`, `ColorMerge.asset` | SpawnBiasProfile | The tuned profiles Ronan chose in CC-035.6, set on `Default.asset`. **AdvancedColorMerge:** `Local` need, help from danger 0, exponent 1, cap 60. **ColorMerge:** `MergePotential` need, help from danger 20, exponent 1, cap 60. Both: danger 50 / 50 / 4, comfort off. Standard's slot stays empty (Uniform). `ShippedSpawnBiasTests` pins these values. First created by `CatharticColours.SpawnBias.SpawnBiasProfileAssets.CreateDefaultProfiles` (`-executeMethod` or menu `CatharticColors/Create Default Spawn Bias Profiles`), which never overwrites an existing file |
-| `Assets/Data/Color Profiles/DefaultColorProfile.asset` | ColorProfile | background (0.827, 0.827, 0.827), grid background (0.663, 0.663, 0.663), `uiTreeAsset` = `Assets/UI/GameUI.uxml`; Red (1, 0.15, 0.2), Green (0.2, 1, 0.35), Blue (0.15, 0.35, 1), Yellow (1, 0.922, 0.016), Magenta (1, 0.2, 0.95) (the neon palette since CC-018.3, ADR-008), Cyan (0,1,1), White (1,1,1), None transparent |
+| `Assets/Data/Color Profiles/DefaultColorProfile.asset` | ColorProfile | background (0.827, 0.827, 0.827), grid background (0.663, 0.663, 0.663), `uiTreeAsset` = `Assets/UI/GameUI.uxml`; by number: 1 Red (1, 0.15, 0.2), 2 Yellow (0.2, 1, 0.35), 4 Blue (0.15, 0.35, 1), 3 Orange (1, 0.922, 0.016), 5 Purple (1, 0.2, 0.95) (the neon palette since CC-018.3, ADR-008), 6 Green (0,1,1), 7 Rainbow (1,1,1), None transparent. The asset stores numbers, so the CC-075.1 rename didn't touch it; these are still the light colours (2 draws green, 3 yellow, 5 magenta, 6 cyan, 7 white) until CC-075.3 sets the paint palette |
 
 None of the four configuration assets serializes the `tier*Points` fields, so they take the field defaults (10 / 50 / 100 / 200).
 

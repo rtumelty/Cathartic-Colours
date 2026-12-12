@@ -30,7 +30,7 @@ namespace Simulation
     /// How much the board needs each primary colour, judged by the mode's own merge rule (CC-035 D3).
     /// <para>
     /// For each primary, the chain is its Small block, then what that becomes by merging with a copy of itself, up to
-    /// <see cref="NeedSettings.Depth"/> merges (Advanced: Small Green, Medium Green; Standard: Small, Medium, Large;
+    /// <see cref="NeedSettings.Depth"/> merges (Advanced: Small Yellow, Medium Yellow; Standard: Small, Medium, Large;
     /// Color Merge: Small only, since a primary doesn't merge with itself). Each board block that isn't empty or an
     /// indicator scores, for each colour, the weight of the nearest chain block that merges with it in either
     /// direction: direct 4, one merge away 2, two away 1. A block scores at most once per colour.
@@ -45,14 +45,14 @@ namespace Simulation
         public const int MaxDepth = 2;
 
         /// <summary>
-        /// The need for (Red, Green, Blue). <paramref name="cellIndex"/> is the cell that gets the colour; only
+        /// The need for (Red, Yellow, Blue). <paramref name="cellIndex"/> is the cell that gets the colour; only
         /// <see cref="NeedMeasure.Local"/> uses it, and with a cell outside the board it counts nothing.
         /// </summary>
         public static int3 Compute(in GameRules rules, in BoardState board, int cellIndex, in NeedSettings settings)
         {
             int depth = math.clamp(settings.Depth, 0, MaxDepth);
             var red = Chain.Of(rules, BlockColor.Red, depth);
-            var green = Chain.Of(rules, BlockColor.Green, depth);
+            var yellow = Chain.Of(rules, BlockColor.Yellow, depth);
             var blue = Chain.Of(rules, BlockColor.Blue, depth);
 
             bool local = settings.Measure == NeedMeasure.Local;
@@ -77,7 +77,7 @@ namespace Simulation
                     continue;
 
                 need.x += red.WeightFor(rules, block);
-                need.y += green.WeightFor(rules, block);
+                need.y += yellow.WeightFor(rules, block);
                 need.z += blue.WeightFor(rules, block);
             }
             return need;

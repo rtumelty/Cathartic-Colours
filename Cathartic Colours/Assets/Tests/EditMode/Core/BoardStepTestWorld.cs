@@ -1,7 +1,7 @@
 // Test helper for the CC-002.2 ECS board-step tests: a fresh ECS World that contains only BoardStepSystem and
 // ClearMoveDirectionSystem, the singletons GameRenderer.InitializeGame creates, and block entities built from a
 // board written in the same notation as the Simulation tests (cells separated by spaces, rows by '|', the FIRST
-// row listed is the TOP row, "." empty, "i" a wildcard indicator, "iR" a decided one (CC-007), "Rs" = colour letter R G B Y M C W + size
+// row listed is the TOP row, "." empty, "i" a wildcard indicator, "iR" a decided one (CC-007), "Rs" = colour letter R Y B O P G A + size
 // letter s m l).
 using System;
 using System.Collections.Generic;
@@ -279,12 +279,12 @@ namespace ECS.Tests
             switch (c)
             {
                 case 'R': return BlockColor.Red;
-                case 'G': return BlockColor.Green;
-                case 'B': return BlockColor.Blue;
                 case 'Y': return BlockColor.Yellow;
-                case 'M': return BlockColor.Magenta;
-                case 'C': return BlockColor.Cyan;
-                case 'W': return BlockColor.White;
+                case 'B': return BlockColor.Blue;
+                case 'O': return BlockColor.Orange;
+                case 'P': return BlockColor.Purple;
+                case 'G': return BlockColor.Green;
+                case 'A': return BlockColor.Rainbow;
                 default: throw new ArgumentException("Unknown colour letter '" + c + "'");
             }
         }

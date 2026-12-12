@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-11 |
 | Roadmap id | [CC-075](https://github.com/rtumelty/Cathartic-Colours/issues/178) |
 | Supersedes | — |
@@ -54,4 +54,4 @@ How it is done (CC-075.1):
 - Documented in [merge-rules](../systems/merge-rules.md) (names and values table) and [configuration](../systems/configuration.md).
 
 ## Status
-Proposed, 2026-12-11. Accepted when CC-075.1 lands.
+Accepted, 2026-12-12, with CC-075.1 ([#191](https://github.com/rtumelty/Cathartic-Colours/issues/191)).

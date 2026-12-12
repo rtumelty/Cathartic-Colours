@@ -24,9 +24,9 @@ namespace PlayModeTests
     {
         const GameMode Mode = GameMode.Standard;
 
-        // A Standard 6x6 game with several blocks and the indicator at (3,1), showing Green (CC-007), as if 7 moves had been played.
+        // A Standard 6x6 game with several blocks and the indicator at (3,1), showing Yellow (CC-007), as if 7 moves had been played.
         static readonly string SavedBoard = BoardNotation.Build(6, 6,
-            (0, 0, "Rs"), (1, 0, "Gm"), (2, 3, "Bl"), (4, 4, "Rs"), (5, 5, "Gs"), (3, 1, "iG"));
+            (0, 0, "Rs"), (1, 0, "Ym"), (2, 3, "Bl"), (4, 4, "Rs"), (5, 5, "Ys"), (3, 1, "iY"));
         const int SavedMoves = 7, SavedScore = 30;
 
         /// <summary>Saves the game above, opens the menu, switches the menu to Color Merge 4x4 and resumes: the game must come back as Standard 6x6.</summary>
@@ -76,12 +76,12 @@ namespace PlayModeTests
         }
 
         [UnityTest, Category("TP_SAVE_03")]
-        public IEnumerator TP_SAVE_03_WhiteBlockIsUnchangedAfterResume()
+        public IEnumerator TP_SAVE_03_IndicatorIsUnchangedAfterResume()
         {
             yield return ResumeTheSavedGame();
 
             string board = Driver.Board();
-            Assert.AreEqual("iG", BoardNotation.TokenAt(board, 3, 1), "The indicator is in the same cell and still shows Green.");
+            Assert.AreEqual("iY", BoardNotation.TokenAt(board, 3, 1), "The indicator is in the same cell and still shows Yellow.");
             Assert.AreEqual(1, BoardNotation.CountIndicators(board), "No additional indicator appeared. Board: " + board);
         }
 
@@ -102,8 +102,8 @@ namespace PlayModeTests
 
             string after = Driver.Board();
             Assert.AreEqual(SavedMoves + 1, Driver.MoveCount, "Moves rises by exactly 1.");
-            Assert.AreEqual("Gs", BoardNotation.TokenAt(after, 3, 1),
-                "The indicator turned into the Green block it showed, without moving. Board: " + after);
+            Assert.AreEqual("Ys", BoardNotation.TokenAt(after, 3, 1),
+                "The indicator turned into the Yellow block it showed, without moving. Board: " + after);
             Assert.AreEqual(1, BoardNotation.CountIndicators(after), "Exactly one new indicator appears. Board: " + after);
         }
 
@@ -291,8 +291,8 @@ namespace PlayModeTests
         [UnityTest, Category("TP_SAVE_14")]
         public IEnumerator TP_SAVE_14_ASaveFromBeforeCC007ResumesWithANeutralIndicator()
         {
-            // Before CC-007 every indicator was saved White: its colour was drawn on the next move. Such a save
-            // resumes with a neutral (wildcard) indicator, which becomes a Small Red, Green or Blue block on the next
+            // Before CC-007 every indicator was saved Rainbow: its colour was drawn on the next move. Such a save
+            // resumes with a neutral (wildcard) indicator, which becomes a Small Red, Yellow or Blue block on the next
             // move, and the new indicator shows its colour.
             Driver.WriteSave(BoardNotation.Build(4, 4, (0, 0, "Rs"), (2, 2, "i")), Mode, spawnNextColour: true, moveCount: 3, score: 0);
             yield return Driver.OpenMenu();
@@ -305,7 +305,7 @@ namespace PlayModeTests
 
             string after = Driver.Board();
             Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(after, 2, 2))),
-                "The neutral indicator became a Small Red, Green or Blue block in place. Board: " + after);
+                "The neutral indicator became a Small Red, Yellow or Blue block in place. Board: " + after);
             Assert.AreEqual(1, BoardNotation.CountIndicators(after), "A new indicator appears. Board: " + after);
             Assert.AreEqual(0, BoardNotation.Count(after, "i"), "The new indicator shows its colour. Board: " + after);
             yield return Driver.Screenshot("TP-SAVE-14-after");

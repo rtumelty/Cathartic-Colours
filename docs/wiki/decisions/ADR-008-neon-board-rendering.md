@@ -53,7 +53,7 @@ The first run (before the changes) gave the same picture: 2.07 / 3.22 / 2.75 / 1
 `Gameplay.Board.TileMeshBuilder` extrudes a 2D outline (`TileOutlines`, one per `TileShape`) into a slab with a 45° bevel round the front: front face inset by the bevel, bevel out to the full outline, straight sides, back face. Optional frame (hollow) for the indicator. Vertex colour red marks face (0), bevel (1) and sides (0.6) for the shader's edge glow. Corners sharper than 30° get hard edges; the circle's shade smoothly. Every outline is star-shaped round the centre, so faces are a fan. Meshes are built once per shape at start; size is the object's scale (width, and depth separately, so larger tiles are thicker). EditMode tests (`TileMeshBuilderTests`) check that each mesh is closed and wound outward, the bounds, corner counts and part marks.
 
 ### Shapes (D4)
-Red circle, Green triangle, Blue square, Yellow star, Magenta plus, Cyan diamond, White hexagon (confirmed by Ronan, 2026-12-01). The indicator is not a hollow square any more: see [The indicator](#the-indicator-third-and-fourth-spikes).
+Red circle, Green triangle, Blue square, Yellow star, Magenta plus, Cyan diamond, White hexagon (confirmed by Ronan, 2026-12-01). *Since CC-075 the colours have paint names ([ADR-012](ADR-012-paint-colour-names.md)) and each number kept its shape: Red circle, Yellow triangle, Blue square, Orange star, Purple plus, Green diamond, Rainbow hexagon.* The indicator is not a hollow square any more: see [The indicator](#the-indicator-third-and-fourth-spikes).
 
 ### Looks
 | Look | Tile body | Glow | Grid | Screenshot |

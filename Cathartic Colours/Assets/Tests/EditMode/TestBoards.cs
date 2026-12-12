@@ -5,9 +5,9 @@
 // Board notation (shared with the PlayMode driver through TestSupport.BoardNotation; as in the wiki worked examples): cells separated by spaces, rows separated by '|',
 // the FIRST row listed is the TOP row (highest y), so x grows to the right and y grows upwards.
 //   "."  empty cell
-//   "i"  a wildcard indicator (Block.Indicator, White); "iR", "iG", "iB" a decided one (Block.IndicatorOf, CC-007)
-//   "Rs" colour letter (R G B Y M C W) + size letter (s m l)
-//   "?"  (expected boards only) a freshly resolved indicator: Small Red/Green/Blue, not an indicator
+//   "i"  a wildcard indicator (Block.Indicator, Rainbow); "iR", "iY", "iB" a decided one (Block.IndicatorOf, CC-007)
+//   "Rs" colour letter (R Y B O P G A) + size letter (s m l)
+//   "?"  (expected boards only) a freshly resolved indicator: Small Red/Yellow/Blue, not an indicator
 using System.Collections.Generic;
 using NUnit.Framework;
 using TestSupport;
@@ -153,7 +153,7 @@ namespace Simulation.Tests
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
                     board[x, y] = ((x + y) % 2 == 0) ? Block.Of(BlockColor.Red, BlockSize.Small)
-                                                     : Block.Of(BlockColor.Green, BlockSize.Small);
+                                                     : Block.Of(BlockColor.Yellow, BlockSize.Small);
             return board;
         }
 
@@ -162,7 +162,7 @@ namespace Simulation.Tests
             switch (roll)
             {
                 case 0: return BlockColor.Red;
-                case 1: return BlockColor.Green;
+                case 1: return BlockColor.Yellow;
                 case 2: return BlockColor.Blue;
                 default: throw new System.ArgumentOutOfRangeException(nameof(roll));
             }

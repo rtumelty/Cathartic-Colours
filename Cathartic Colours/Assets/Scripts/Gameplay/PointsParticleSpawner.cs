@@ -38,10 +38,10 @@ public class PointsParticleSpawner : MonoBehaviour
 
     private void SpawnParticles(Vector3 worldPosition, BlockColor blockColor, int count)
     {
-        // A clear (Advanced Color Merge White Large + White Large) has result colour None, which the colour
-        // profile maps to transparent. The cleared blocks were White, so use that.
+        // A clear (Advanced Color Merge Rainbow Large + Rainbow Large) has result colour None, which the colour
+        // profile maps to transparent. The cleared blocks were Rainbow, so use that.
         if (blockColor == BlockColor.None)
-            blockColor = BlockColor.White;
+            blockColor = BlockColor.Rainbow;
 
         ParticleSystem.EmitParams emitParams = new ParticleSystem.EmitParams();
         emitParams.position = worldPosition;

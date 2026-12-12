@@ -161,16 +161,16 @@ namespace Simulation.Tests
 
         // ------------------------------------------------------------------ the policy's draw
 
-        // A Magenta-heavy Advanced board (Ronan's case) at high danger, and an empty board.
-        const string MagentaBoard = "Ml Ml Ml Rs|Ml Ml Bm Cs|Ys Ml Rm Bs|Rl Gl Ml .";
+        // A Purple-heavy Advanced board (Ronan's case) at high danger, and an empty board.
+        const string PurpleBoard = "Pl Pl Pl Rs|Pl Pl Bm Gs|Os Pl Rm Bs|Rl Yl Pl .";
         const string EmptyBoard = ". . . .|. . . .|. . . .|. . . .";
 
         static SpawnBiasSettings Strong => WithComfort(Help(20, 1f, 80), 10, 1f, 30);
 
         [Test]
-        public void Policy_OnTheMagentaBoard_LeansToGreen()
+        public void Policy_OnThePurpleBoard_LeansToYellow()
         {
-            using (var board = TestBoards.Parse(MagentaBoard))
+            using (var board = TestBoards.Parse(PurpleBoard))
             {
                 var w = SpawnColorPolicies.Weights(Biased(GameMode.AdvancedColorMerge, Strong), board, 15);
 
@@ -182,7 +182,7 @@ namespace Simulation.Tests
         [Test]
         public void Policy_Over10000SeededDraws_MatchesItsWeights()
         {
-            using (var board = TestBoards.Parse(MagentaBoard))
+            using (var board = TestBoards.Parse(PurpleBoard))
             {
                 var rules = Biased(GameMode.AdvancedColorMerge, Strong);
                 var expected = Probabilities(SpawnColorPolicies.Weights(rules, board, 15));
@@ -194,7 +194,7 @@ namespace Simulation.Tests
                     switch (SpawnColorPolicies.Decide(rules, board, 15, ref random))
                     {
                         case BlockColor.Red: counts.x++; break;
-                        case BlockColor.Green: counts.y++; break;
+                        case BlockColor.Yellow: counts.y++; break;
                         case BlockColor.Blue: counts.z++; break;
                         default: Assert.Fail("not a primary"); break;
                     }
@@ -210,9 +210,9 @@ namespace Simulation.Tests
         static System.Collections.Generic.IEnumerable<TestCaseData> Branches()
         {
             yield return new TestCaseData(EmptyBoard, Strong).SetName("OneDraw_NoNeed");
-            yield return new TestCaseData(MagentaBoard, Help(100, 1f, 80)).SetName("OneDraw_BelowTheThreshold");
-            yield return new TestCaseData(MagentaBoard, Strong).SetName("OneDraw_Help");
-            yield return new TestCaseData("Ml . . .|. . . .|. . . .|. . . .", Strong).SetName("OneDraw_Comfort");
+            yield return new TestCaseData(PurpleBoard, Help(100, 1f, 80)).SetName("OneDraw_BelowTheThreshold");
+            yield return new TestCaseData(PurpleBoard, Strong).SetName("OneDraw_Help");
+            yield return new TestCaseData("Pl . . .|. . . .|. . . .|. . . .", Strong).SetName("OneDraw_Comfort");
         }
 
         [TestCaseSource(nameof(Branches))]
@@ -239,14 +239,14 @@ namespace Simulation.Tests
         {
             // Guards Policy_MakesExactlyOneDraw_InEveryBranch: each board and setting reaches the branch it names.
             var strong = SpawnBias.Create(Strong);
-            using (var magenta = TestBoards.Parse(MagentaBoard))
-            using (var single = TestBoards.Parse("Ml . . .|. . . .|. . . .|. . . ."))
+            using (var purple = TestBoards.Parse(PurpleBoard))
+            using (var single = TestBoards.Parse("Pl . . .|. . . .|. . . .|. . . ."))
             {
                 var rules = Biased(GameMode.AdvancedColorMerge, Strong);
-                int highDanger = BoardDanger.Percent(rules, magenta, DangerSettings.Default);
+                int highDanger = BoardDanger.Percent(rules, purple, DangerSettings.Default);
                 int lowDanger = BoardDanger.Percent(rules, single, DangerSettings.Default);
 
-                Assert.Greater(strong.HelpStrength(highDanger), 0, "help on the Magenta board");
+                Assert.Greater(strong.HelpStrength(highDanger), 0, "help on the Purple board");
                 Assert.AreEqual(0, strong.HelpStrength(lowDanger), "no help on the single block");
                 Assert.Greater(strong.ComfortStrength(lowDanger), 0, "comfort on the single block");
                 Assert.AreNotEqual(int3.zero, SpawnNeed.Compute(rules, single, 15, NeedSettings.Default));
@@ -256,7 +256,7 @@ namespace Simulation.Tests
         [Test]
         public void Policy_TheSameBoardAndSeed_AlwaysGiveTheSameColour()
         {
-            using (var board = TestBoards.Parse(MagentaBoard))
+            using (var board = TestBoards.Parse(PurpleBoard))
             {
                 var rules = Biased(GameMode.AdvancedColorMerge, Strong);
                 for (uint seed = 1; seed <= 50; seed++)
@@ -290,7 +290,7 @@ namespace Simulation.Tests
         [Test]
         public void Weights_UnderUniform_AreEven()
         {
-            using (var board = TestBoards.Parse(MagentaBoard))
+            using (var board = TestBoards.Parse(PurpleBoard))
                 Assert.AreEqual(new int3(1, 1, 1),
                     SpawnColorPolicies.Weights(GameRules.For(GameMode.AdvancedColorMerge, StepSettings.Default), board, 15));
         }
@@ -298,9 +298,9 @@ namespace Simulation.Tests
         [Test]
         public void Policy_UsesTheLocalNeedMeasure_WhenTheSettingsSayLocal()
         {
-            // The only Green-needing blocks (Large Magenta) are far from the spawn cell (3,0); its row and column
-            // hold a Small Red and a Medium Blue, so locally Green is not favoured over Red.
-            using (var board = TestBoards.Parse("Ml Ml . .|Ml Ml . .|. . . Rs|. . Bm ."))
+            // The only Yellow-needing blocks (Large Purple) are far from the spawn cell (3,0); its row and column
+            // hold a Small Red and a Medium Blue, so locally Yellow is not favoured over Red.
+            using (var board = TestBoards.Parse("Pl Pl . .|Pl Pl . .|. . . Rs|. . Bm ."))
             {
                 var settings = Help(0, 1f, 100);
                 settings.Danger = new DangerSettings { FillWeight = 100, MergeWeight = 0, MergeCap = 4 };
@@ -308,7 +308,7 @@ namespace Simulation.Tests
                 settings.Need.Measure = NeedMeasure.Local;
                 var local = SpawnColorPolicies.Weights(Biased(GameMode.AdvancedColorMerge, settings), board, 3);
 
-                Assert.Greater(whole.y, whole.x, "whole board: Green leads");
+                Assert.Greater(whole.y, whole.x, "whole board: Yellow leads");
                 Assert.Greater(local.x, local.y, "local: Red leads");
             }
         }
@@ -370,7 +370,7 @@ namespace Simulation.Tests
             {
                 var color = SpawnColorPolicies.Decide(rules, board, i, ref random);
                 checksum = checksum * 31 + (int)color;
-                board.Cells[i] = Block.Of(setup.NextInt(0, 3) == 0 ? BlockColor.Magenta : color,
+                board.Cells[i] = Block.Of(setup.NextInt(0, 3) == 0 ? BlockColor.Purple : color,
                     (BlockSize)setup.NextInt(1, 4));
             }
             result.Checksum = checksum;

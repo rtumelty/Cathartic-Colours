@@ -132,7 +132,7 @@ namespace PlayModeTests
         }
 
         [UnityTest, Category("TP_MENU_05")]
-        public IEnumerator TP_MENU_05_StartLoadsABoardOfTheChosenSizeWithTheWhiteBlockInTheMiddle()
+        public IEnumerator TP_MENU_05_StartLoadsABoardOfTheChosenSizeWithTheIndicatorInTheMiddle()
         {
             yield return Driver.StartFromMenu(GameMode.Standard, 5, 7, true);
 
@@ -144,7 +144,7 @@ namespace PlayModeTests
             yield return GameDriver.WaitUntil(() => !BoardNotation.IsIndicatorToken(BoardNotation.TokenAt(Driver.Board(), 2, 3)),
                 "the starting indicator to resolve");
             Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(Driver.Board(), 2, 3))),
-                "A Small Red, Green or Blue block at (2,3), where the indicator started. Board: " + Driver.Board());
+                "A Small Red, Yellow or Blue block at (2,3), where the indicator started. Board: " + Driver.Board());
             Assert.AreEqual(2, Driver.Blocks(), "That block and the next indicator.");
             Assert.AreEqual(1, BoardNotation.CountIndicators(Driver.Board()));
             Assert.AreEqual("Moves: 0", Driver.MovesText, "Resolving on its own isn't a move.");
@@ -168,7 +168,7 @@ namespace PlayModeTests
         }
 
         [UnityTest, Category("TP_MENU_07")]
-        public IEnumerator TP_MENU_07_NextColourIndicatorToggleOffMeansNoNewWhiteBlock()
+        public IEnumerator TP_MENU_07_NextColourIndicatorToggleOffMeansNoNewIndicator()
         {
             yield return Driver.OpenMenu();
             yield return Driver.SelectDropdown("preset-dropdown", "Standard_6x6");

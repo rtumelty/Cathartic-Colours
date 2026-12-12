@@ -3,8 +3,8 @@ namespace Simulation
     /// <summary>
     /// Advanced Color Merge mode, by size pair:
     /// Small + Small of the same primary make a Medium; two different Medium primaries make a Large secondary;
-    /// a Large secondary and the Medium primary it lacks (either way round) make a Large White;
-    /// two Large Whites clear each other. Everything else does not merge.
+    /// a Large secondary and the Medium primary it lacks (either way round) make a Large Rainbow;
+    /// two Large Rainbows clear each other. Everything else does not merge.
     /// </summary>
     public struct AdvancedColorMergeRules : IMergeRules
     {
@@ -35,7 +35,7 @@ namespace Simulation
                        ColorBits.IsMissingPrimary(target.Color, mover.Color);
 
             if (mover.Size == BlockSize.Large && target.Size == BlockSize.Large)
-                return mover.Color == BlockColor.White && target.Color == BlockColor.White;
+                return mover.Color == BlockColor.Rainbow && target.Color == BlockColor.Rainbow;
 
             return false;
         }
@@ -50,10 +50,10 @@ namespace Simulation
 
             if ((mover.Size == BlockSize.Large && target.Size == BlockSize.Medium) ||
                 (mover.Size == BlockSize.Medium && target.Size == BlockSize.Large))
-                return new MergeResult(BlockColor.White, BlockSize.Large, ScoreTier.Tier3);
+                return new MergeResult(BlockColor.Rainbow, BlockSize.Large, ScoreTier.Tier3);
 
             if (mover.Size == BlockSize.Large && target.Size == BlockSize.Large &&
-                mover.Color == BlockColor.White && target.Color == BlockColor.White)
+                mover.Color == BlockColor.Rainbow && target.Color == BlockColor.Rainbow)
                 return new MergeResult(BlockColor.None, BlockSize.None, ScoreTier.Tier4, destroysBoth: true);
 
             // Not reached when CanMerge is true; kept to match the previous rules.

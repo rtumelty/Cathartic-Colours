@@ -24,9 +24,9 @@ All paths are relative to the Unity project folder (`Cathartic Colours/`). Coord
 ## How it works
 
 ### Data model
-- `BlockColor` values: None 0, Red 1, Green 2, Yellow 3, Blue 4, Magenta 5, Cyan 6, White 7. Primaries are Red/Green/Blue (single bit); secondaries are Yellow (R+G), Magenta (R+B), Cyan (G+B); White is all three bits (`Assets/Scripts/Simulation/BlockColor.cs`).
+- `BlockColor` values: None 0, Red 1, Yellow 2, Orange 3, Blue 4, Purple 5, Green 6, Rainbow 7. Primaries are Red/Yellow/Blue (single bit); secondaries are Orange (R+Y), Purple (R+B), Green (Y+B); Rainbow is all three bits (`Assets/Scripts/Simulation/BlockColor.cs`). The names are paint names since CC-075 ([ADR-012](../decisions/ADR-012-paint-colour-names.md)); the numbers, and so the rules, saves and recorded games, didn't change. Before CC-075 the same numbers were Red, Green, Blue, Yellow, Magenta, Cyan and White.
 - `BlockSize`: None 0, Small 1, Medium 2, Large 3.
-- A block (`Simulation.Block`) has `Color`, `Size` and `IsIndicator` (the white placeholder for the next spawn); an empty cell has `Size` `None`. Its cell is its index in `BoardState`. The ECS `BlockComponent` holds the same data plus `GridPosition`, with the flag named `IsNextColorIndicator`. All three rule structs refuse to merge any indicator block.
+- A block (`Simulation.Block`) has `Color`, `Size` and `IsIndicator` (the placeholder for the next spawn); an empty cell has `Size` `None`. Its cell is its index in `BoardState`. The ECS `BlockComponent` holds the same data plus `GridPosition`, with the flag named `IsNextColorIndicator`. All three rule structs refuse to merge any indicator block.
 
 ### The merge strategy
 Each mode's merge rules are a struct implementing `IMergeRules` in the `Simulation` assembly (since CC-006.2, replacing the `IMergeUtility` classes). `GameRules.For` maps `GameMode` to a `MergeRuleKind`: `AdvancedColorMergeRules` for `AdvancedColorMerge`, `ColorMergeRules` for `ColorMerge`, and `StandardMergeRules` for `Standard` and any other value. `BoardSimulation.Step(ref board, direction, in GameRules, …)` switches on that kind once and runs the generic `Step<TMerge>` with the matching struct, so the per-cell merge loop is never dispatched (see "Rule families" below). Everything below is the behaviour of `Step` (`Assets/Scripts/Simulation/BoardSimulation.cs`), pinned by the EditMode tests in `Assets/Tests/EditMode/`; it is the same as the five ECS systems it replaced in CC-006.3.
@@ -36,7 +36,7 @@ Each mode's merge rules are a struct implementing `IMergeRules` in the `Simulati
 ### Rules per mode
 
 **Standard** (`Assets/Scripts/Simulation/StandardMergeRules.cs`)
-- `CanMerge`: same colour and same size, neither an indicator. Any colour (the game only ever spawns Red, Green, Blue, so in practice three independent colour families).
+- `CanMerge`: same colour and same size, neither an indicator. Any colour (the game only ever spawns Red, Yellow, Blue, so in practice three independent colour families).
 - `MergeBlocks` by the moving block's size:
 
 | Pair | Result | Tier |
@@ -46,15 +46,15 @@ Each mode's merge rules are a struct implementing `IMergeRules` in the `Simulati
 | Large + Large | both destroyed | Tier3 |
 
 **Color Merge** (`Assets/Scripts/Simulation/ColorMergeRules.cs`)
-- `CanMerge` is false for equal colours, for White or None on either side, and for indicators. Size is ignored. It is true for two different primaries, and for a secondary with the primary it lacks (the two share no bits and together make 7). Two secondaries never merge.
+- `CanMerge` is false for equal colours, for Rainbow or None on either side, and for indicators. Size is ignored. It is true for two different primaries, and for a secondary with the primary it lacks (the two share no bits and together make 7). Two secondaries never merge.
 - `MergeBlocks` ORs the colour bits. Result size is the **moving block's** size (blocks are only ever Small in this mode, so size never matters here).
 
 | Pair | Result | Tier |
 |---|---|---|
-| Red + Green | Yellow | Tier1 |
-| Red + Blue | Magenta | Tier1 |
-| Green + Blue | Cyan | Tier1 |
-| Yellow + Blue, Magenta + Green, Cyan + Red | both destroyed (result colour White, `DestroysBoth`) | Tier3 |
+| Red + Yellow | Orange | Tier1 |
+| Red + Blue | Purple | Tier1 |
+| Yellow + Blue | Green | Tier1 |
+| Orange + Blue, Purple + Yellow, Green + Red | both destroyed (result colour Rainbow, `DestroysBoth`) | Tier3 |
 
 **Advanced Color Merge** (`Assets/Scripts/Simulation/AdvancedColorMergeRules.cs`)
 - `CanMerge` is false for indicators and None, then by size pair:
@@ -63,10 +63,10 @@ Each mode's merge rules are a struct implementing `IMergeRules` in the `Simulati
 |---|---|---|---|
 | Small + Small | same primary colour | Medium, same colour | Tier1 |
 | Medium + Medium | two different primaries | Large, OR of the colours (secondary) | Tier2 |
-| Large + Medium (either way round) | Large is secondary, Medium is the primary it lacks | Large White | Tier3 |
-| Large + Large | both White | both destroyed | Tier4 |
+| Large + Medium (either way round) | Large is secondary, Medium is the primary it lacks | Large Rainbow | Tier3 |
+| Large + Large | both Rainbow | both destroyed | Tier4 |
 
-Every other combination does not merge, including Small + Medium, Small of different colours, two Medium of the same colour, and a Large that is not secondary/White. Same-colour Medium pairs therefore have no merge path. This is intended (Ronan, 2026-12-03).
+Every other combination does not merge, including Small + Medium, Small of different colours, two Medium of the same colour, and a Large that is not secondary/Rainbow. Same-colour Medium pairs therefore have no merge path. This is intended (Ronan, 2026-12-03).
 
 ### Sliding and merging
 Source: `Assets/Scripts/Simulation/BoardSimulation.cs`, `Slide`.
@@ -85,7 +85,7 @@ Source: `Assets/Scripts/Simulation/BoardSimulation.cs`, `Slide`.
 6. Each move appends a `Moved` event; each merge a `Merged` event (mover cell, target cell, result colour and size, the mover's size, tier, points, `DestroysBoth`). `BoardStepSystem` turns `Merged` events into a `MergeEventComponent` and a merge sound ([ecs-frame-order.md](ecs-frame-order.md#event-entities)).
 
 ### Worked examples
-Rows only; one row of a grid of width 4 (`x = 0..3`), `.` = empty, the move is right `(1,0)` unless stated. Other rows are independent. `R/G/B` = Red/Green/Blue, `Y/M/C/W` = Yellow/Magenta/Cyan/White; `s/m/l` = Small/Medium/Large. The white indicator block, if present, sits in another cell and is ignored here. Point values assume the default tier points (below).
+Rows only; one row of a grid of width 4 (`x = 0..3`), `.` = empty, the move is right `(1,0)` unless stated. Other rows are independent. `R/Y/B` = Red/Yellow/Blue, `O/P/G/A` = Orange/Purple/Green/Rainbow (since CC-075, [ADR-012](../decisions/ADR-012-paint-colour-names.md); before it the letters were light names, `R G B Y M C W`); `s/m/l` = Small/Medium/Large. The indicator, if present, sits in another cell and is ignored here. Point values assume the default tier points (below).
 
 **Standard**
 - `[Rs Rs Bs .]` move right: Bs (x2) moves to x3, then Rs (x1) moves to x2, then Rs (x0) moves to x1 -> `[. Rs Rs Bs]`. No merge, because the cell ahead was empty when each block was processed.
@@ -94,15 +94,15 @@ Rows only; one row of a grid of width 4 (`x = 0..3`), `.` = empty, the move is r
 - `[. . Rl Rl]` move right: both destroyed -> `[. . . .]`. Tier3, 100 points.
 
 **Color Merge**
-- `[Rs Gs . .]` move left: Rs at x0 blocked by wall; Gs at x1 merges into it -> `[Ys . . .]`. Tier1, 10 points.
-- `[Ys Bs . .]` move left: Yellow + Blue is a secondary with its missing primary -> both destroyed -> `[. . . .]`. Tier3, 100 points (white particles).
-- `[Rs Rs . .]` move left: equal colours do not merge; Rs at x1 stays blocked -> unchanged, so the move is invalid (CC-061). `[Ys Ms . .]`: two secondaries do not merge.
+- `[Rs Ys . .]` move left: Rs at x0 blocked by wall; Ys at x1 merges into it -> `[Os . . .]`. Tier1, 10 points.
+- `[Os Bs . .]` move left: Orange + Blue is a secondary with its missing primary -> both destroyed -> `[. . . .]`. Tier3, 100 points.
+- `[Rs Rs . .]` move left: equal colours do not merge; Rs at x1 stays blocked -> unchanged, so the move is invalid (CC-061). `[Os Ps . .]`: two secondaries do not merge.
 
 **Advanced Color Merge**
-- `[. . Rs Rs]` right -> `[. . . Rm]` (Tier1). `[. . Rs Gs]` right: different colours at Small do not merge; Rs stays.
-- `[. . Rm Bm]` right: two different primaries at Medium -> `[. . . Ml]` (Magenta Large, 1 OR 4 = 5). Tier2, 50 points.
-- `[. . Gm Ml]` right: Large secondary Magenta meets the Medium primary it lacks (Green) -> `[. . . Wl]`. Tier3, 100 points. The mirror `[. . Ml Gm]` right is also legal: Gm at x3 cannot move (wall) and is the merge target; Ml at x2 is the mover.
-- `[. . Wl Wl]` right -> `[. . . .]` both destroyed. Tier4, 200 points.
+- `[. . Rs Rs]` right -> `[. . . Rm]` (Tier1). `[. . Rs Ys]` right: different colours at Small do not merge; Rs stays.
+- `[. . Rm Bm]` right: two different primaries at Medium -> `[. . . Pl]` (Purple Large, 1 OR 4 = 5). Tier2, 50 points.
+- `[. . Ym Pl]` right: Large secondary Purple meets the Medium primary it lacks (Yellow) -> `[. . . Al]`. Tier3, 100 points. The mirror `[. . Pl Ym]` right is also legal: Ym at x3 cannot move (wall) and is the merge target; Ml at x2 is the mover.
+- `[. . Al Al]` right -> `[. . . .]` both destroyed. Tier4, 200 points.
 - `[. . Rm Rm]` right: no merge (same colour at Medium has no rule); Rm at x2 stays.
 
 ### Scoring
@@ -117,30 +117,30 @@ Source: `Assets/Scripts/Simulation/ScoringRules.cs` (`TierPointsScoring`, called
 |---|---|
 | Standard | T1 Small pair, T2 Medium pair, T3 Large pair (clears) |
 | Color Merge | T1 secondary made, T3 white clear |
-| Advanced Color Merge | T1 Small to Medium, T2 Medium to secondary Large, T3 to White Large, T4 White clear |
+| Advanced Color Merge | T1 Small to Medium, T2 Medium to secondary Large, T3 to Rainbow Large, T4 Rainbow clear |
 
 ### Spawning
 Since CC-007 ([#19](https://github.com/rtumelty/Cathartic-Colours/issues/19)) an indicator's colour is decided when it's placed, so the board shows the player what will appear. Source: `Assets/Scripts/Simulation/SpawnRules.cs`.
 
-- **Two kinds of indicator.** Both are Small blocks with `IsIndicator` set. A **decided** indicator holds the colour it will become in `Color` (Red, Green or Blue; `Block.IndicatorOf`, notation `iR`, `iG`, `iB`). A **wildcard** is White (`Block.Indicator`, notation `i`, `Block.IsWildcardIndicator`; `None` counts too) and draws its colour when it resolves. Every indicator was a wildcard before CC-007, so a save from then resumes with a wildcard and needs no conversion.
+- **Two kinds of indicator.** Both are Small blocks with `IsIndicator` set. A **decided** indicator holds the colour it will become in `Color` (Red, Yellow or Blue; `Block.IndicatorOf`, notation `iR`, `iY`, `iB`). A **wildcard** is Rainbow (`Block.Indicator`, notation `i`, `Block.IsWildcardIndicator`; `None` counts too) and draws its colour when it resolves. Every indicator was a wildcard before CC-007, so a save from then resumes with a wildcard and needs no conversion.
 - **Spawn rules.**
   - `PreviewedPrimarySpawn` (`SpawnRuleKind.PreviewedPrimary`): the rule of all three modes. Places decided indicators.
   - `WildcardPrimarySpawn` (`SpawnRuleKind.WildcardPrimary`, called `UniformPrimarySpawn` before CC-007): places wildcards. Kept for future modes and levels (Ronan, CC-007 D2); no mode uses it. Its behaviour and draw order are as before CC-007 (its recorded games were re-recorded in CC-061 only because the move choice changed).
   - `NoSpawn` (the spawn toggle off, `GameConfiguration.spawnNextColourSystem` false): resolves what is on the board and places nothing.
 - **Colour policy** (since CC-035, [ADR-009](../decisions/ADR-009-spawn-colour-policy.md)). Spawn rules decide where and when; *which colour* a spawn gets is asked of the game's colour policy (`GameRules.SpawnColor`, `SpawnColorPolicies.Decide`) through `SpawnRules.DecideColor(in GameRules, in BoardState, cellIndex, ref Random)`. It's asked in four places: the previewed rule's new indicator, a wildcard as it resolves (both spawn rules), and the first indicator. The policy sees the board and the cell that gets the colour, and makes exactly one draw per decision.
-  - `UniformColorPolicy` (`SpawnColorPolicyKind.Uniform`), the policy of every mode today: one `random.NextInt(0, 3)` (0 Red, 1 Green, 2 Blue), ignoring the board. Exactly the draw made before CC-035, so no recorded game changed. Unknown kinds use it.
+  - `UniformColorPolicy` (`SpawnColorPolicyKind.Uniform`), the policy of every mode today: one `random.NextInt(0, 3)` (0 Red, 1 Yellow, 2 Blue), ignoring the board. Exactly the draw made before CC-035, so no recorded game changed. Unknown kinds use it.
   - `NeedBiasedColorPolicy` (`SpawnColorPolicyKind.NeedBiased`, CC-035.3): leans towards the colours the board needs as danger rises. Since CC-035.6, Advanced Color Merge and Color Merge use it through the profiles on `Default.asset` (see [configuration](configuration.md)); Standard stays `Uniform`. `GameRules.For` itself still returns `Uniform`: the policy comes from the configuration, so the recorded games don't change.
-    - It computes need and danger (below), turns them into whole-number weights with `SpawnBias.Weights`, then makes exactly one `random.NextInt(0, total)`. A roll below the Red weight is Red, below Red + Green is Green, otherwise Blue.
+    - It computes need and danger (below), turns them into whole-number weights with `SpawnBias.Weights`, then makes exactly one `random.NextInt(0, total)`. A roll below the Red weight is Red, below Red + Yellow is Yellow, otherwise Blue.
     - **Help** above `HelpThreshold`: strength `s = HelpCap × ((danger − threshold) / (100 − threshold))^HelpExponent`. Each colour's probability is `(1 − s)/3 + s × need share`, so at the cap no colour falls below `(1 − cap)/3`.
     - **Comfort** (two-way, off unless `ComfortEnabled`), below `ComfortThreshold`: strength `c = ComfortCap × ((threshold − danger) / threshold)^ComfortExponent`. Each colour's probability is `(1 − c)/3 + c × (total − need) / (2 × total)`, which leans away from need. Help wins if both apply.
     - With no need, no strength or no curves, the weights are (1, 1, 1), so the one draw is `NextInt(0, 3)`, exactly the uniform draw.
     - Integer weights: `(1000 − s) × total + 3 × s × need` (help) and `2 × (1000 − c) × total + 3 × c × (total − need)` (comfort). Strengths are per-mille.
   - The policy's settings are `GameRules.Bias` (`SpawnBias`), never saved: the profile's values (`SpawnBiasSettings`) plus both strength curves, 101 steps each, built once by `SpawnBias.Create` (rounded to the nearest per-mille). A move then does no floating-point maths. Read the curves with `HelpStrength` and `ComfortStrength`, and the weights a spawn would get with `SpawnColorPolicies.Weights`.
-  - **Need** (`SpawnNeed.Compute`, CC-035.2): how much the board needs Red, Green and Blue, as whole numbers, judged by the mode's own `CanMerge`.
+  - **Need** (`SpawnNeed.Compute`, CC-035.2): how much the board needs Red, Yellow and Blue, as whole numbers, judged by the mode's own `CanMerge`.
     - Each primary's chain is its Small block, then what it becomes by merging with a copy of itself, up to `NeedSettings.Depth` merges (0 to 2, default 2). Advanced gives Small and Medium, Standard Small, Medium and Large, and Color Merge Small only.
     - Each board block that isn't empty or an indicator scores, per colour, the weight of the nearest chain block that merges with it either way: direct 4, one merge away 2, two away 1. Each block scores at most once per colour.
     - `NeedMeasure.MergePotential` (N2) counts the whole board. `NeedMeasure.Local` (N3) counts only the spawn cell's row and column, and nothing for a cell outside the board.
-    - Example (Advanced, 4x4): five Large Magenta, a Small Red and a Medium Blue give Red 6, Green 12, Blue 0.
+    - Example (Advanced, 4x4): five Large Purple, a Small Red and a Medium Blue give Red 6, Yellow 12, Blue 0.
   - **Danger** (`BoardDanger.Percent`, CC-035.2): 0 to 100, from `DangerSettings` (whole-number percent weights `FillWeight`, `MergeWeight` and a `MergeCap`, default 50, 50, 4).
     - `danger = fill × (FillWeight + MergeWeight × (cap − min(merges, cap)) / cap)`, rounded down once and clamped to 100. Fill counts indicators as occupied.
     - The merge term is scaled by fill, so an empty board is 0 and a full board with no merges is `FillWeight + MergeWeight`.
@@ -153,10 +153,10 @@ Since CC-007 ([#19](https://github.com/rtumelty/Cathartic-Colours/issues/19)) an
 
   Without it, a new game would wait on a swipe that, under D2, nothing could make valid. On screen the indicator turns into its block with the usual appear animation, since the renderer sees an indicator become a block.
 - **Each move**, after sliding:
-  1. **Resolve** (phase 2, `SpawnRules.ResolveEach`, the same for every rule): every indicator, in cell index order (`x + y * Width`), becomes a Small block and loses the indicator flag. A decided one becomes its own colour and draws nothing; a wildcard draws its colour from the colour policy (`DecideColor`; under `Uniform` one `random.NextInt(0, 3)`: 0 Red, 1 Green, 2 Blue). Sliding is already done, so it doesn't move on the move that resolves it. The draws advance the stored random state, so the spawn draws from the next state (since CC-006.4, [CC-020](https://github.com/rtumelty/Cathartic-Colours/issues/32)).
-  2. **Spawn** (phase 4), unless the spawn toggle is off: the empty cells are counted and one draw `random.NextInt(0, emptyCount)` picks the cell among them in cell index order. The previewed rule then makes one `DecideColor` draw for the new indicator's colour; the wildcard rule draws nothing more and places a White wildcard. Only a board with no empty cell fails: nothing is spawned, nothing is drawn and `StepResult.SpawnFailed` is true; the move is still saved (since CC-006.4, [CC-021](https://github.com/rtumelty/Cathartic-Colours/issues/33)). Since CC-061 a valid move can't reach this: a full board can't slide, and a merge frees a cell. Only a grid change that fills the board could.
+  1. **Resolve** (phase 2, `SpawnRules.ResolveEach`, the same for every rule): every indicator, in cell index order (`x + y * Width`), becomes a Small block and loses the indicator flag. A decided one becomes its own colour and draws nothing; a wildcard draws its colour from the colour policy (`DecideColor`; under `Uniform` one `random.NextInt(0, 3)`: 0 Red, 1 Yellow, 2 Blue). Sliding is already done, so it doesn't move on the move that resolves it. The draws advance the stored random state, so the spawn draws from the next state (since CC-006.4, [CC-020](https://github.com/rtumelty/Cathartic-Colours/issues/32)).
+  2. **Spawn** (phase 4), unless the spawn toggle is off: the empty cells are counted and one draw `random.NextInt(0, emptyCount)` picks the cell among them in cell index order. The previewed rule then makes one `DecideColor` draw for the new indicator's colour; the wildcard rule draws nothing more and places a Rainbow wildcard. Only a board with no empty cell fails: nothing is spawned, nothing is drawn and `StepResult.SpawnFailed` is true; the move is still saved (since CC-006.4, [CC-021](https://github.com/rtumelty/Cathartic-Colours/issues/33)). Since CC-061 a valid move can't reach this: a full board can't slide, and a merge frees a cell. Only a grid change that fills the board could.
 - **Draw order of a move under the default rule:** one colour per wildcard on the board (none in a game started since CC-007), then the new indicator's cell, then its colour.
-- **Events.** `IndicatorSpawned` carries the indicator's colour (the decided colour, or White for a wildcard); `IndicatorResolved` carries the colour it became.
+- **Events.** `IndicatorSpawned` carries the indicator's colour (the decided colour, or Rainbow for a wildcard); `IndicatorResolved` carries the colour it became.
 - The indicator is a real block on the board: it blocks movement, never merges, and counts as an occupied cell for game over.
 - **Randomness source:** `GameStateComponent.Random` (`Unity.Mathematics.Random`), seeded with `(uint)DateTime.Now.Ticks` at game start and on restart, or restored from the save's `randomState` on resume (`Assets/Scripts/Gameplay/GameRenderer.cs`, `Assets/Scripts/SaveSystem/SaveGameManager.cs`).
 - With `spawnNextColourSystem` false, nothing is spawned: the single initial indicator (decided) resolves on its own at the start (CC-061) and nothing else is ever spawned.

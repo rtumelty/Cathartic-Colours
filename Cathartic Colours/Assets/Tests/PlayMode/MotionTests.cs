@@ -48,8 +48,8 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator AMove_AnimatesThenEveryVisualRestsOnItsCell_AndTheMergedAwayVisualIsReleased()
         {
-            // Two Small reds merge (the mover slides into the target), a green slides, and the indicator resolves.
-            yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Gl"), (2, 2, "i")), GameMode.Standard);
+            // Two Small reds merge (the mover slides into the target), a yellow slides, and the indicator resolves.
+            yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Yl"), (2, 2, "i")), GameMode.Standard);
             yield return GameDriver.WaitForVisualsIdle();
             AssertEveryVisualRestsOnItsBlock("Before the move");
 
@@ -95,7 +95,7 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator ARestartDuringAnimations_LeavesOnlyTheNewGamesVisuals()
         {
-            yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Gl"), (2, 2, "i")), GameMode.Standard);
+            yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Yl"), (2, 2, "i")), GameMode.Standard);
             yield return GameDriver.WaitForVisualsIdle();
             yield return Driver.Move(Direction.Left);
             var renderer = PresentationRegistry.ActiveGameRenderer;

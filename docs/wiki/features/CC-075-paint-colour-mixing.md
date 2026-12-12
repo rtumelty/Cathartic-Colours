@@ -158,4 +158,11 @@ Folded into the test plan in CC-075.4.
 7. **TP-DROID-15 (re-run):** every block, including Rainbow tiles, is drawn on the phone's screen.
 
 ## Divergences
-—
+- **Sessions (Ronan, 2026-12-11):** the planning session implements the feature itself instead of a new feature session, to save cost. The workflow is otherwise unchanged.
+- **CC-075.1 (minor, implementation specifics):**
+  - **How the rename was done.** Three one-off scripts in the session's scratchpad, not in the repo: (1) every qualified `BlockColor.<name>` and every all-notation string literal, in one value-keyed pass (197 references, 204 literals); (2) the light-sense words left in identifiers, test names, messages and comments, in one pass that protects the already-renamed `BlockColor.<name>` and Unity's `Color.<name>`; (3) camel-case words (`RedGreen`, `largeMagenta`) that the second pass skipped. Then by hand: the letter switches in `BoardNotation`, `BoardStepTestWorld` and `DevStateProbe`, the `BoardStyle` field names and asset keys, and four expected boards with the `?` token that the first script didn't recognise as notation. A check against the original sources confirmed no other literal with a light letter was skipped.
+  - **Help text untouched.** The second pass also changed the on-screen help text in `GameUIManager` and `MainMenuController`; that was reverted. The help text changes in CC-075.4, so CC-075.1 changes nothing on screen.
+  - **The state probe's JSON:** `spawnWeights.green` is now `spawnWeights.yellow` (the weight for value 2). No tool script reads it; [test-automation](../systems/test-automation.md) says so.
+  - **Test names:** cases named after the old wildcard "White block" now say "Indicator" (TP-MENU-05, TP-MENU-07, TP-STD-03, TP-CM-01, TP-CM-06, TP-OVER-07, TP-SAVE-03, and the pre-CC-007 save test says "OldIndicator"). TP-CM-01 was added to D6's list: its name used "White block" for the indicator too.
+  - **Names and values were already pinned** by `SimulationAssemblySmokeTests.BlockColor_ValuesAreStable`, so `ColorNamesTests` pins the letters and checks that the names describe the mixes (Red + Yellow = Orange …). Shapes are pinned by number against the real asset in `BoardStyleTests`.
+  - **Test plan:** only the renamed method names and a note on the new letters changed. Its colour names and board notation for testers switch with the paint palette in CC-075.4, as planned.

@@ -21,7 +21,7 @@ namespace PlayModeTests
 {
     public class FirstFitTests : PlaythroughTest
     {
-        static readonly string SmallBoard = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Gl"), (2, 2, "i"));
+        static readonly string SmallBoard = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Yl"), (2, 2, "i"));
 
         static GameRenderer Game => PresentationRegistry.ActiveGameRenderer;
 

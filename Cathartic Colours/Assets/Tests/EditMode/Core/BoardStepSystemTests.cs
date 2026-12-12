@@ -77,7 +77,7 @@ namespace ECS.Tests
         public void Merge_KeepsTheEntityMergedIntoAndDestroysTheMergedAwayBlock()
         {
             // Move right: Rs at x3 is blocked by the wall, Rs at x2 merges into it, Gs at x1 slides into the gap.
-            var w = Create(GameMode.Standard, ". Gs Rs Rs");
+            var w = Create(GameMode.Standard, ". Ys Rs Rs");
             var slid = w.InitialEntityAt(1, 0);
             var mergedAway = w.InitialEntityAt(2, 0);
             var mergedInto = w.InitialEntityAt(3, 0);
@@ -94,7 +94,7 @@ namespace ECS.Tests
             Assert.AreEqual(BlockColor.Red, w.BlockOf(mergedInto).Color);
 
             Assert.AreEqual(slid, w.EntityAt(2, 0), "the block that slid into the gap keeps its entity");
-            Assert.AreEqual(BlockColor.Green, w.BlockOf(slid).Color);
+            Assert.AreEqual(BlockColor.Yellow, w.BlockOf(slid).Color);
             Assert.AreEqual(Entity.Null, w.EntityAt(1, 0));
         }
 
@@ -129,7 +129,7 @@ namespace ECS.Tests
             var resolved = w.BlockOf(oldIndicator);
             Assert.IsFalse(resolved.IsNextColorIndicator, "the resolved indicator is a normal block");
             Assert.AreEqual(BlockSize.Small, resolved.Size);
-            Assert.That(resolved.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Green).Or.EqualTo(BlockColor.Blue));
+            Assert.That(resolved.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue));
 
             // The slider keeps its entity.
             Assert.AreEqual(slider, w.EntityAt(1, 0));
@@ -142,7 +142,7 @@ namespace ECS.Tests
                     continue;
                 Assert.AreNotEqual(oldIndicator, entity, "the new indicator is a new entity");
                 Assert.AreNotEqual(slider, entity);
-                Assert.That(block.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Green).Or.EqualTo(BlockColor.Blue));
+                Assert.That(block.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue));
                 Assert.AreEqual(BlockSize.Small, block.Size);
                 Assert.AreNotEqual(new Unity.Mathematics.int2(0, 2), block.GridPosition);
                 Assert.AreNotEqual(new Unity.Mathematics.int2(1, 0), block.GridPosition);
@@ -153,14 +153,14 @@ namespace ECS.Tests
         public void DecidedIndicator_ResolvesIntoItsColour_KeepingItsEntity()
         {
             // The red block slides, so the move is valid and resolves the indicator (CC-061 D2).
-            var w = Create(GameMode.Standard, "iG . . | . . . | Rs . .", spawnEnabled: false);
+            var w = Create(GameMode.Standard, "iY . . | . . . | Rs . .", spawnEnabled: false);
             var indicator = w.InitialEntityAt(0, 2);
 
             w.Move(BoardStepTestWorld.Right);
 
             var resolved = w.BlockOf(indicator);
             Assert.IsFalse(resolved.IsNextColorIndicator);
-            Assert.AreEqual(BlockColor.Green, resolved.Color, "the colour it showed (CC-007)");
+            Assert.AreEqual(BlockColor.Yellow, resolved.Color, "the colour it showed (CC-007)");
             Assert.AreEqual(BlockSize.Small, resolved.Size);
         }
 
@@ -196,7 +196,7 @@ namespace ECS.Tests
             var resolved = w.BlockOf(oldIndicator);
             Assert.IsFalse(resolved.IsNextColorIndicator);
             Assert.AreEqual(BlockSize.Small, resolved.Size);
-            Assert.That(resolved.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Green).Or.EqualTo(BlockColor.Blue));
+            Assert.That(resolved.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue));
 
             Assert.AreEqual(1, w.IndicatorCount);
             foreach (var (entity, block) in w.Blocks())
@@ -210,7 +210,7 @@ namespace ECS.Tests
         public void InvalidMove_ChangesNothing_CountsNoMove_AndRaisesOnlyTheInvalidMoveFeedback()
         {
             // The red block is in the top-left corner and the indicator never slides: nothing can move up (D2).
-            var w = Create(GameMode.Standard, "Rs . . | . . . | . iG .", spawnEnabled: true);
+            var w = Create(GameMode.Standard, "Rs . . | . . . | . iY .", spawnEnabled: true);
             var indicator = w.InitialEntityAt(1, 0);
             var randomBefore = w.GameState.Random.state;
 
@@ -235,7 +235,7 @@ namespace ECS.Tests
         [Test]
         public void ValidMove_RaisesNoInvalidMoveEvent()
         {
-            var w = Create(GameMode.Standard, "Rs . . | . . . | . iG .");
+            var w = Create(GameMode.Standard, "Rs . . | . . . | . iY .");
 
             w.Move(BoardStepTestWorld.Right);
 
@@ -247,7 +247,7 @@ namespace ECS.Tests
         [Test]
         public void SettlingAnIndicatorOnlyBoard_RaisesNoInvalidMoveEvent()
         {
-            var w = Create(GameMode.Standard, ". . . | . iG . | . . .", spawnEnabled: true);
+            var w = Create(GameMode.Standard, ". . . | . iY . | . . .", spawnEnabled: true);
 
             w.Update();
             Assert.AreEqual(0, w.InvalidMoveEvents().Count, "settling isn't a move");
@@ -257,7 +257,7 @@ namespace ECS.Tests
         [Test]
         public void InvalidMoveAfterGameOver_RaisesNothing()
         {
-            var w = Create(GameMode.Standard, "Rs . . | . . . | . iG .");
+            var w = Create(GameMode.Standard, "Rs . . | . . . | . iY .");
             var state = w.GameState;
             state.GameOver = true;
             w.GameState = state;
@@ -272,14 +272,14 @@ namespace ECS.Tests
         public void OnlyIndicators_ResolveOnTheirOwn_WithoutAMove()
         {
             // A new game's board: one decided indicator. It resolves on the first update, with no input (D5).
-            var w = Create(GameMode.Standard, ". . . | . iG . | . . .", spawnEnabled: true);
+            var w = Create(GameMode.Standard, ". . . | . iY . | . . .", spawnEnabled: true);
             var indicator = w.InitialEntityAt(1, 1);
 
             w.Update();
 
             var resolved = w.BlockOf(indicator);
             Assert.IsFalse(resolved.IsNextColorIndicator, "resolved in place, keeping its entity");
-            Assert.AreEqual(BlockColor.Green, resolved.Color);
+            Assert.AreEqual(BlockColor.Yellow, resolved.Color);
             Assert.AreEqual(2, w.BlockCount, "and the next indicator is placed");
             Assert.AreEqual(1, w.IndicatorCount);
 
@@ -292,7 +292,7 @@ namespace ECS.Tests
         [Test]
         public void OnlyIndicators_WithAMoveInTheSameFrame_ResolveFirstThenTheMoveApplies()
         {
-            var w = Create(GameMode.Standard, ". . . | . iG . | . . .", spawnEnabled: false);
+            var w = Create(GameMode.Standard, ". . . | . iY . | . . .", spawnEnabled: false);
             var indicator = w.InitialEntityAt(1, 1);
 
             w.Move(BoardStepTestWorld.Left);
@@ -330,7 +330,7 @@ namespace ECS.Tests
         [Test]
         public void TwoMergesInOneMove_ScoreTheirSum()
         {
-            var w = Create(GameMode.Standard, ". . Rs Rs | . . Gs Gs");
+            var w = Create(GameMode.Standard, ". . Rs Rs | . . Ys Ys");
 
             w.Move(BoardStepTestWorld.Right);
 
@@ -357,7 +357,7 @@ namespace ECS.Tests
         public void TotalScore_AccumulatesAcrossMoves()
         {
             // Two merges on two different moves, in two rows.
-            var w = Create(GameMode.Standard, ". . Rs Rs | . Gs Gs .");
+            var w = Create(GameMode.Standard, ". . Rs Rs | . Ys Ys .");
 
             w.Move(BoardStepTestWorld.Right);   // top row merges (10); Gs Gs slide right without merging
             Assert.AreEqual(10, w.Score.TotalScore);
@@ -442,7 +442,7 @@ namespace ECS.Tests
         [Test]
         public void TwoMerges_CreateOneMoveSoundAndTwoMergeSounds()
         {
-            var w = Create(GameMode.Standard, ". . Rs Rs | . . Gs Gs");
+            var w = Create(GameMode.Standard, ". . Rs Rs | . . Ys Ys");
 
             w.Move(BoardStepTestWorld.Right);
 
@@ -455,7 +455,7 @@ namespace ECS.Tests
             // One free cell and nothing can merge: Bs slides into the gap on the right, the new indicator fills the last
             // free cell, and the full board has no merge left. (A board that is already full and stuck before the
             // move is rejected by the step, so it cannot be used here.)
-            var w = Create(GameMode.Standard, "Rs Gs | Bs .", spawnEnabled: true);
+            var w = Create(GameMode.Standard, "Rs Ys | Bs .", spawnEnabled: true);
 
             w.Move(BoardStepTestWorld.Right);
 
@@ -529,7 +529,7 @@ namespace ECS.Tests
         [Test]
         public void MoveAfterGameOver_CreatesNoAudioEventsAndDoesNotCountAMove()
         {
-            var w = Create(GameMode.Standard, "Rs Gs | Gs Rs");
+            var w = Create(GameMode.Standard, "Rs Ys | Ys Rs");
             var state = w.GameState;
             state.GameOver = true;
             w.GameState = state;
@@ -548,7 +548,7 @@ namespace ECS.Tests
         [Test]
         public void MoveAfterTheGameWasEndedByAMove_CreatesNoFurtherEvents()
         {
-            var w = Create(GameMode.Standard, "Rs Gs | Bs .", spawnEnabled: true);
+            var w = Create(GameMode.Standard, "Rs Ys | Bs .", spawnEnabled: true);
             w.Move(BoardStepTestWorld.Right);          // ends the game
             w.EndFrame();
             DestroyAudioEvents(w);
@@ -594,23 +594,23 @@ namespace ECS.Tests
         }
 
         [Test]
-        public void ColorMerge_RedAndGreen_MergeIntoYellow_Tier1()
+        public void ColorMerge_RedAndYellow_MergeIntoOrange_Tier1()
         {
             // Move left: Rs at x0 is blocked by the wall; Gs at x1 merges into it.
-            var w = Create(GameMode.ColorMerge, "Rs Gs . .");
+            var w = Create(GameMode.ColorMerge, "Rs Ys . .");
             var target = w.InitialEntityAt(0, 0);
             var mergedAway = w.InitialEntityAt(1, 0);
 
             w.Move(BoardStepTestWorld.Left);
 
             Assert.AreEqual(target, w.EntityAt(0, 0));
-            Assert.AreEqual(BlockColor.Yellow, w.BlockOf(target).Color);
+            Assert.AreEqual(BlockColor.Orange, w.BlockOf(target).Color);
             Assert.AreEqual(BlockSize.Small, w.BlockOf(target).Size);
             Assert.IsFalse(w.Exists(mergedAway));
             Assert.AreEqual(10, w.Score.TotalScore);
             var events = w.MergeEvents();
             Assert.AreEqual(1, events.Count);
-            Assert.AreEqual(BlockColor.Yellow, events[0].Color);
+            Assert.AreEqual(BlockColor.Orange, events[0].Color);
             Assert.AreEqual(ScoreTier.Tier1, events[0].Tier);
             CollectionAssert.AreEquivalent(new[] { MovePath, MergeSmallPath }, w.AudioPaths());
         }
@@ -618,7 +618,7 @@ namespace ECS.Tests
         [Test]
         public void ColorMerge_SecondaryAndItsMissingPrimary_DestroyBoth_Tier3()
         {
-            var w = Create(GameMode.ColorMerge, "Ys Bs . .");
+            var w = Create(GameMode.ColorMerge, "Os Bs . .");
 
             w.Move(BoardStepTestWorld.Left);
 
@@ -626,7 +626,7 @@ namespace ECS.Tests
             Assert.AreEqual(100, w.Score.TotalScore);
             var events = w.MergeEvents();
             Assert.AreEqual(1, events.Count);
-            Assert.AreEqual(BlockColor.White, events[0].Color, "the effect colour of a clear is white");
+            Assert.AreEqual(BlockColor.Rainbow, events[0].Color, "the effect colour of a clear is Rainbow");
             Assert.AreEqual(ScoreTier.Tier3, events[0].Tier);
             CollectionAssert.AreEquivalent(new[] { MovePath, MergeLargePath }, w.AudioPaths());
         }
@@ -640,7 +640,7 @@ namespace ECS.Tests
             w.Move(BoardStepTestWorld.Right);
 
             Assert.AreEqual(target, w.EntityAt(3, 0));
-            Assert.AreEqual(BlockColor.Magenta, w.BlockOf(target).Color);
+            Assert.AreEqual(BlockColor.Purple, w.BlockOf(target).Color);
             Assert.AreEqual(BlockSize.Large, w.BlockOf(target).Size);
             Assert.AreEqual(50, w.Score.TotalScore);
             Assert.AreEqual(ScoreTier.Tier2, w.MergeEvents()[0].Tier);
@@ -648,9 +648,9 @@ namespace ECS.Tests
         }
 
         [Test]
-        public void AdvancedColorMerge_TwoWhiteLarge_DestroyBoth_Tier4()
+        public void AdvancedColorMerge_TwoRainbowLarge_DestroyBoth_Tier4()
         {
-            var w = Create(GameMode.AdvancedColorMerge, ". . Wl Wl");
+            var w = Create(GameMode.AdvancedColorMerge, ". . Al Al");
 
             w.Move(BoardStepTestWorld.Right);
 

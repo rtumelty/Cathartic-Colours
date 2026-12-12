@@ -20,15 +20,15 @@ namespace PlayModeTests
 {
     public class JuiceTests : PlaythroughTest
     {
-        // Two Small reds merge (Tier1); a green Large and the indicator sit apart.
-        static readonly string Tier1Board = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Gl"), (2, 2, "i"));
+        // Two Small reds merge (Tier1); a yellow Large and the indicator sit apart.
+        static readonly string Tier1Board = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Yl"), (2, 2, "i"));
         // Two Large reds clear each other (Tier3 in Standard mode).
-        static readonly string Tier3Board = BoardNotation.Build(4, 3, (0, 0, "Rl"), (1, 0, "Rl"), (3, 2, "Gl"), (2, 2, "i"));
+        static readonly string Tier3Board = BoardNotation.Build(4, 3, (0, 0, "Rl"), (1, 0, "Rl"), (3, 2, "Yl"), (2, 2, "i"));
         // Two merges in one move: a Small red pair and a Small blue pair.
-        static readonly string TwoMergesBoard = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (0, 1, "Bs"), (1, 1, "Bs"), (3, 2, "Gl"), (2, 2, "i"));
-        // Advanced mode: Yellow Large + Blue Medium make a White Large (Tier3) without clearing; Red Small + Red Small make a Medium (Tier1).
-        static readonly string AdvancedTier3Board = BoardNotation.Build(4, 3, (0, 0, "Yl"), (1, 0, "Bm"), (3, 2, "Gl"), (2, 2, "i"));
-        static readonly string AdvancedTier1Board = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Gl"), (2, 2, "i"));
+        static readonly string TwoMergesBoard = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (0, 1, "Bs"), (1, 1, "Bs"), (3, 2, "Yl"), (2, 2, "i"));
+        // Advanced mode: Orange Large + Blue Medium make a Rainbow Large (Tier3) without clearing; Red Small + Red Small make a Medium (Tier1).
+        static readonly string AdvancedTier3Board = BoardNotation.Build(4, 3, (0, 0, "Ol"), (1, 0, "Bm"), (3, 2, "Yl"), (2, 2, "i"));
+        static readonly string AdvancedTier1Board = BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Yl"), (2, 2, "i"));
 
         static GameRenderer Renderer => PresentationRegistry.ActiveGameRenderer;
 
@@ -338,7 +338,7 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator AMergeBurstsIntoParticlesInTheMergedTilesShape()
         {
-            foreach (var (colour, token, shape) in new[] { (BlockColor.Red, "R", TileShape.Circle), (BlockColor.Green, "G", TileShape.Triangle) })
+            foreach (var (colour, token, shape) in new[] { (BlockColor.Red, "R", TileShape.Circle), (BlockColor.Yellow, "Y", TileShape.Triangle) })
             {
                 string board = BoardNotation.Build(4, 3, (0, 0, token + "s"), (1, 0, token + "s"), (3, 2, "Bl"), (2, 2, "i"));
                 yield return Driver.ResumeWith(board, GameMode.Standard);

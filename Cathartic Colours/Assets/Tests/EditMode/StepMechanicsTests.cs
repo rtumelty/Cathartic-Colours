@@ -2,7 +2,7 @@
 // without reading the simulation implementation.
 //
 // Boards use the notation in TestBoards.cs (first row = top row). Spawning is disabled unless a test says
-// otherwise; "?" in an expected board means a freshly resolved indicator (Small Red/Green/Blue).
+// otherwise; "?" in an expected board means a freshly resolved indicator (Small Red/Yellow/Blue).
 using NUnit.Framework;
 using Unity.Mathematics;
 
@@ -116,10 +116,10 @@ namespace Simulation.Tests
         public void BlockedBlockDoesNotAllowFollowerToMove()
         {
             // Bs at the wall, Gs blocked behind it (different colours), Rs blocked behind Gs.
-            using (var run = StepRun.Execute(GameMode.Standard, ". Rs Gs Bs", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, ". Rs Ys Bs", TestBoards.Right, NoSpawn))
             {
                 // Bs at the wall stays; Gs cannot merge into Bs; Rs cannot merge into Gs.
-                TestBoards.AssertBoard(". Rs Gs Bs", run.Board);
+                TestBoards.AssertBoard(". Rs Ys Bs", run.Board);
                 Assert.AreEqual(0, run.Events.Length);
             }
         }
@@ -215,23 +215,23 @@ namespace Simulation.Tests
         }
 
         [Test]
-        public void Indicator_IsNotMergedInto_EvenByAWhiteSmallInStandard()
+        public void Indicator_IsNotMergedInto_EvenByARainbowSmallInStandard()
         {
-            // In Standard a White Small would otherwise merge with another White Small (same colour and size).
-            using (var run = StepRun.Execute(GameMode.Standard, ". . Ws i|Bs . . .", TestBoards.Right, NoSpawn))
+            // In Standard a Rainbow Small would otherwise merge with another Rainbow Small (same colour and size).
+            using (var run = StepRun.Execute(GameMode.Standard, ". . As i|Bs . . .", TestBoards.Right, NoSpawn))
             {
-                TestBoards.AssertBoard(". . Ws ?|. Bs . .", run.Board);
+                TestBoards.AssertBoard(". . As ?|. Bs . .", run.Board);
                 Assert.AreEqual(0, run.Of(SimEventType.Merged).Count);
                 Assert.AreEqual(0, run.Result.ScoreDelta);
             }
         }
 
         [Test]
-        public void Indicator_DoesNotMergeAsMover_EvenIntoAWhiteSmallInStandard()
+        public void Indicator_DoesNotMergeAsMover_EvenIntoARainbowSmallInStandard()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, ". . i Ws|Bs . . .", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, ". . i As|Bs . . .", TestBoards.Right, NoSpawn))
             {
-                TestBoards.AssertBoard(". . ? Ws|. Bs . .", run.Board);
+                TestBoards.AssertBoard(". . ? As|. Bs . .", run.Board);
                 Assert.AreEqual(0, run.Of(SimEventType.Merged).Count);
             }
         }
@@ -250,9 +250,9 @@ namespace Simulation.Tests
         [Test]
         public void Rows_AreIndependent_Right()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs . .|. . Gs Gs", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs . .|. . Ys Ys", TestBoards.Right, NoSpawn))
             {
-                TestBoards.AssertBoard(". Rs Rs .|. . . Gm", run.Board);
+                TestBoards.AssertBoard(". Rs Rs .|. . . Ym", run.Board);
                 Assert.AreEqual(1, run.Of(SimEventType.Merged).Count);
             }
         }
@@ -335,7 +335,7 @@ namespace Simulation.Tests
         [TestCase(0, -2, TestName = "InvalidDirection_TwoCellsDown")]
         public void InvalidDirection_IsRejected_NothingChanges(int dx, int dy)
         {
-            const string board = "Rs . .|. i .|. . Gs";
+            const string board = "Rs . .|. i .|. . Ys";
             using (var run = StepRun.Execute(GameMode.Standard, board, new int2(dx, dy), TestBoards.WithSpawn, 42u))
             {
                 Assert.IsFalse(run.Result.Accepted);
@@ -349,7 +349,7 @@ namespace Simulation.Tests
         [Test]
         public void InvalidDirection_IsRejected_ViaGenericStepToo()
         {
-            using (var run = StepRun.ExecuteGeneric(GameMode.Standard, "Rs . .|. i .|. . Gs", new int2(0, 0), TestBoards.WithSpawn, 42u))
+            using (var run = StepRun.ExecuteGeneric(GameMode.Standard, "Rs . .|. i .|. . Ys", new int2(0, 0), TestBoards.WithSpawn, 42u))
             {
                 Assert.IsFalse(run.Result.Accepted);
                 Assert.AreEqual(0, run.Events.Length);
@@ -357,9 +357,9 @@ namespace Simulation.Tests
             }
         }
 
-        [TestCase(GameMode.Standard, "Rs Gs|Gs Rs")]
+        [TestCase(GameMode.Standard, "Rs Ys|Ys Rs")]
         [TestCase(GameMode.ColorMerge, "Rs Rs|Rs Rs")]
-        [TestCase(GameMode.AdvancedColorMerge, "Rs Gs|Gs Rs")]
+        [TestCase(GameMode.AdvancedColorMerge, "Rs Ys|Ys Rs")]
         public void GameOverBoard_RejectsEveryDirection(GameMode mode, string board)
         {
             foreach (var dir in new[] { TestBoards.Right, TestBoards.Left, TestBoards.Up, TestBoards.Down })
@@ -380,18 +380,18 @@ namespace Simulation.Tests
         {
             // Full 2x2 board with a mergeable pair (top row). Moving up changes nothing, so it is invalid (CC-061);
             // moving right merges the pair.
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Gs Bs", TestBoards.Up, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Ys Bs", TestBoards.Up, NoSpawn))
             {
                 Assert.IsTrue(run.Result.InvalidMove);
                 Assert.IsFalse(run.Result.GameOver);
                 Assert.AreEqual(0, run.Of(SimEventType.GameOver).Count);
-                TestBoards.AssertBoard("Rs Rs|Gs Bs", run.Board);
+                TestBoards.AssertBoard("Rs Rs|Ys Bs", run.Board);
             }
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Gs Bs", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Rs|Ys Bs", TestBoards.Right, NoSpawn))
             {
                 Assert.IsTrue(run.Result.Accepted);
                 Assert.IsFalse(run.Result.GameOver);
-                TestBoards.AssertBoard(". Rm|Gs Bs", run.Board);
+                TestBoards.AssertBoard(". Rm|Ys Bs", run.Board);
             }
         }
 
@@ -412,16 +412,16 @@ namespace Simulation.Tests
         [Test]
         public void MergedEvent_CarriesAllFields_AdvancedLargeIntoMedium()
         {
-            using (var run = StepRun.Execute(GameMode.AdvancedColorMerge, ". . Ml Gm", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.AdvancedColorMerge, ". . Pl Ym", TestBoards.Right, NoSpawn))
             {
                 var merged = run.Of(SimEventType.Merged);
                 Assert.AreEqual(1, merged.Count);
                 var e = merged[0];
                 Assert.AreEqual(new int2(2, 0), e.From);
                 Assert.AreEqual(new int2(3, 0), e.Position);
-                Assert.AreEqual(BlockColor.White, e.Color);
+                Assert.AreEqual(BlockColor.Rainbow, e.Color);
                 Assert.AreEqual(BlockSize.Large, e.Size);
-                Assert.AreEqual(BlockSize.Large, e.MoverSize, "the mover was the Large Magenta");
+                Assert.AreEqual(BlockSize.Large, e.MoverSize, "the mover was the Large Purple");
                 Assert.AreEqual(ScoreTier.Tier3, e.Tier);
                 Assert.AreEqual(100, e.Points);
                 Assert.IsFalse(e.DestroysBoth);
@@ -431,14 +431,14 @@ namespace Simulation.Tests
         [Test]
         public void MergedEvent_MoverSizeIsTheMoversSizeBeforeMerging_ColorMerge()
         {
-            using (var run = StepRun.Execute(GameMode.ColorMerge, ". . Gl Rs", TestBoards.Right, NoSpawn))
+            using (var run = StepRun.Execute(GameMode.ColorMerge, ". . Yl Rs", TestBoards.Right, NoSpawn))
             {
                 var merged = run.Of(SimEventType.Merged);
                 Assert.AreEqual(1, merged.Count);
                 Assert.AreEqual(BlockSize.Large, merged[0].MoverSize);
-                Assert.AreEqual(BlockColor.Yellow, merged[0].Color);
+                Assert.AreEqual(BlockColor.Orange, merged[0].Color);
                 Assert.AreEqual(BlockSize.Large, merged[0].Size, "result size is the mover's size");
-                TestBoards.AssertBoard(". . . Yl", run.Board);
+                TestBoards.AssertBoard(". . . Ol", run.Board);
             }
         }
 

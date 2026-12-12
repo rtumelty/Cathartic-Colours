@@ -237,7 +237,7 @@ namespace Simulation.Tests
                 for (int e = 0; e < events.Length; e++)
                 {
                     var ev = events[e];
-                    if (ev.Type != SimEventType.IndicatorSpawned || ev.Color == BlockColor.White || ev.Color == BlockColor.None)
+                    if (ev.Type != SimEventType.IndicatorSpawned || ev.Color == BlockColor.Rainbow || ev.Color == BlockColor.None)
                         continue;
                     Record(rules, board, board.IndexOf(ev.Position), ev.Color, needSettings, dangerSettings, helpMax);
                 }
@@ -267,14 +267,14 @@ namespace Simulation.Tests
                 int most = MostNeeded(need);
                 if (most < 0)
                     return;
-                bool matched = (most == 0 && colour == BlockColor.Red) || (most == 1 && colour == BlockColor.Green) ||
+                bool matched = (most == 0 && colour == BlockColor.Red) || (most == 1 && colour == BlockColor.Yellow) ||
                                (most == 2 && colour == BlockColor.Blue);
                 drought = matched ? 0 : drought + 1;
                 if (drought > LongestDrought)
                     LongestDrought = drought;
             }
 
-            /// <summary>0, 1 or 2 for the unique most-needed colour (Red, Green, Blue), or -1 when there is none.</summary>
+            /// <summary>0, 1 or 2 for the unique most-needed colour (Red, Yellow, Blue), or -1 when there is none.</summary>
             static int MostNeeded(int3 need)
             {
                 int max = math.max(need.x, math.max(need.y, need.z));

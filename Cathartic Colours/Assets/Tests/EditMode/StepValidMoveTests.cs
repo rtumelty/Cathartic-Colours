@@ -18,7 +18,7 @@ namespace Simulation.Tests
         public void InvalidMove_ChangesNothing(bool spawn)
         {
             // Every block is against the top wall and no neighbours merge; the indicator never slides.
-            const string start = "Rs Gs Bs|. iR .";
+            const string start = "Rs Ys Bs|. iR .";
             var settings = spawn ? TestBoards.WithSpawn : TestBoards.NoSpawn;
             using (var run = StepRun.Execute(GameMode.Standard, start, TestBoards.Up, settings, 11u))
             {
@@ -45,8 +45,8 @@ namespace Simulation.Tests
         }
 
         [TestCase(GameMode.Standard, "Rs Rs", TestName = "MergeWithoutSlide_IsValid_Standard")]
-        [TestCase(GameMode.ColorMerge, "Rs Gs", TestName = "MergeWithoutSlide_IsValid_ColorMerge")]
-        [TestCase(GameMode.ColorMerge, "Ys Bs", TestName = "ClearWithoutSlide_IsValid_ColorMerge")]
+        [TestCase(GameMode.ColorMerge, "Rs Ys", TestName = "MergeWithoutSlide_IsValid_ColorMerge")]
+        [TestCase(GameMode.ColorMerge, "Os Bs", TestName = "ClearWithoutSlide_IsValid_ColorMerge")]
         public void MergeWithoutSlide_IsValid(GameMode mode, string start)
         {
             using (var run = StepRun.Execute(mode, start, TestBoards.Right, TestBoards.NoSpawn, 1u))
@@ -60,11 +60,11 @@ namespace Simulation.Tests
         [Test]
         public void SlideOnly_IsValid_AndResolvesTheIndicator()
         {
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs . iG", TestBoards.Right, TestBoards.NoSpawn, 1u))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs . iY", TestBoards.Right, TestBoards.NoSpawn, 1u))
             {
                 Assert.IsTrue(run.Result.Accepted);
                 Assert.IsFalse(run.Result.InvalidMove);
-                TestBoards.AssertBoard(". Rs Gs", run.Board);
+                TestBoards.AssertBoard(". Rs Ys", run.Board);
             }
         }
 
@@ -76,7 +76,7 @@ namespace Simulation.Tests
                 Assert.IsFalse(run.Result.Accepted, "diagonal rejected");
                 Assert.IsFalse(run.Result.InvalidMove, "a non-unit direction is not an invalid move");
             }
-            using (var run = StepRun.Execute(GameMode.Standard, "Rs Gs|Bs Rs", TestBoards.Right, TestBoards.NoSpawn, 1u))
+            using (var run = StepRun.Execute(GameMode.Standard, "Rs Ys|Bs Rs", TestBoards.Right, TestBoards.NoSpawn, 1u))
             {
                 Assert.IsFalse(run.Result.Accepted, "game over rejected");
                 Assert.IsFalse(run.Result.InvalidMove, "a finished game's move is not an invalid move");
@@ -167,7 +167,7 @@ namespace Simulation.Tests
         public void Settle_PreviewedIndicator_ResolvesThenSpawnsWithTheRuleDraws()
         {
             const uint seed = 2654435761u;
-            var board = TestBoards.Parse(". . .|. iG .");
+            var board = TestBoards.Parse(". . .|. iY .");
             var events = new NativeList<SimEvent>(8, Allocator.Persistent);
             var random = new Random(seed);
             try
@@ -182,7 +182,7 @@ namespace Simulation.Tests
 
                 Assert.IsTrue(result.Accepted);
                 Assert.IsFalse(result.InvalidMove);
-                Assert.AreEqual(BlockColor.Green, board[1, 0].Color);
+                Assert.AreEqual(BlockColor.Yellow, board[1, 0].Color);
                 Assert.AreEqual(BlockSize.Small, board[1, 0].Size);
                 Assert.IsFalse(board[1, 0].IsIndicator);
                 Assert.IsTrue(board[cell].IsIndicator, "the next indicator is placed, so the next spawn is previewed");
@@ -253,7 +253,7 @@ namespace Simulation.Tests
             }
         }
 
-        [TestCase("Rs iG .", TestName = "Settle_DoesNothing_WhenABlockExists")]
+        [TestCase("Rs iY .", TestName = "Settle_DoesNothing_WhenABlockExists")]
         [TestCase(". . .", TestName = "Settle_DoesNothing_OnAnEmptyBoard")]
         [TestCase("Rs . .", TestName = "Settle_DoesNothing_WithoutAnIndicator")]
         public void Settle_DoesNothing(string start)
@@ -280,9 +280,9 @@ namespace Simulation.Tests
         [Test]
         public void Step_ClearThatLeavesOnlyAnIndicator_ResolvesItOnItsOwn()
         {
-            // Yellow onto Blue clears both. The board is then empty, the spawn places an indicator, and since only
+            // Orange onto Blue clears both. The board is then empty, the spawn places an indicator, and since only
             // indicators are left it resolves at once and the next one is placed: no swipe is wasted.
-            using (var run = StepRun.Execute(GameMode.ColorMerge, ". Ys Bs|. . .", TestBoards.Right, TestBoards.WithSpawn, 2654435761u))
+            using (var run = StepRun.Execute(GameMode.ColorMerge, ". Os Bs|. . .", TestBoards.Right, TestBoards.WithSpawn, 2654435761u))
             {
                 Assert.IsTrue(run.Result.Accepted);
                 Assert.AreEqual(1, TestBoards.CountIndicators(run.Board), "the next indicator is waiting");
@@ -305,7 +305,7 @@ namespace Simulation.Tests
         public void HasOnlyIndicators()
         {
             Check(". iR .", true);
-            Check("i . iG", true);
+            Check("i . iY", true);
             Check(". . .", false);
             Check("Rs iR .", false);
             Check("Rs . .", false);

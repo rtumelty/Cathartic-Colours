@@ -27,7 +27,7 @@ namespace ECS.Tests
     public class SaveRestoreTests
     {
         // The first move merges the two reds (Standard mode, 10 points) and spawns an indicator; the 4x4 board leaves room for spawns.
-        const string RoundTripBoard = ". . Rs Rs|. . . .|. Gs . .|. . . .";
+        const string RoundTripBoard = ". . Rs Rs|. . . .|. Ys . .|. . . .";
 
         bool previousSynchronousBurst;
         string folder;
@@ -498,6 +498,47 @@ namespace ECS.Tests
             Assert.AreEqual(4, saveData.gridWidth);
             Assert.IsTrue(saveData.waitingForInput, "a save always describes the idle state after the move");
             Assert.AreEqual(worlds[0].BlockCount, saveData.blocks.Length);
+        }
+
+        // CC-075.1 (ADR-012): the colours were renamed from light to paint names, but saves hold the numbers, so a file
+        // written before the rename (here by hand, with the old meaning of each number in the comment) loads unchanged.
+        [Test]
+        public void ASaveFromBeforeThePaintRename_LoadsEveryColourByItsNumber()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(savePath,
+                "{\"version\":\"1.0\",\"gameMode\":2,\"gridWidth\":4,\"gridHeight\":2,\"spawnNextColourSystem\":true," +
+                "\"waitingForInput\":true,\"moveCount\":9,\"randomState\":12345,\"blocks\":[" +
+                "{\"color\":1,\"size\":1,\"gridX\":0,\"gridY\":0,\"isNextColorIndicator\":false}," + // was Red
+                "{\"color\":2,\"size\":1,\"gridX\":1,\"gridY\":0,\"isNextColorIndicator\":false}," + // was Green
+                "{\"color\":4,\"size\":2,\"gridX\":2,\"gridY\":0,\"isNextColorIndicator\":false}," + // was Blue
+                "{\"color\":3,\"size\":3,\"gridX\":3,\"gridY\":0,\"isNextColorIndicator\":false}," + // was Yellow
+                "{\"color\":5,\"size\":3,\"gridX\":0,\"gridY\":1,\"isNextColorIndicator\":false}," + // was Magenta
+                "{\"color\":6,\"size\":3,\"gridX\":1,\"gridY\":1,\"isNextColorIndicator\":false}," + // was Cyan
+                "{\"color\":7,\"size\":3,\"gridX\":2,\"gridY\":1,\"isNextColorIndicator\":false}," + // was White
+                "{\"color\":7,\"size\":1,\"gridX\":3,\"gridY\":1,\"isNextColorIndicator\":true}]}"); // a wildcard indicator from before CC-007
+
+            var saveData = SaveGameManager.LoadSaveGame();
+
+            Assert.IsNotNull(saveData);
+            var expected = new[]
+            {
+                BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange,
+                BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow, BlockColor.Rainbow,
+            };
+            Assert.AreEqual(expected.Length, saveData.blocks.Length);
+            for (int i = 0; i < expected.Length; i++)
+                Assert.AreEqual(expected[i], saveData.blocks[i].color, $"block {i}");
+            Assert.IsTrue(saveData.blocks[7].isNextColorIndicator);
+        }
+
+        [Test]
+        public void ASave_WritesColoursAsNumbers_NotNames()
+        {
+            string json = JsonUtility.ToJson(new SavedBlock { color = BlockColor.Yellow, size = BlockSize.Small });
+
+            StringAssert.Contains("\"color\":2", json);
+            StringAssert.DoesNotContain("Yellow", json);
         }
 
         [Test]
@@ -1247,7 +1288,7 @@ namespace ECS.Tests
             var game = CreateWorld(GameMode.Standard, "Rs . . .|. . . .|. . . .|. . . .");
             game.MoveAndSave(BoardStepTestWorld.Right);
             var before = IndicatorIn(game);
-            Assert.That(before.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Green).Or.EqualTo(BlockColor.Blue),
+            Assert.That(before.Color, Is.EqualTo(BlockColor.Red).Or.EqualTo(BlockColor.Yellow).Or.EqualTo(BlockColor.Blue),
                 "precondition: the spawned indicator is decided");
 
             var resumed = Resume();
@@ -1267,9 +1308,9 @@ namespace ECS.Tests
         }
 
         [Test]
-        public void SaveFromBeforeCC007_WhiteIndicator_ResumesAsAWildcard_AndResolvesWithOneDraw()
+        public void SaveFromBeforeCC007_OldIndicator_ResumesAsAWildcard_AndResolvesWithOneDraw()
         {
-            // A save written before CC-007: the indicator is White. It loads as it is (a wildcard). It is the only block,
+            // A save written before CC-007: the indicator is Rainbow. It loads as it is (a wildcard). It is the only block,
             // so it resolves on its own on the first update (CC-061 D5), drawing its colour as it would have on a move.
             // The spawn toggle is off so that is the only draw.
             const uint savedState = 0x9E3779B9u;
@@ -1278,7 +1319,7 @@ namespace ECS.Tests
                 randomState = savedState,
                 blocks = new[]
                 {
-                    new SavedBlock { color = BlockColor.White, size = BlockSize.Small, gridX = 1, gridY = 1, isNextColorIndicator = true }
+                    new SavedBlock { color = BlockColor.Rainbow, size = BlockSize.Small, gridX = 1, gridY = 1, isNextColorIndicator = true }
                 }
             };
             var resumed = CreateWorld(GameMode.Standard, ". . . .|. . . .|. . . .|. . . .", spawnEnabled: false, seed: 1u);
@@ -1286,14 +1327,14 @@ namespace ECS.Tests
             SaveGameManager.RestoreWorldState(saveData);
 
             var indicator = IndicatorIn(resumed);
-            Assert.AreEqual(BlockColor.White, indicator.Color, "loaded as saved");
+            Assert.AreEqual(BlockColor.Rainbow, indicator.Color, "loaded as saved");
             Assert.IsTrue(indicator.ToSimulationBlock().IsWildcardIndicator);
 
             resumed.Update();
 
             var expected = new Unity.Mathematics.Random { state = savedState };
             int roll = expected.NextInt(0, 3);
-            var colour = roll == 0 ? BlockColor.Red : roll == 1 ? BlockColor.Green : BlockColor.Blue;
+            var colour = roll == 0 ? BlockColor.Red : roll == 1 ? BlockColor.Yellow : BlockColor.Blue;
             var resolved = resumed.BlockOf(resumed.EntityAt(1, 1));
             Assert.IsFalse(resolved.IsNextColorIndicator);
             Assert.AreEqual(colour, resolved.Color, "the colour from the first draw after the saved state");

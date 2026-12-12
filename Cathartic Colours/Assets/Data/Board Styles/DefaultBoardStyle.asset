@@ -30,12 +30,12 @@ MonoBehaviour:
   bloomThreshold: 1
   bloomScatter: 0.65
   redShape: 0
-  greenShape: 1
+  yellowShape: 1
   blueShape: 2
-  yellowShape: 3
-  magentaShape: 4
-  cyanShape: 5
-  whiteShape: 6
+  orangeShape: 3
+  purpleShape: 4
+  greenShape: 5
+  rainbowShape: 6
   tileDepth: 0.2
   tileBevel: 0.075
   tileSpecular: 0.9

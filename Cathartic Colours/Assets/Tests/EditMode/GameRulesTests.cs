@@ -50,7 +50,7 @@ namespace Simulation.Tests
         [Test]
         public void UniformColorPolicy_MakesExactlyOneNextInt0To3Draw_AndIgnoresTheBoard()
         {
-            using (var board = TestBoards.Parse("Rs Gs .|Bm . .|. . Rl"))
+            using (var board = TestBoards.Parse("Rs Ys .|Bm . .|. . Rl"))
             {
                 for (uint seed = 1; seed <= 20; seed++)
                 {
@@ -70,7 +70,7 @@ namespace Simulation.Tests
         [Test]
         public void UnknownColourPolicyKind_DecidesLikeUniform_WithTheSameDraws()
         {
-            using (var board = TestBoards.Parse("Rs Gs .|Bm . .|. . Rl"))
+            using (var board = TestBoards.Parse("Rs Ys .|Bm . .|. . Rl"))
             {
                 var unknown = new GameRules { SpawnColor = (SpawnColorPolicyKind)99 };
                 var uniform = new GameRules { SpawnColor = SpawnColorPolicyKind.Uniform };
@@ -139,7 +139,7 @@ namespace Simulation.Tests
         [Test]
         public void WildcardPrimarySpawn_Spawn_OneDrawAmongEmptyCellsInIndexOrder()
         {
-            using (var board = TestBoards.Parse("Rs . Gs .|. Bs . ."))
+            using (var board = TestBoards.Parse("Rs . Ys .|. Bs . ."))
             {
                 var b = board;
                 var events = new NativeList<SimEvent>(8, Allocator.Temp);
@@ -151,8 +151,8 @@ namespace Simulation.Tests
                     bool failed = new WildcardPrimarySpawn().Spawn(NoRules, ref b, ref random, events);
 
                     Assert.IsFalse(failed);
-                    Assert.AreEqual(Block.Indicator, b[replay.Cell], "a White wildcard lands on the replayed cell");
-                    Assert.AreEqual(BlockColor.White, events[0].Color, "the wildcard spawn event is White, as before CC-007");
+                    Assert.AreEqual(Block.Indicator, b[replay.Cell], "a Rainbow wildcard lands on the replayed cell");
+                    Assert.AreEqual(BlockColor.Rainbow, events[0].Color, "the wildcard spawn event is Rainbow, as before CC-007");
                     Assert.AreEqual(replay.FinalState, random.state, "exactly one draw");
                     Assert.AreEqual(1, events.Length);
                     Assert.AreEqual(SimEventType.IndicatorSpawned, events[0].Type);
@@ -168,7 +168,7 @@ namespace Simulation.Tests
         [Test]
         public void WildcardPrimarySpawn_Spawn_FullBoard_FailsWithoutDrawing()
         {
-            using (var board = TestBoards.Parse("Rs Gs|Bs Rs"))
+            using (var board = TestBoards.Parse("Rs Ys|Bs Rs"))
             {
                 var b = board;
                 var events = new NativeList<SimEvent>(8, Allocator.Temp);
@@ -264,7 +264,7 @@ namespace Simulation.Tests
         public void PreviewedPrimarySpawn_Spawn_DrawsTheCellThenTheColour()
         {
             for (uint seed = 1; seed <= 60; seed++)
-            using (var board = TestBoards.Parse("Rs . Gs .|. Bs . ."))
+            using (var board = TestBoards.Parse("Rs . Ys .|. Bs . ."))
             {
                 var b = board;
                 var events = new NativeList<SimEvent>(8, Allocator.Temp);
@@ -292,7 +292,7 @@ namespace Simulation.Tests
         [Test]
         public void PreviewedPrimarySpawn_Spawn_FullBoard_FailsWithoutDrawing()
         {
-            using (var board = TestBoards.Parse("Rs Gs|Bs Rs"))
+            using (var board = TestBoards.Parse("Rs Ys|Bs Rs"))
             {
                 var b = board;
                 var events = new NativeList<SimEvent>(8, Allocator.Temp);
@@ -332,7 +332,7 @@ namespace Simulation.Tests
                     events.Dispose();
                 }
             }
-            CollectionAssert.AreEquivalent(new[] { BlockColor.Red, BlockColor.Green, BlockColor.Blue }, seen);
+            CollectionAssert.AreEquivalent(new[] { BlockColor.Red, BlockColor.Yellow, BlockColor.Blue }, seen);
         }
 
         [TestCase(SpawnRuleKind.PreviewedPrimary)]
@@ -404,9 +404,9 @@ namespace Simulation.Tests
 
         // ------------------------------------------------------------------ end condition
 
-        [TestCase(GameMode.Standard, "Rs Gs|Gs Rs", true)]
-        [TestCase(GameMode.Standard, "Rs Rs|Gs Bs", false)]
-        [TestCase(GameMode.Standard, "Rs .|Gs Bs", false)]
+        [TestCase(GameMode.Standard, "Rs Ys|Ys Rs", true)]
+        [TestCase(GameMode.Standard, "Rs Rs|Ys Bs", false)]
+        [TestCase(GameMode.Standard, "Rs .|Ys Bs", false)]
         [TestCase(GameMode.AdvancedColorMerge, "Rm Rm|Rm Rm", true)]
         [TestCase(GameMode.AdvancedColorMerge, "Rm Bm|Bm Rm", false)]
         public void NoMovesLeftEnd_MatchesBoardSimulationIsGameOver(GameMode mode, string text, bool over)
@@ -428,7 +428,7 @@ namespace Simulation.Tests
         [Test]
         public void NoGridMutation_ChangesNothingAndDrawsNothing()
         {
-            using (var board = TestBoards.Parse("Rs . i .|. Bm . Gl"))
+            using (var board = TestBoards.Parse("Rs . i .|. Bm . Yl"))
             {
                 var b = board;
                 var events = new NativeList<SimEvent>(8, Allocator.Temp);
@@ -456,7 +456,7 @@ namespace Simulation.Tests
         [TestCase(GameMode.AdvancedColorMerge)]
         public void Advance_WithNoTimer_ChangesNothing(GameMode mode)
         {
-            using (var board = TestBoards.Parse("Rs . i .|. Bm . Gl"))
+            using (var board = TestBoards.Parse("Rs . i .|. Bm . Yl"))
             {
                 var b = board;
                 var events = new NativeList<SimEvent>(8, Allocator.Temp);

@@ -165,7 +165,7 @@ namespace Simulation.Tests
             try
             {
                 board[0, 0] = Block.Of(BlockColor.Red, BlockSize.Small);
-                board[1, 0] = Block.Of(BlockColor.Green, BlockSize.Small);
+                board[1, 0] = Block.Of(BlockColor.Yellow, BlockSize.Small);
                 board[0, 1] = Block.Of(BlockColor.Blue, BlockSize.Small);
                 board[1, 1] = Block.Of(BlockColor.Red, BlockSize.Medium);
                 Assert.IsTrue(BoardSimulation.IsGameOver(board, GameRules.For(GameMode.Standard, StepSettings.Default)), "test setup: board is game over");

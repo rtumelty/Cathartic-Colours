@@ -28,12 +28,12 @@ namespace Data
         {
             new BlockColorMapping { blockColor = BlockColor.None, renderColor = Color.clear },
             new BlockColorMapping { blockColor = BlockColor.Red, renderColor = Color.red },
-            new BlockColorMapping { blockColor = BlockColor.Green, renderColor = Color.green },
+            new BlockColorMapping { blockColor = BlockColor.Yellow, renderColor = Color.green },
             new BlockColorMapping { blockColor = BlockColor.Blue, renderColor = Color.blue },
-            new BlockColorMapping { blockColor = BlockColor.Yellow, renderColor = Color.yellow },
-            new BlockColorMapping { blockColor = BlockColor.Magenta, renderColor = Color.magenta },
-            new BlockColorMapping { blockColor = BlockColor.Cyan, renderColor = Color.cyan },
-            new BlockColorMapping { blockColor = BlockColor.White, renderColor = Color.white }
+            new BlockColorMapping { blockColor = BlockColor.Orange, renderColor = Color.yellow },
+            new BlockColorMapping { blockColor = BlockColor.Purple, renderColor = Color.magenta },
+            new BlockColorMapping { blockColor = BlockColor.Green, renderColor = Color.cyan },
+            new BlockColorMapping { blockColor = BlockColor.Rainbow, renderColor = Color.white }
         };
         
         /// <summary>

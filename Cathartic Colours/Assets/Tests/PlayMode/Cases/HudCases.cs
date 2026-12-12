@@ -81,18 +81,18 @@ namespace PlayModeTests
         [UnityTest, Category("TP_HUD_05")]
         public IEnumerator TP_HUD_05_ScoreLabelShowsTheRunningTotal()
         {
-            // Move 1 right: the Red pair merges. Move 2 up: the two Green blocks (moved to column 1 by move 1) merge.
-            string start = BoardNotation.Build(4, 4, (2, 0, "Rs"), (3, 0, "Rs"), (0, 2, "Gs"), (0, 3, "Gs"));
+            // Move 1 right: the Red pair merges. Move 2 up: the two Yellow blocks (moved to column 1 by move 1) merge.
+            string start = BoardNotation.Build(4, 4, (2, 0, "Rs"), (3, 0, "Rs"), (0, 2, "Ys"), (0, 3, "Ys"));
             yield return Driver.ResumeWith(start, GameMode.Standard);
             Assert.AreEqual("Score: 0", Driver.ScoreText);
 
             yield return Driver.Move(Direction.Right);
             Assert.AreEqual("Score: 10", Driver.ScoreText, "The first Small-pair merge adds 10.");
-            Driver.AssertBoard(BoardNotation.Build(4, 4, (3, 0, "Rm"), (1, 2, "Gs"), (1, 3, "Gs")));
+            Driver.AssertBoard(BoardNotation.Build(4, 4, (3, 0, "Rm"), (1, 2, "Ys"), (1, 3, "Ys")));
 
             yield return Driver.Move(Direction.Up);
             Assert.AreEqual("Score: 20", Driver.ScoreText, "The second merge shows the running total, not the last gain.");
-            Driver.AssertBoard(BoardNotation.Build(4, 4, (3, 1, "Rm"), (1, 3, "Gm")));
+            Driver.AssertBoard(BoardNotation.Build(4, 4, (3, 1, "Rm"), (1, 3, "Ym")));
 
             yield return Driver.Move(Direction.Down);
             Assert.AreEqual("Score: 20", Driver.ScoreText, "A move with no merge leaves the score alone.");

@@ -3,10 +3,10 @@
 // Cells are separated by spaces and rows by '|'. The FIRST row listed is the TOP row (highest y), so x grows to the
 // right and y grows upwards, as in the test plan ("(column, row)" with row 0 at the bottom).
 //   "."   empty cell
-//   "i"   a wildcard indicator: its colour is drawn when it resolves (White; every indicator before CC-007)
-//   "iR"  a decided indicator (CC-007): it becomes a Small block of that colour (iR, iG, iB)
-//   "Rs"  colour letter (R G B Y M C W) + size letter (s m l)
-//   "?"   (expected boards only) a freshly resolved indicator: a Small Red, Green or Blue block
+//   "i"   a wildcard indicator: its colour is drawn when it resolves (Rainbow; every indicator before CC-007)
+//   "iR"  a decided indicator (CC-007): it becomes a Small block of that colour (iR, iY, iB)
+//   "Rs"  colour letter (R Y B O P G A) + size letter (s m l)
+//   "?"   (expected boards only) a freshly resolved indicator: a Small Red, Yellow or Blue block
 //   "i?"  (expected boards only) any indicator, decided or wildcard
 using System;
 using System.Text;
@@ -31,12 +31,12 @@ namespace TestSupport
         }
 
         public static NotationCell Empty => new NotationCell(true, false, default, default);
-        public static NotationCell Indicator => new NotationCell(false, true, BlockColor.White, BlockSize.Small);
+        public static NotationCell Indicator => new NotationCell(false, true, BlockColor.Rainbow, BlockSize.Small);
         public static NotationCell IndicatorOf(BlockColor color) => new NotationCell(false, true, color, BlockSize.Small);
         public static NotationCell Of(BlockColor color, BlockSize size) => new NotationCell(false, false, color, size);
 
-        /// <summary>An indicator whose colour isn't decided yet (White or None), written "i".</summary>
-        public bool IsWildcardIndicator => IsIndicator && (Color == BlockColor.White || Color == BlockColor.None);
+        /// <summary>An indicator whose colour isn't decided yet (Rainbow or None), written "i".</summary>
+        public bool IsWildcardIndicator => IsIndicator && (Color == BlockColor.Rainbow || Color == BlockColor.None);
     }
 
     public static class BoardNotation
@@ -46,12 +46,12 @@ namespace TestSupport
             switch (color)
             {
                 case BlockColor.Red: return 'R';
-                case BlockColor.Green: return 'G';
                 case BlockColor.Yellow: return 'Y';
+                case BlockColor.Orange: return 'O';
                 case BlockColor.Blue: return 'B';
-                case BlockColor.Magenta: return 'M';
-                case BlockColor.Cyan: return 'C';
-                case BlockColor.White: return 'W';
+                case BlockColor.Purple: return 'P';
+                case BlockColor.Green: return 'G';
+                case BlockColor.Rainbow: return 'A';
                 default: return '?';
             }
         }
@@ -72,12 +72,12 @@ namespace TestSupport
             switch (c)
             {
                 case 'R': return BlockColor.Red;
-                case 'G': return BlockColor.Green;
                 case 'Y': return BlockColor.Yellow;
+                case 'O': return BlockColor.Orange;
                 case 'B': return BlockColor.Blue;
-                case 'M': return BlockColor.Magenta;
-                case 'C': return BlockColor.Cyan;
-                case 'W': return BlockColor.White;
+                case 'P': return BlockColor.Purple;
+                case 'G': return BlockColor.Green;
+                case 'A': return BlockColor.Rainbow;
                 default: throw new ArgumentException("Unknown colour letter '" + c + "'");
             }
         }
@@ -207,7 +207,7 @@ namespace TestSupport
             return sb.Append(row.Trim()).ToString();
         }
 
-        /// <summary>True for an indicator token: "i" (wildcard) or "iR", "iG", "iB" (decided).</summary>
+        /// <summary>True for an indicator token: "i" (wildcard) or "iR", "iY", "iB" (decided).</summary>
         public static bool IsIndicatorToken(string token) => token == "i" || (token.Length == 2 && token[0] == 'i');
 
         /// <summary>How many cells of a board hold an indicator, decided or wildcard.</summary>
@@ -231,11 +231,11 @@ namespace TestSupport
         /// <summary>The token at (x, y) of a board, y = 0 the bottom row.</summary>
         public static string TokenAt(string board, int x, int y) => Tokens(board)[x, y];
 
-        /// <summary>True for a freshly resolved indicator: a Small Red, Green or Blue block that is not an indicator.</summary>
+        /// <summary>True for a freshly resolved indicator: a Small Red, Yellow or Blue block that is not an indicator.</summary>
         public static bool IsResolvedPrimary(NotationCell cell)
         {
             return !cell.IsEmpty && !cell.IsIndicator && cell.Size == BlockSize.Small &&
-                   (cell.Color == BlockColor.Red || cell.Color == BlockColor.Green || cell.Color == BlockColor.Blue);
+                   (cell.Color == BlockColor.Red || cell.Color == BlockColor.Yellow || cell.Color == BlockColor.Blue);
         }
 
         /// <summary>

@@ -44,7 +44,7 @@ namespace PlayModeTests
 
             Assert.AreEqual(1, Driver.MoveCount, "Exactly one move was accepted.");
             Assert.IsTrue(Driver.WaitingForInput, "The game waits for the next move.");
-            // The first move only slides the white indicator and resolves it: nothing merges, so no points yet.
+            // The first move only slides the indicator and resolves it: nothing merges, so no points yet.
             Assert.AreEqual(0, Driver.Score);
 
             var blocksAfter = PlayModeTestSupport.BlockPositions();

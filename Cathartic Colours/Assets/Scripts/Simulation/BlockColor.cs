@@ -4,11 +4,11 @@ namespace Simulation
     {
         None = 0,
         Red = 1,
-        Green = 2,
+        Yellow = 2,
         Blue = 4,
-        Yellow = 3,
-        Magenta = 5,
-        Cyan = 6,
-        White = 7  
+        Orange = 3,
+        Purple = 5,
+        Green = 6,
+        Rainbow = 7  
     }
 }

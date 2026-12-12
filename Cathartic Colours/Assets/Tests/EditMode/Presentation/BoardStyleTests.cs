@@ -16,7 +16,7 @@ namespace Gameplay.Tests
 
         static readonly BlockColor[] BlockColours =
         {
-            BlockColor.Red, BlockColor.Green, BlockColor.Blue, BlockColor.Yellow, BlockColor.Magenta, BlockColor.Cyan, BlockColor.White,
+            BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow,
         };
 
         static BoardStyle Asset()
@@ -40,6 +40,20 @@ namespace Gameplay.Tests
             }
         }
 
+        // CC-075.1 (ADR-012): the shape fields were renamed with the colours, and the asset's keys rewritten by hand.
+        // Each colour number must keep the shape it had before (checked by number, so a name mix-up can't hide it).
+        [TestCase(1, TileShape.Circle)]
+        [TestCase(2, TileShape.Triangle)]
+        [TestCase(4, TileShape.Square)]
+        [TestCase(3, TileShape.Star)]
+        [TestCase(5, TileShape.Plus)]
+        [TestCase(6, TileShape.Diamond)]
+        [TestCase(7, TileShape.Hexagon)]
+        public void TheDefaultAsset_KeepsEachColourNumbersShape(int value, TileShape shape)
+        {
+            Assert.AreEqual(shape, Asset().ShapeFor((BlockColor)value));
+        }
+
         [Test]
         public void TheCodeDefaults_GiveEveryColourItsOwnShape()
         {
@@ -50,12 +64,12 @@ namespace Gameplay.Tests
                 foreach (var colour in BlockColours)
                     Assert.IsTrue(seen.Add(style.ShapeFor(colour)), $"{colour}'s default shape is used twice");
                 Assert.AreEqual(TileShape.Circle, style.ShapeFor(BlockColor.Red));
-                Assert.AreEqual(TileShape.Triangle, style.ShapeFor(BlockColor.Green));
+                Assert.AreEqual(TileShape.Triangle, style.ShapeFor(BlockColor.Yellow));
                 Assert.AreEqual(TileShape.Square, style.ShapeFor(BlockColor.Blue));
-                Assert.AreEqual(TileShape.Star, style.ShapeFor(BlockColor.Yellow));
-                Assert.AreEqual(TileShape.Plus, style.ShapeFor(BlockColor.Magenta));
-                Assert.AreEqual(TileShape.Diamond, style.ShapeFor(BlockColor.Cyan));
-                Assert.AreEqual(TileShape.Hexagon, style.ShapeFor(BlockColor.White));
+                Assert.AreEqual(TileShape.Star, style.ShapeFor(BlockColor.Orange));
+                Assert.AreEqual(TileShape.Plus, style.ShapeFor(BlockColor.Purple));
+                Assert.AreEqual(TileShape.Diamond, style.ShapeFor(BlockColor.Green));
+                Assert.AreEqual(TileShape.Hexagon, style.ShapeFor(BlockColor.Rainbow));
             }
             finally
             {

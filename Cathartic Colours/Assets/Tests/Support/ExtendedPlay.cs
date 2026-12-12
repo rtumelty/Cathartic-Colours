@@ -106,7 +106,7 @@ namespace TestSupport
                 {
                     if (was[x, y] == "i")
                         Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(now[x, y])),
-                            $"The indicator at ({x},{y}) resolves in place to a Small Red, Green or Blue block, but the cell holds '{now[x, y]}'. " + context);
+                            $"The indicator at ({x},{y}) resolves in place to a Small Red, Yellow or Blue block, but the cell holds '{now[x, y]}'. " + context);
                     else if (BoardNotation.IsIndicatorToken(was[x, y]))
                         Assert.AreEqual(was[x, y][1] + "s", now[x, y],
                             $"The indicator at ({x},{y}) resolves in place into the colour it showed (CC-007). " + context);

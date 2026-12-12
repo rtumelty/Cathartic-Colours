@@ -7,7 +7,7 @@ namespace Simulation
     public enum SpawnRuleKind : byte
     {
         /// <summary>
-        /// Before CC-007 the only rule (then <c>UniformPrimary</c>). Indicators are wildcards that draw Red, Green or
+        /// Before CC-007 the only rule (then <c>UniformPrimary</c>). Indicators are wildcards that draw Red, Yellow or
         /// Blue when they resolve; a new indicator appears after every move. No mode uses it since CC-007.
         /// </summary>
         WildcardPrimary = 0,
@@ -16,7 +16,7 @@ namespace Simulation
         None = 1,
 
         /// <summary>
-        /// The default since CC-007: a new indicator's colour (Red, Green or Blue) is decided when it's placed, so the
+        /// The default since CC-007: a new indicator's colour (Red, Yellow or Blue) is decided when it's placed, so the
         /// player sees what's coming; it resolves into that colour with no draw.
         /// </summary>
         PreviewedPrimary = 2
@@ -39,7 +39,7 @@ namespace Simulation
     /// <summary>
     /// The default spawn rule of all three modes (CC-007). Draw order in <see cref="Spawn"/>: one
     /// <c>NextInt(0, emptyCount)</c> picking the new indicator's cell among the empty cells counted in index order
-    /// (x + y * Width), then one <c>NextInt(0, 3)</c> for its colour (0 Red, 1 Green, 2 Blue). Nothing is drawn when
+    /// (x + y * Width), then one <c>NextInt(0, 3)</c> for its colour (0 Red, 1 Yellow, 2 Blue). Nothing is drawn when
     /// no cell is empty. <see cref="ResolveIndicators"/> draws nothing for a decided indicator; a wildcard on the
     /// board (a game saved before CC-007) still draws its colour as in <see cref="WildcardPrimarySpawn"/>.
     /// </summary>
@@ -62,9 +62,9 @@ namespace Simulation
 
     /// <summary>
     /// The spawn rule before CC-007, kept for future modes and levels (CC-007 D2). Draw order: one
-    /// <c>NextInt(0, 3)</c> per wildcard indicator, in cell index order (0 Red, 1 Green, 2 Blue); then one
+    /// <c>NextInt(0, 3)</c> per wildcard indicator, in cell index order (0 Red, 1 Yellow, 2 Blue); then one
     /// <c>NextInt(0, emptyCount)</c> picking the new indicator's cell among the empty cells counted in index order
-    /// (x + y * Width). The new indicator is a White wildcard. Nothing is drawn for the spawn when no cell is empty
+    /// (x + y * Width). The new indicator is a Rainbow wildcard. Nothing is drawn for the spawn when no cell is empty
     /// (CC-006.4, CC-020, CC-021). Its recorded games were recorded anew with valid moves only in CC-061.
     /// </summary>
     public struct WildcardPrimarySpawn : ISpawnRule
@@ -143,7 +143,7 @@ namespace Simulation
 
         /// <summary>
         /// The colour of a primary spawn at <paramref name="cellIndex"/>, from the game's colour policy
-        /// (<see cref="SpawnColorPolicies"/>). Under the uniform policy: one <c>NextInt(0, 3)</c>, 0 Red, 1 Green, 2 Blue.
+        /// (<see cref="SpawnColorPolicies"/>). Under the uniform policy: one <c>NextInt(0, 3)</c>, 0 Red, 1 Yellow, 2 Blue.
         /// </summary>
         public static BlockColor DecideColor(in GameRules rules, in BoardState board, int cellIndex, ref Random random) =>
             SpawnColorPolicies.Decide(rules, board, cellIndex, ref random);

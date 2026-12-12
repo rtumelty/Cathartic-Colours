@@ -20,7 +20,7 @@ namespace PlayModeTests
     {
         static readonly BlockColor[] Colours =
         {
-            BlockColor.Red, BlockColor.Green, BlockColor.Blue, BlockColor.Yellow, BlockColor.Magenta, BlockColor.Cyan, BlockColor.White,
+            BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow,
         };
 
         void AssertEveryBlockHasOneMatchingVisual(string when)
@@ -50,8 +50,8 @@ namespace PlayModeTests
 
                 if (block.IsNextColorIndicator)
                 {
-                    // CC-007: the ping shows the incoming tile's shape and colour; a wildcard (White) stays neutral.
-                    bool neutral = block.Color == BlockColor.White || block.Color == BlockColor.None;
+                    // CC-007: the ping shows the incoming tile's shape and colour; a wildcard (Rainbow) stays neutral.
+                    bool neutral = block.Color == BlockColor.Rainbow || block.Color == BlockColor.None;
                     Assert.AreEqual(block.Color, visual.Colour, $"{label}: the indicator's colour.");
                     if (neutral)
                     {
@@ -103,7 +103,7 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator AfterAMove_AMergedPairIsOneTileAndTheOldVisualIsReleased()
         {
-            yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Gl"), (2, 2, "i")), GameMode.Standard);
+            yield return Driver.ResumeWith(BoardNotation.Build(4, 3, (0, 0, "Rs"), (1, 0, "Rs"), (3, 2, "Yl"), (2, 2, "i")), GameMode.Standard);
             yield return GameDriver.Frames(2);
             yield return GameDriver.WaitForVisualsIdle(); // CC-018.4: slides, merges and appears finish first
             AssertEveryBlockHasOneMatchingVisual("Before the move");

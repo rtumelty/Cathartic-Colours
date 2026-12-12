@@ -1,10 +1,10 @@
 // CC-046.3: the Game over (OVER) cases of docs/wiki/test-plan.md, TP-OVER-07 then TP-OVER-01 to TP-OVER-06 (the plan's order).
 // The steps follow the test plan, but the board is set up directly instead of played until it fills: a Standard 4x4 board
-// (the plan's "small board fills fastest") written as a save and resumed. The boards are checkerboards of Red and Green
+// (the plan's "small board fills fastest") written as a save and resumed. The boards are checkerboards of Red and Yellow
 // Small blocks, which never merge, so "full with no merge available" is certain.
 //
-// Not covered here: the part of TP-OVER-07 that says the new white block "appears in different cells over many moves". That is
-// statistical; the extended regression cases (TP-STD-11, TP-CM-07, TP-ACM-08) check after every move that a new white
+// Not covered here: the part of TP-OVER-07 that says the new indicator "appears in different cells over many moves". That is
+// statistical; the extended regression cases (TP-STD-11, TP-CM-07, TP-ACM-08) check after every move that a new
 // block appears whenever a cell is free.
 using System.Collections;
 using System.Linq;
@@ -23,13 +23,13 @@ namespace PlayModeTests
     {
         const GameMode Mode = GameMode.Standard;
 
-        // A full 4x4 board with the white block on it and one pair of Blue blocks (top row) that can merge.
-        const string FullWithAMerge = "Bs Bs Gs Rs|Rs Gs Rs Gs|Gs Rs Gs Rs|Rs Gs Rs i";
+        // A full 4x4 board with the indicator on it and one pair of Blue blocks (top row) that can merge.
+        const string FullWithAMerge = "Bs Bs Ys Rs|Rs Ys Rs Ys|Ys Rs Ys Rs|Rs Ys Rs i";
 
         VisualElement GameOverPanel => Driver.Find<VisualElement>("game-over-panel");
 
         [UnityTest, Category("TP_OVER_07")]
-        public IEnumerator TP_OVER_07_AFreeCellAlwaysGetsTheNewWhiteBlock()
+        public IEnumerator TP_OVER_07_AFreeCellAlwaysGetsTheNewIndicator()
         {
             // Step 1 and 2: one empty cell; the move slides the bottom row, so exactly one cell is free for the new indicator.
             yield return Driver.ResumeWith(CaseChecks.AlmostFullCheckerboard, Mode, spawnNextColour: true);
@@ -61,8 +61,8 @@ namespace PlayModeTests
 
             yield return Driver.Move(Direction.Left);
 
-            // The Blue pair merges, then the blocks behind it close the gap; the white block resolves in place.
-            Driver.AssertBoard("Bm Gs Rs .|Rs Gs Rs Gs|Gs Rs Gs Rs|Rs Gs Rs ?", "The merging move is accepted");
+            // The Blue pair merges, then the blocks behind it close the gap; the indicator resolves in place.
+            Driver.AssertBoard("Bm Ys Rs .|Rs Ys Rs Ys|Ys Rs Ys Rs|Rs Ys Rs ?", "The merging move is accepted");
             Assert.AreEqual(6, Driver.MoveCount);
             Assert.AreEqual(30, Driver.Score);
             yield return GameDriver.Frames(2);
@@ -142,7 +142,7 @@ namespace PlayModeTests
             yield return GameDriver.WaitUntil(() => !BoardNotation.IsIndicatorToken(BoardNotation.TokenAt(Driver.Board(), 2, 2)),
                 "the new game's indicator to resolve");
             Assert.IsTrue(BoardNotation.IsResolvedPrimary(BoardNotation.ParseCell(BoardNotation.TokenAt(Driver.Board(), 2, 2))),
-                "A Small Red, Green or Blue block at (2,2). Board: " + Driver.Board());
+                "A Small Red, Yellow or Blue block at (2,2). Board: " + Driver.Board());
             Assert.AreEqual(1, BoardNotation.CountIndicators(Driver.Board()), "And the next indicator.");
             Assert.AreEqual(2, Driver.Blocks());
             Assert.AreEqual("Score: 0", Driver.ScoreText);

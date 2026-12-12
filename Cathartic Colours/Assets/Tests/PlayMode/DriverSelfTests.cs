@@ -39,7 +39,7 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator ResumeWith_ReadsBackTheBoardMoveCountScoreAndMode()
         {
-            const string board = ". . . .|. Rs . Gm|. . i .|Bl . . .";
+            const string board = ". . . .|. Rs . Ym|. . i .|Bl . . .";
             yield return Driver.ResumeWith(board, GameMode.Standard, moveCount: 5, score: 30);
 
             Assert.AreEqual(board, Driver.Board());
@@ -58,13 +58,13 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator ResumeWith_ReadsBackADecidedIndicatorWithItsColour()
         {
-            // CC-007: a decided indicator (iG) survives the save and resume, and Board() reads it back.
-            const string board = ". . . .|. Rs iG .|. . . .|. . . .";
+            // CC-007: a decided indicator (iY) survives the save and resume, and Board() reads it back.
+            const string board = ". . . .|. Rs iY .|. . . .|. . . .";
             yield return Driver.ResumeWith(board, GameMode.Standard, spawnNextColour: true);
 
             Assert.AreEqual(board, Driver.Board());
             yield return Driver.Move(Direction.Down);
-            Assert.AreEqual("Gs", BoardNotation.TokenAt(Driver.Board(), 2, 2), "It becomes the Green block it showed.");
+            Assert.AreEqual("Ys", BoardNotation.TokenAt(Driver.Board(), 2, 2), "It becomes the Yellow block it showed.");
         }
 
         [UnityTest]
@@ -164,7 +164,7 @@ namespace PlayModeTests
         [UnityTest]
         public IEnumerator Screenshot_WritesAFileThatIsNotBlank()
         {
-            yield return Driver.ResumeWith(". . . .|. Rs . Gm|. . . .|Bl . . .", GameMode.Standard);
+            yield return Driver.ResumeWith(". . . .|. Rs . Ym|. . . .|Bl . . .", GameMode.Standard);
             yield return Driver.Screenshot("driver-self-test");
 
             Assert.IsTrue(File.Exists(Driver.LastScreenshotPath), "The screenshot was saved to the report folder.");

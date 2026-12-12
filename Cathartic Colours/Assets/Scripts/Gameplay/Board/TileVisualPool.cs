@@ -244,10 +244,10 @@ namespace Gameplay.Board
         }
 
         /// <summary>
-        /// True when an indicator of this colour is a wildcard whose colour isn't known yet (White or None): it's drawn
+        /// True when an indicator of this colour is a wildcard whose colour isn't known yet (Rainbow or None): it's drawn
         /// as the neutral ping. Any other colour was decided when the indicator was placed (CC-007).
         /// </summary>
-        public static bool IsNeutralPing(BlockColor color) => color == BlockColor.White || color == BlockColor.None;
+        public static bool IsNeutralPing(BlockColor color) => color == BlockColor.Rainbow || color == BlockColor.None;
 
         /// <summary>
         /// The shader's core style for a tile size, matching how real tiles are drawn (ADR-008, as amended at the

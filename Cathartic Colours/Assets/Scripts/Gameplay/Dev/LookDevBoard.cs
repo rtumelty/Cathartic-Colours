@@ -88,17 +88,17 @@ namespace Gameplay.Dev
         static readonly Dictionary<BlockColor, TileShape> Shapes = new Dictionary<BlockColor, TileShape>
         {
             { BlockColor.Red, TileShape.Circle },
-            { BlockColor.Green, TileShape.Triangle },
+            { BlockColor.Yellow, TileShape.Triangle },
             { BlockColor.Blue, TileShape.Square },
-            { BlockColor.Yellow, TileShape.Star },
-            { BlockColor.Magenta, TileShape.Plus },
-            { BlockColor.Cyan, TileShape.Diamond },
-            { BlockColor.White, TileShape.Hexagon },
+            { BlockColor.Orange, TileShape.Star },
+            { BlockColor.Purple, TileShape.Plus },
+            { BlockColor.Green, TileShape.Diamond },
+            { BlockColor.Rainbow, TileShape.Hexagon },
         };
 
         static readonly BlockColor[] Colours =
         {
-            BlockColor.Red, BlockColor.Green, BlockColor.Blue, BlockColor.Yellow, BlockColor.Magenta, BlockColor.Cyan, BlockColor.White,
+            BlockColor.Red, BlockColor.Yellow, BlockColor.Blue, BlockColor.Orange, BlockColor.Purple, BlockColor.Green, BlockColor.Rainbow,
         };
 
         /// <summary>Width, depth and glow of each size, relative to the unit tile mesh.</summary>
@@ -387,7 +387,7 @@ namespace Gameplay.Dev
                     AddTile(cell++, solidMeshes[Shapes[colour]], colour, size, scale, depth, glow, false, $"{colour} {size}");
                 }
             }
-            AddTile(cell, frameMesh, BlockColor.White, BlockSize.Small, 0.62f, 1f, 1f, true, "Indicator");
+            AddTile(cell, frameMesh, BlockColor.Rainbow, BlockSize.Small, 0.62f, 1f, 1f, true, "Indicator");
         }
 
         void AddTile(int cell, Mesh mesh, BlockColor colour, BlockSize size, float scale, float depth, float glow, bool indicator, string label)
@@ -614,14 +614,14 @@ namespace Gameplay.Dev
             Color c = colorProfile != null ? colorProfile.GetColor(colour) : Color.white;
             if (!neonPalette)
                 return c;
-            // Pure blue (and to a lesser degree red and magenta) looks far darker than yellow or cyan; mixing in
+            // Pure blue (and to a lesser degree red and purple) looks far darker than orange or green; mixing in
             // a little white evens out how bright each colour glows.
             return colour switch
             {
                 BlockColor.Blue => new Color(0.15f, 0.35f, 1f),
                 BlockColor.Red => new Color(1f, 0.15f, 0.2f),
-                BlockColor.Magenta => new Color(1f, 0.2f, 0.95f),
-                BlockColor.Green => new Color(0.2f, 1f, 0.35f),
+                BlockColor.Purple => new Color(1f, 0.2f, 0.95f),
+                BlockColor.Yellow => new Color(0.2f, 1f, 0.35f),
                 _ => c,
             };
         }

@@ -12,16 +12,16 @@ namespace Simulation
 
         /// <summary>
         /// The placeholder that becomes the next block on the following move. Its <see cref="Color"/> is the colour
-        /// it will become (a decided indicator, CC-007), or White for a wildcard whose colour is drawn when it resolves.
+        /// it will become (a decided indicator, CC-007), or Rainbow for a wildcard whose colour is drawn when it resolves.
         /// </summary>
         public bool IsIndicator;
 
         public static Block Empty => default;
 
-        /// <summary>A wildcard indicator: White, its colour drawn when it resolves (the only kind before CC-007).</summary>
+        /// <summary>A wildcard indicator: Rainbow, its colour drawn when it resolves (the only kind before CC-007).</summary>
         public static Block Indicator => new Block
         {
-            Color = BlockColor.White,
+            Color = BlockColor.Rainbow,
             Size = BlockSize.Small,
             IsIndicator = true
         };
@@ -35,10 +35,10 @@ namespace Simulation
         };
 
         /// <summary>
-        /// An indicator whose colour isn't decided yet: White (as saved before CC-007) or None. It draws its colour
+        /// An indicator whose colour isn't decided yet: Rainbow (as saved before CC-007) or None. It draws its colour
         /// when it resolves.
         /// </summary>
-        public bool IsWildcardIndicator => IsIndicator && (Color == BlockColor.White || Color == BlockColor.None);
+        public bool IsWildcardIndicator => IsIndicator && (Color == BlockColor.Rainbow || Color == BlockColor.None);
 
         public static Block Of(BlockColor color, BlockSize size) => new Block { Color = color, Size = size };
 

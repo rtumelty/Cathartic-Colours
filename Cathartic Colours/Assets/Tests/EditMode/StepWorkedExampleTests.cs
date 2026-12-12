@@ -30,28 +30,28 @@ namespace Simulation.Tests
                 GameMode.Standard, ". . Rl Rl", 1, 0, ". . . .", ScoreTier.Tier3, 100);
 
             // Color Merge
-            yield return Example("ColorMerge_RedGreen_MakeYellow_Tier1",
-                GameMode.ColorMerge, "Rs Gs . .", -1, 0, "Ys . . .", ScoreTier.Tier1, 10);
-            yield return Example("ColorMerge_YellowBlue_BothDestroyed_Tier3",
-                GameMode.ColorMerge, "Ys Bs . .", -1, 0, ". . . .", ScoreTier.Tier3, 100);
+            yield return Example("ColorMerge_RedYellow_MakeOrange_Tier1",
+                GameMode.ColorMerge, "Rs Ys . .", -1, 0, "Os . . .", ScoreTier.Tier1, 10);
+            yield return Example("ColorMerge_OrangeBlue_BothDestroyed_Tier3",
+                GameMode.ColorMerge, "Os Bs . .", -1, 0, ". . . .", ScoreTier.Tier3, 100);
             yield return Example("ColorMerge_EqualColours_DoNotMerge",
                 GameMode.ColorMerge, "Rs Rs . .", -1, 0, "Rs Rs . .", ScoreTier.None, 0);
             yield return Example("ColorMerge_TwoSecondaries_DoNotMerge",
-                GameMode.ColorMerge, "Ys Ms . .", -1, 0, "Ys Ms . .", ScoreTier.None, 0);
+                GameMode.ColorMerge, "Os Ps . .", -1, 0, "Os Ps . .", ScoreTier.None, 0);
 
             // Advanced Color Merge
             yield return Example("Advanced_TwoSmallSameColour_MergeToMedium_Tier1",
                 GameMode.AdvancedColorMerge, ". . Rs Rs", 1, 0, ". . . Rm", ScoreTier.Tier1, 10);
             yield return Example("Advanced_SmallDifferentColours_DoNotMerge",
-                GameMode.AdvancedColorMerge, ". . Rs Gs", 1, 0, ". . Rs Gs", ScoreTier.None, 0);
-            yield return Example("Advanced_MediumRedMediumBlue_MakeLargeMagenta_Tier2",
-                GameMode.AdvancedColorMerge, ". . Rm Bm", 1, 0, ". . . Ml", ScoreTier.Tier2, 50);
-            yield return Example("Advanced_MediumGreenIntoLargeMagenta_MakeLargeWhite_Tier3",
-                GameMode.AdvancedColorMerge, ". . Gm Ml", 1, 0, ". . . Wl", ScoreTier.Tier3, 100);
-            yield return Example("Advanced_LargeMagentaIntoMediumGreen_MirrorAlsoMerges_Tier3",
-                GameMode.AdvancedColorMerge, ". . Ml Gm", 1, 0, ". . . Wl", ScoreTier.Tier3, 100);
-            yield return Example("Advanced_TwoLargeWhite_BothDestroyed_Tier4",
-                GameMode.AdvancedColorMerge, ". . Wl Wl", 1, 0, ". . . .", ScoreTier.Tier4, 200);
+                GameMode.AdvancedColorMerge, ". . Rs Ys", 1, 0, ". . Rs Ys", ScoreTier.None, 0);
+            yield return Example("Advanced_MediumRedMediumBlue_MakeLargePurple_Tier2",
+                GameMode.AdvancedColorMerge, ". . Rm Bm", 1, 0, ". . . Pl", ScoreTier.Tier2, 50);
+            yield return Example("Advanced_MediumYellowIntoLargePurple_MakeLargeRainbow_Tier3",
+                GameMode.AdvancedColorMerge, ". . Ym Pl", 1, 0, ". . . Al", ScoreTier.Tier3, 100);
+            yield return Example("Advanced_LargePurpleIntoMediumYellow_MirrorAlsoMerges_Tier3",
+                GameMode.AdvancedColorMerge, ". . Pl Ym", 1, 0, ". . . Al", ScoreTier.Tier3, 100);
+            yield return Example("Advanced_TwoLargeRainbow_BothDestroyed_Tier4",
+                GameMode.AdvancedColorMerge, ". . Al Al", 1, 0, ". . . .", ScoreTier.Tier4, 200);
             yield return Example("Advanced_TwoMediumSameColour_DoNotMerge",
                 GameMode.AdvancedColorMerge, ". . Rm Rm", 1, 0, ". . Rm Rm", ScoreTier.None, 0);
         }

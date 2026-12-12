@@ -26,9 +26,9 @@ namespace PlayModeTests
         [UnityTest, Category("TP_AUDIO_01")]
         public IEnumerator TP_AUDIO_01_MoveSoundOnEachMove()
         {
-            // A known board with spawning off (CC-048): a red and a green Small block can't merge, so each press only
+            // A known board with spawning off (CC-048): a red and a yellow Small block can't merge, so each press only
             // slides them. A new game spawns random blocks, which sometimes merged and raised a merge event as well.
-            yield return Driver.ResumeWith(BoardNotation.BottomRow(". . Rs Gs"), Mode);
+            yield return Driver.ResumeWith(BoardNotation.BottomRow(". . Rs Ys"), Mode);
             Driver.AudioEvents();
 
             for (int press = 1; press <= 5; press++)
