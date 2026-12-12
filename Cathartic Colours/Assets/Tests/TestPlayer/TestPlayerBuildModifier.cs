@@ -31,6 +31,10 @@ namespace CatharticColours.TestPlayer
     /// settings (an APK, not an App Bundle) whatever the editor's own settings are. The Test Framework builds with a
     /// profile when the modifier names one in <see cref="ModifyOptions(BuildPlayerWithProfileOptions)"/>; otherwise it
     /// would use the editor's current settings, which a release build can leave set to App Bundle.</item>
+    /// <item>Keeps the game's scenes in the test app (CC-075.3). When the profile uses the project's shared scene list,
+    /// the Test Framework builds with its test scene plus the <i>profile's</i> own list, which is empty, so the menu and
+    /// gameplay scenes were left out. The build gets an in-memory copy of the profile that lists the shared scenes
+    /// itself (<see cref="WithSharedScenes"/>); the profile asset is not changed.</item>
     /// </list>
     /// </summary>
     [NoAutoStaticsCleanup]
@@ -71,6 +75,8 @@ namespace CatharticColours.TestPlayer
                 if (playerOptions.buildProfile == null)
                     Debug.LogError($"[CC-079] Build profile not found at {DevelopmentProfilePath}; the test app is built with the editor's current settings.");
             }
+            if (playerOptions.buildProfile != null)
+                playerOptions.buildProfile = WithSharedScenes(playerOptions.buildProfile, EditorBuildSettings.scenes);
             ApplyIdentity();
             string apk = BuildOnlyApkPath();
             if (apk != null)
@@ -111,6 +117,24 @@ namespace CatharticColours.TestPlayer
         public static string DevelopmentProfilePath => AndroidBuildArgs.ProfileAssetPath(AndroidBuildArgs.DefaultProfile);
 
         public static BuildProfile DevelopmentProfile() => AssetDatabase.LoadAssetAtPath<BuildProfile>(DevelopmentProfilePath);
+
+        /// <summary>
+        /// The profile to build the test app with, listing the game's scenes itself (CC-075.3). A profile that uses the
+        /// project's shared scene list comes back as an in-memory copy that overrides the list with
+        /// <paramref name="sharedScenes"/>, because the Test Framework adds its test scene to the profile's own list and
+        /// would otherwise build with no game scenes. A profile with its own list comes back unchanged.
+        /// </summary>
+        public static BuildProfile WithSharedScenes(BuildProfile profile, EditorBuildSettingsScene[] sharedScenes)
+        {
+            if (profile == null || profile.overrideGlobalScenes)
+                return profile;
+            var copy = UnityEngine.Object.Instantiate(profile);
+            copy.name = profile.name;
+            copy.hideFlags = HideFlags.DontSave;
+            copy.overrideGlobalScenes = true;
+            copy.scenes = sharedScenes;
+            return copy;
+        }
 
         static void ApplyIdentity()
         {
